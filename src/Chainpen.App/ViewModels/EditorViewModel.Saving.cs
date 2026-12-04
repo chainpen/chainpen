@@ -23,8 +23,11 @@ public sealed record ExportRequest(string SuggestedName, string Folder, long Siz
     /// <summary>The document has fields to fill (FS-950), so the dialog offers to lock them.</summary>
     public bool HasFormFields { get; init; }
 
-    /// <summary>Other apps' comments and marks on the document's pages, which the final copy leaves out (FS-954, A10).</summary>
-    public IReadOnlyList<Chainpen.Core.Model.Comment> CommentsLeftOut { get; init; } = [];
+    /// <summary>Other apps' comments and marks on the document's pages, which the final copy draws in (FS-954, A10).</summary>
+    public IReadOnlyList<Chainpen.Core.Model.Comment> CommentsDrawnIn { get; init; } = [];
+
+    /// <summary>A sticky note among them, whose words a final copy can't keep: "Show me" selects it (A10).</summary>
+    public Chainpen.Core.Model.ItemId? StickyNote { get; init; }
 
     /// <summary>
     /// The document's own files: the one it was opened from and its working copy. The final copy can't take either
@@ -51,6 +54,9 @@ public sealed record ExportChoice(string Path, bool AlsoSaveWorkingCopy, bool Lo
 
 /// <summary>Show me: look at this possible gap before exporting.</summary>
 public sealed record CheckGapChoice(int GapIndex) : ExportDecision;
+
+/// <summary>"Show me" on the sticky-note warning (FS-954, A10): close the dialog and select the note.</summary>
+public sealed record ShowItemChoice(Chainpen.Core.Model.ItemId Item) : ExportDecision;
 
 /// <summary>The green notice after exporting (🎨 8).</summary>
 public sealed record ExportedNotice(string FileName, string Folder, string Path, long Size)
@@ -334,13 +340,21 @@ public sealed partial class EditorViewModel
             Gaps = gaps,
             PageCount = State.Pages.Length,
             HasFormFields = HasFormFields(),
-            CommentsLeftOut = OtherAppsComments(),
+            CommentsDrawnIn = OtherAppsComments(),
+            StickyNote = State.Items.OfType<Chainpen.Core.Model.CommentItem>()
+                .FirstOrDefault(item => item.Comment.Kind == Chainpen.Core.Model.CommentKind.StickyNote)?.Id,
             OwnFiles = [.. new[] { Source.Path, WorkingCopyPath }.OfType<string>()],
         };
         ExportDecision? decision = await _host.AskExportAsync(request).ConfigureAwait(true);
         if (decision is CheckGapChoice check)
         {
             StartChecking(gaps, check.GapIndex);
+            return;
+        }
+
+        if (decision is ShowItemChoice show)
+        {
+            ShowItem(show.Item);
             return;
         }
 

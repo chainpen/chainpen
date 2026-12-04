@@ -753,10 +753,6 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Comment_MoveOrDelete" xml:space="preserve"><value>移動・削除できます</value></data>
   <data name="Comment_ReadAndDelete" xml:space="preserve"><value>読む・削除できます</value></data>
   <data name="Comment_Locked" xml:space="preserve"><value>ロック</value></data>
-  <data name="Export_CommentsLeftOut_One" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件は含まれません。</value></data>
-  <data name="Export_CommentsLeftOut_Other" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件は含まれません。</value></data>
-  <data name="Export_OnlyYourEditsAndAnswers" xml:space="preserve"><value>最終版に入るのは、あなた自身の編集とフォームへの回答だけです。作業用コピーには残ります。</value></data>
-  <data name="Export_OnlyYourEdits" xml:space="preserve"><value>最終版に入るのは、あなた自身の編集だけです。作業用コピーには残ります。</value></data>
   <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>内容を見る</value></data>
   <data name="Export_HideTheList" xml:space="preserve"><value>一覧を隠す</value></data>
   <data name="Editor_PdfHasCommentsFromAnotherApp_One" xml:space="preserve"><value>この PDF には、他のアプリのコメントやマークが {0} 件あります。</value></data>
@@ -769,7 +765,7 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Comment_FromAnotherAppBy" xml:space="preserve"><value>他のアプリから · {0}</value></data>
   <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>他のアプリから · {0}</value></data>
   <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>他のアプリから · {0}、{1}</value></data>
-  <data name="Comment_LockedDetail" xml:space="preserve"><value>追加した人がロックしているため、移動・変更・削除はできません。Chainpen もロックを保ちます。他のコメントと同じく、最終版には含まれません。</value></data>
+  <data name="Comment_LockedDetail" xml:space="preserve"><value>追加した人がロックしているため、移動・変更・削除はできません。Chainpen もロックを保ちます。最終版にも残ります。</value></data>
   <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>ここでは移動と削除ができます。内容を変更するには、追加したアプリを使ってください。</value></data>
   <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>ここでは移動と削除ができます。変更するには、追加したアプリを使ってください。</value></data>
   <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>ここでは削除できます。変更するには、追加したアプリを使ってください。</value></data>
@@ -782,4 +778,7 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Comment_CanChangeDetail" xml:space="preserve"><value>ドラッグで移動できます。色やサイズを変えると Chainpen のスタイルで描き直されます。</value></data>
   <data name="Editor_ItsOwnColour" xml:space="preserve"><value>元の色</value></data>
   <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>ほとんどは、追加したものと同じようにここで変更できます。</value></data>
+  <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件はページに描き込まれ、変更できなくなります。</value></data>
+  <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件はページに描き込まれ、変更できなくなります。</value></data>
+  <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>付箋の内容は開いたときにだけ表示されるため、最終版ではアイコンだけになり、内容は残りません。</value></data>
 </root>

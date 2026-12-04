@@ -43,7 +43,7 @@ public partial class ExportDialog : UserControl
         FileName.TextChanged += (_, _) => UpdateNotes();
         UpdateNotes();
         ShowGaps(request.Gaps, request.PageCount);
-        ShowCommentsLeftOut(request.CommentsLeftOut, request.HasFormFields);
+        ShowCommentsDrawnIn(request.CommentsDrawnIn, request.StickyNote);
         Loaded += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(
             () =>
             {
@@ -62,8 +62,11 @@ public partial class ExportDialog : UserControl
         };
     }
 
-    /// <summary>FS-954 (A10): how many of other apps' comments and marks are left out, and which, on request.</summary>
-    private void ShowCommentsLeftOut(IReadOnlyList<Core.Model.Comment> comments, bool hasFormFields)
+    /// <summary>
+    /// FS-954 (A10): how many of other apps' comments and marks are drawn into the page, which ones on request, and
+    /// that a sticky note's words can't go with it.
+    /// </summary>
+    private void ShowCommentsDrawnIn(IReadOnlyList<Core.Model.Comment> comments, Core.Model.ItemId? stickyNote)
     {
         if (comments.Count == 0)
         {
@@ -71,8 +74,8 @@ public partial class ExportDialog : UserControl
         }
 
         CommentsSection.IsVisible = true;
-        CommentsHeading.Text = Text.Plural(comments.Count, Strings.Export_CommentsLeftOut_One, Strings.Export_CommentsLeftOut_Other);
-        CommentsDetail.Text = hasFormFields ? Strings.Export_OnlyYourEditsAndAnswers : Strings.Export_OnlyYourEdits;
+        CommentsHeading.Text = Text.Plural(comments.Count, Strings.Export_CommentsDrawnIn_One, Strings.Export_CommentsDrawnIn_Other);
+        StickyNoteWarning.IsVisible = stickyNote is not null;
         foreach ((Core.Model.CommentKind kind, _, int count) in CommentWords.Summary(comments)
             .GroupBy(row => row.Kind)
             .Select(group => (group.Key, group.First().Access, group.Sum(row => row.Count))))
@@ -83,6 +86,14 @@ public partial class ExportDialog : UserControl
             row.Children.Add(number);
             row.Children.Add(new TextBlock { Text = CommentWords.KindName(kind), FontSize = 13 });
             CommentRows.Children.Add(row);
+        }
+    }
+
+    private void OnShowStickyNote(object? sender, RoutedEventArgs e)
+    {
+        if (_request.StickyNote is { } note)
+        {
+            _result.TrySetResult(new ShowItemChoice(note));
         }
     }
 

@@ -136,6 +136,25 @@ public partial class EditorViewModel
         return true;
     }
 
+    /// <summary>Selects an item and brings it into view ("Show me").</summary>
+    private void ShowItem(ItemId id)
+    {
+        if (State.FindItem(id) is not { } item)
+        {
+            return;
+        }
+
+        SwitchTool(EditorTool.Select);
+        Selection = new Core.Editing.ItemSelection([id]);
+        int pageIndex = State.IndexOf(item.Page);
+        if (pageIndex >= 0)
+        {
+            ScrollToAreaRequested?.Invoke(pageIndex, ItemGeometry.Bounds(item, Measurer));
+        }
+
+        Changed();
+    }
+
     /// <summary>The one comment selected, if that's all that is.</summary>
     public CommentItem? SelectedComment => SelectedItems().ToList() is [CommentItem only] ? only : null;
 

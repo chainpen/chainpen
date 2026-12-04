@@ -161,4 +161,17 @@ internal static partial class PdfiumNative
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool FPDFPageObj_GetStrokeWidth(nint pageObject, out float width);
+
+    /// <summary>A template that draws <paramref name="sourcePage"/> of another document as a form XObject in this one.</summary>
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial nint FPDF_NewXObjectFromPage(nint destination, nint source, int sourcePage);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial nint FPDF_NewFormObjectFromXObject(nint xobject);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void FPDF_CloseXObject(nint xobject);
 }

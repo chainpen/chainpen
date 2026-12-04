@@ -114,6 +114,74 @@ public sealed partial class PdfiumDocument
     }
 
     /// <summary>
+    /// For drawing comments into a final copy (FS-954, A10), on a private copy: leaves a page with nothing but its
+    /// comments, drawn into its content as they print. Links, form fields and pop-up windows go. Returns whether any
+    /// comment was drawn.
+    /// </summary>
+    public bool KeepOnlyCommentsDrawn(int pageIndex)
+    {
+        RemovePageContent(pageIndex);
+        bool any = false;
+        WithPage(pageIndex, page =>
+        {
+            for (int index = FPDFPage_GetAnnotCount(page) - 1; index >= 0; index--)
+            {
+                int subtype = 0;
+                WithAnnotation(page, index, annotation => subtype = FPDFAnnot_GetSubtype(annotation));
+                if (Import.CommentReader.IsCommentSubtype(subtype))
+                {
+                    any = true;
+                }
+                else if (!FPDFPage_RemoveAnnot(page, index))
+                {
+                    throw new InvalidOperationException("PDFium could not clear a page to draw its comments.");
+                }
+            }
+
+            if (any && FPDFPage_Flatten(page, FLAT_PRINT) == FLATTEN_FAIL)
+            {
+                throw new InvalidOperationException("PDFium could not draw a page's comments.");
+            }
+        });
+        return any;
+    }
+
+    /// <summary>
+    /// Draws page <paramref name="sourcePage"/> of <paramref name="source"/> on top of this page's content, in the
+    /// same place: the source must be a copy of this document, so the pages have the same boxes.
+    /// </summary>
+    public void DrawPageOver(int pageIndex, PdfiumDocument source, int sourcePage)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        WithPage(pageIndex, page =>
+        {
+            nint xobject = FPDF_NewXObjectFromPage(_document, source._document, sourcePage);
+            if (xobject == 0)
+            {
+                throw new InvalidOperationException("PDFium could not draw a page's comments into it.");
+            }
+
+            try
+            {
+                nint form = FPDF_NewFormObjectFromXObject(xobject);
+                if (form == 0 || !FPDFPage_InsertObject(page, form))
+                {
+                    throw new InvalidOperationException("PDFium could not draw a page's comments into it.");
+                }
+            }
+            finally
+            {
+                FPDF_CloseXObject(xobject);
+            }
+
+            if (!FPDFPage_GenerateContent(page))
+            {
+                throw new InvalidOperationException("PDFium could not regenerate the page content.");
+            }
+        });
+    }
+
+    /// <summary>
     /// Moves an annotation by (<paramref name="dx"/>, <paramref name="dy"/>) in user space: its rectangle, and with it
     /// its appearance, plus the areas and pen strokes other apps redraw it from, and its pop-up window.
     /// </summary>

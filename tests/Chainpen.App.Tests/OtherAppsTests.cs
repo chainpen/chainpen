@@ -95,7 +95,7 @@ public sealed class OtherAppsTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Export_says_other_apps_comments_are_left_out_and_lists_them_on_request()
+    public async Task Export_says_other_apps_comments_are_drawn_in_and_warns_about_a_sticky_notes_words()
     {
         using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
         Assert.Equal(12, s.Editor.OtherAppsComments().Count);
@@ -106,8 +106,8 @@ public sealed class OtherAppsTests : IDisposable
         await Pump(() => true);
         Control section = dialog.FindControl<Control>("CommentsSection")!;
         Assert.True(section.IsVisible);
-        Assert.Contains("12 comments and marks from other apps are left out.", TextIn(section), StringComparison.Ordinal);
-        Assert.Contains("Only your own edits go in the final copy.", TextIn(section), StringComparison.Ordinal);
+        Assert.Contains("12 comments and marks from other apps are drawn into the page, so they can’t be changed.", TextIn(section), StringComparison.Ordinal);
+        Assert.Contains("A sticky note’s words only show when it’s opened", TextIn(section), StringComparison.Ordinal);
 
         // "See what they are" opens the list from the keyboard, and closes it again.
         Button toggle = dialog.FindControl<Button>("CommentsToggle")!;
@@ -128,7 +128,14 @@ public sealed class OtherAppsTests : IDisposable
         s.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         s.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         await Pump(() => !rows.IsVisible);
-        Click(dialog, "Keep editing");
+
+        // "Show me" closes the dialog and selects the sticky note, so it can be read first.
+        Button show = dialog.FindControl<Button>("ShowStickyNote")!;
+        show.Focus(NavigationMethod.Tab);
+        s.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await Pump(() => s.Dialog<ExportDialog>() is null);
+        Assert.Equal("Sticky note", s.Editor.OptionsTitle);
     }
 
     [AvaloniaFact]
@@ -332,7 +339,7 @@ public sealed class OtherAppsTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Recolouring_another_apps_rectangle_makes_it_Chainpens_and_the_final_copy_leaves_it_out()
+    public async Task Recolouring_another_apps_rectangle_makes_it_Chainpens_and_the_final_copy_draws_it()
     {
         using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
         await Pump(() => s.Editor.State.CommentPages.Count == 2);
@@ -350,10 +357,13 @@ public sealed class OtherAppsTests : IDisposable
         Assert.Equal("Reception", shape.Origin?.Author);
 
         (byte[] clean, Core.Model.SourcePage[] pages) = (s.Editor.Source.Pdf.SaveCopy(removeSecurity: true), [s.Editor.Source.GetPage(0), s.Editor.Source.GetPage(1)]);
-        // Like other comments, it's left out of the final copy: nothing is drawn for it.
+        // Like every comment, it's drawn into the final copy: in blue now, where the green one isn't any more.
         using Pdf.Pdfium.PdfiumDocument final = Pdf.Pdfium.PdfiumDocument.Open(Pdf.Export.DocumentWriter.FinalCopy(clean, pages, s.Editor.State).Pdf);
-        using Pdf.Pdfium.PdfiumDocument plain = Pdf.Pdfium.PdfiumDocument.Open(Pdf.Export.DocumentWriter.FinalCopy(clean, pages, Core.Model.DocumentState.ForSourcePages(2)).Pdf);
-        Assert.Equal(plain.GetObjectCount(0), final.GetObjectCount(0));
+        Assert.DoesNotContain(final.GetAnnotations(0), annotation => annotation.Subtype != 2);
+        var pixels = new byte[595 * 842 * 4];
+        final.RenderPage(0, pixels, 595, 842, 595 * 4);
+        int edge = ((int)(842 - 573) * 595 * 4) + (67 * 4); // The rectangle's left edge, at y 573 in user space.
+        Assert.True(pixels[edge] > pixels[edge + 2] + 40 && pixels[edge] > pixels[edge + 1] + 20, $"blue: {pixels[edge + 2]},{pixels[edge + 1]},{pixels[edge]}");
     }
 
     [AvaloniaFact]

@@ -98,25 +98,53 @@ public sealed class CommentTests
     }
 
     [Fact]
-    public void A_final_copy_leaves_other_apps_comments_out_and_the_working_copy_keeps_them()
+    public void A_final_copy_draws_other_apps_comments_into_the_page_where_their_items_are()
     {
-        (byte[] source, SourcePage[] pages) = Source(Sample);
-        DocumentState state = DocumentState.ForSourcePages(2);
+        (byte[] source, SourcePage[] pages, DocumentState state) = Adopted();
+        CommentItem stamp = state.Items.OfType<CommentItem>().Single(item => item.Comment.Name == "other-app-5");
+        CommentItem textBox = state.Items.OfType<CommentItem>().Single(item => item.Comment.Name == "other-app-1");
         var tick = new MarkItem(ItemId.New(), state.Pages[0].Id, 74, 180, MarkKind.Tick, 12, InkColor.Blue);
-        DocumentState document = state.WithItems([tick]);
+        DocumentState document = state.WithItems(state.Items.Replace(stamp, stamp with { X = stamp.X - 300, Y = stamp.Y + 100 }).Remove(textBox).Add(tick));
 
         using (PdfiumDocument final = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, document).Pdf))
         {
-            // Only the link is left, and nothing of the comments' looks is drawn into the page.
+            // Drawn in, so they can't be changed: only the link is still an annotation.
             Assert.Equal([2], final.GetAnnotations(0).Select(annotation => annotation.Subtype));
             Assert.Empty(final.GetAnnotations(1));
-            Assert.DoesNotContain("RECEIVED", final.GetText(0), StringComparison.Ordinal);
+            Assert.Contains("RECEIVED", final.GetText(0), StringComparison.Ordinal);
+            Assert.Contains("APPROVED", final.GetText(1), StringComparison.Ordinal);
             Assert.DoesNotContain("Please tick", final.GetText(0), StringComparison.Ordinal);
+
+            // Where its item was moved to.
+            Bitmap image = Render(final, 0, new Core.Geometry.PageTransform(pages[0], Rotation.None).DisplaySize);
+            Assert.True(CountRed(image, 130, 430, 100, 40) > 50, "the stamp in its new place");
+            Assert.Equal(0, CountRed(image, 430, 330, 100, 40));
         }
 
         using PdfiumDocument working = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, document).Pdf);
-        Assert.Equal(6, CommentReader.Read(working, 0).Count);
+        Assert.Equal(5, CommentReader.Read(working, 0).Count);
         Assert.Equal(6, CommentReader.Read(working, 1).Count);
+    }
+
+    [Fact]
+    public void Drawing_comments_into_a_final_copy_leaves_the_forms_fields_working()
+    {
+        // form-fields.pdf with a stamp another app added over it.
+        byte[] withStamp;
+        using (PdfiumDocument form = PdfiumDocument.Open(File.ReadAllBytes(TestFiles.Sample("form-fields.pdf"))))
+        {
+            form.EditPage(0, page => page.AddAnnotation(new AnnotationSpec("other-app-stamp", new PdfBox(300, 700, 400, 740)), inside =>
+                inside.AddPath(300, 700, path => path.LineTo(400, 740), stroke: (200, 0, 0, 255), strokeWidth: 3)));
+            withStamp = PdfCompactor.Compact(form.SaveCopy(removeSecurity: true));
+        }
+
+        using PdfiumDocument before = PdfiumDocument.Open(withStamp);
+        SourcePage[] pages = [before.GetPageInfo(0).ToSourcePage()];
+        int fields = before.GetFormFields(0).Count;
+        using PdfiumDocument final = PdfiumDocument.Open(DocumentWriter.FinalCopy(withStamp, pages, DocumentState.ForSourcePages(1)).Pdf);
+        Assert.Equal(fields, final.GetFormFields(0).Count);
+        Assert.DoesNotContain(final.GetAnnotations(0), annotation => annotation.Name == "other-app-stamp");
+        Assert.True(final.GetObjectCount(0) > PdfiumDocument.Open(File.ReadAllBytes(TestFiles.Sample("form-fields.pdf"))).GetObjectCount(0), "the stamp is drawn into the page");
     }
 
     /// <summary>The sample's comments made items, as the editor does once its pages load.</summary>

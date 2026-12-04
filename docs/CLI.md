@@ -32,7 +32,7 @@ chainpen mcp
 - `fields` lists each field once: its name (what to fill it by), what it asks, its kind (`text`, `checkbox`, `radio`,
   `choice`, `multichoice`, `signature`), its value and its options. Read-only fields and signature fields are marked.
 - `fill` writes a **final copy** with its fields locked (read-only in other PDF apps); `--unlocked` leaves them editable.
-  A final copy (from `fill` or `export`) leaves out comments and marks other apps added; links and fields stay.
+  A final copy (from `fill` or `export`) draws comments and marks other apps added into the page; links and fields stay.
   `--working-copy` writes a Chainpen working copy instead, which opens with everything still editable.
 - Values: text as it is; check boxes `yes`/`no`; radio groups and lists one of their options (any case); a list that
   takes several answers, `--set Heard=Friend --set Heard=Search`. A drop-down that takes typing accepts any answer.

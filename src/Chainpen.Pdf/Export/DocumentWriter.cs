@@ -37,23 +37,49 @@ public static partial class DocumentWriter
         using PdfiumDocument pdf = PdfiumDocument.Open(cleanSource);
         bool haveFormsMoved = Arrange(pdf, copySource, sourcePages, document);
 
-        // FS-954 (A10): comments and marks other apps added are left out; the working copy keeps them.
-        for (int i = 0; i < pdf.PageCount; i++)
-        {
-            try
-            {
-                pdf.RemoveComments(i);
-            }
-            catch (PdfPageException)
-            {
-                // A damaged page is kept as it is (FS-209); there's nothing on it PDFium could remove.
-            }
-        }
+        // FS-954 (A10): comments and marks from other apps are drawn into the page where they are now, so they can't
+        // be changed, under the person's own edits.
+        MatchComments(pdf, sourcePages, document);
+        DrawCommentsIn(pdf);
 
         // Before drawing, so a whiteout's redaction also covers a filled field (FS-950).
         pdf.FillFormFields(document.Fields);
         Draw(pdf, sourcePages, document, redactUnderWhiteout: true);
         return new WrittenDocument(Finished(pdf.SaveCopy(removeSecurity: true), document), haveFormsMoved);
+    }
+
+    /// <summary>
+    /// Draws every page's comments into its content and takes them off as annotations (A10). They're drawn from a
+    /// private copy cleared down to them, so form fields and links stay as they are.
+    /// </summary>
+    private static void DrawCommentsIn(PdfiumDocument pdf)
+    {
+        int[] pages = [.. Enumerable.Range(0, pdf.PageCount).Where(index =>
+        {
+            try
+            {
+                return Import.CommentReader.Read(pdf, index).Count > 0 || pdf.GetAnnotations(index).Any(annotation => annotation.Subtype == PdfiumNative.FPDF_ANNOT_POPUP);
+            }
+            catch (PdfPageException)
+            {
+                return false;
+            }
+        })];
+        if (pages.Length == 0)
+        {
+            return;
+        }
+
+        using PdfiumDocument comments = PdfiumDocument.Open(pdf.SaveCopy(removeSecurity: true));
+        foreach (int index in pages)
+        {
+            if (comments.KeepOnlyCommentsDrawn(index))
+            {
+                pdf.DrawPageOver(index, comments, index);
+            }
+
+            pdf.RemoveComments(index);
+        }
     }
 
     /// <summary>
@@ -263,11 +289,6 @@ public static partial class DocumentWriter
                 var whiteouts = new List<RedactionArea>();
                 foreach (Item item in items)
                 {
-                    // FS-954 (A10): another app's comment stays out of a final copy, even when it was changed here.
-                    if (annotations is null && item.Origin is not null)
-                    {
-                        continue;
-                    }
 
                     if (annotations is not null && !IsWhiteout(item) && !underWhiteout.Contains(item.Id))
                     {
@@ -448,7 +469,7 @@ public static partial class DocumentWriter
                 break;
 
             case CommentItem:
-                // Another app's comment stays an annotation in a working copy and is left out of a final copy (FS-954).
+                // Another app's comment stays its own annotation: moved in a working copy, drawn in from it for a final copy (FS-954).
                 break;
         }
 

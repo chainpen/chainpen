@@ -753,10 +753,6 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Comment_MoveOrDelete" xml:space="preserve"><value>Verschieben oder löschen</value></data>
   <data name="Comment_ReadAndDelete" xml:space="preserve"><value>Lesen und löschen</value></data>
   <data name="Comment_Locked" xml:space="preserve"><value>Gesperrt</value></data>
-  <data name="Export_CommentsLeftOut_One" xml:space="preserve"><value>{0} Kommentar oder Markierung aus einer anderen App wird weggelassen.</value></data>
-  <data name="Export_CommentsLeftOut_Other" xml:space="preserve"><value>{0} Kommentare und Markierungen aus anderen Apps werden weggelassen.</value></data>
-  <data name="Export_OnlyYourEditsAndAnswers" xml:space="preserve"><value>In die Endfassung kommen nur Ihre eigenen Änderungen und die Antworten im Formular. Ihre Arbeitskopie behält sie.</value></data>
-  <data name="Export_OnlyYourEdits" xml:space="preserve"><value>In die Endfassung kommen nur Ihre eigenen Änderungen. Ihre Arbeitskopie behält sie.</value></data>
   <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>Anzeigen, welche</value></data>
   <data name="Export_HideTheList" xml:space="preserve"><value>Liste ausblenden</value></data>
   <data name="Editor_PdfHasCommentsFromAnotherApp_One" xml:space="preserve"><value>Dieses PDF enthält {0} Kommentar oder Markierung aus einer anderen App.</value></data>
@@ -769,7 +765,7 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Comment_FromAnotherAppBy" xml:space="preserve"><value>Aus einer anderen App · {0}</value></data>
   <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>Aus einer anderen App · {0}</value></data>
   <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>Aus einer anderen App · {0}, {1}</value></data>
-  <data name="Comment_LockedDetail" xml:space="preserve"><value>Wer dies hinzugefügt hat, hat es gesperrt: Es lässt sich nicht verschieben, ändern oder löschen. Chainpen behält die Sperre bei. Wie andere Kommentare wird es in der Endfassung weggelassen.</value></data>
+  <data name="Comment_LockedDetail" xml:space="preserve"><value>Wer dies hinzugefügt hat, hat es gesperrt: Es lässt sich nicht verschieben, ändern oder löschen. Chainpen behält die Sperre bei. Es bleibt in der Endfassung.</value></data>
   <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>Sie können sie hier verschieben oder löschen. Den Text ändern Sie in der App, aus der sie stammt.</value></data>
   <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>Sie können es hier verschieben oder löschen. Ändern können Sie es in der App, aus der es stammt.</value></data>
   <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>Sie können es hier löschen. Ändern können Sie es in der App, aus der es stammt.</value></data>
@@ -782,4 +778,7 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Comment_CanChangeDetail" xml:space="preserve"><value>Zum Verschieben ziehen. Wenn Sie Farbe oder Größe ändern, wird es im Stil von Chainpen neu gezeichnet.</value></data>
   <data name="Editor_ItsOwnColour" xml:space="preserve"><value>Eigene Farbe</value></data>
   <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>Die meisten können Sie hier ändern, wie alles, was Sie hinzufügen.</value></data>
+  <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>{0} Kommentar oder Markierung aus einer anderen App wird in die Seite gezeichnet und lässt sich dann nicht mehr ändern.</value></data>
+  <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>{0} Kommentare und Markierungen aus anderen Apps werden in die Seite gezeichnet und lassen sich dann nicht mehr ändern.</value></data>
+  <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>Der Text einer Notiz erscheint erst, wenn sie geöffnet wird. In der Endfassung ist sie daher nur ein Notizsymbol, und ihr Text bleibt nicht erhalten.</value></data>
 </root>
