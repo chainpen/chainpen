@@ -169,3 +169,46 @@ public sealed record InkItem(
 
     public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Width, Height, Strokes.Length);
 }
+
+/// <summary>
+/// A comment or mark another app added to the PDF (FS-954), shown as that app drew it. Its box is where it is now on
+/// the page as displayed; <see cref="Comment"/> says where the file has it, so a working copy can move it to match.
+/// Removing the item removes the comment when the working copy is saved.
+/// </summary>
+public sealed record CommentItem(ItemId Id, PageId Page, double X, double Y, double Width, double Height, Comment Comment)
+    : Item(Id, Page, X, Y)
+{
+    /// <summary>
+    /// Whether it can be moved. A locked one can't; nor can the kinds whose shape a working copy can't move with it yet
+    /// (a line's end points, a polygon's corners, text markup's areas and kinds Chainpen doesn't know).
+    /// </summary>
+    public bool CanMove => Comment.Access != CommentAccess.Locked
+        && Comment.Kind is not (CommentKind.Line or CommentKind.Polygon or CommentKind.TextMarkup or CommentKind.Other);
+
+    /// <summary>Whether it can be deleted: anything not locked.</summary>
+    public bool CanDelete => Comment.Access != CommentAccess.Locked;
+
+    /// <summary>The item for a comment where the file has it, on a page shown through <paramref name="transform"/>.</summary>
+    public static CommentItem For(Comment comment, PageId page, Geometry.PageTransform transform)
+    {
+        ArgumentNullException.ThrowIfNull(comment);
+        ArgumentNullException.ThrowIfNull(transform);
+        PageRect box = transform.ToDisplay(comment.Rect);
+        return new CommentItem(IdFor(comment, page), page, box.X, box.Y, box.Width, box.Height, comment);
+    }
+
+    /// <summary>
+    /// The same id every time for one comment on one page: the comments are added to every undo step separately, and
+    /// each must name the same item.
+    /// </summary>
+    private static ItemId IdFor(Comment comment, PageId page)
+    {
+        Span<byte> key = stackalloc byte[24];
+        page.Value.TryWriteBytes(key);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(key[16..], comment.SourcePage);
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(key[20..], comment.Index);
+        Span<byte> hash = stackalloc byte[32];
+        System.Security.Cryptography.SHA256.HashData(key, hash);
+        return new ItemId(new Guid(hash[..16]));
+    }
+}

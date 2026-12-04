@@ -21,6 +21,13 @@ public sealed record DocumentState(ImmutableArray<PageEntry> Pages, ImmutableLis
     /// </summary>
     public ImmutableSortedDictionary<string, string> Fields { get; init; } = s_noFields;
 
+    /// <summary>
+    /// Source pages whose comments from other apps are items here (FS-954): each kept one is a
+    /// <see cref="CommentItem"/>, and a working copy removes the ones that aren't. Pages not listed keep their comments
+    /// as the file has them; they're added as their pages load.
+    /// </summary>
+    public ImmutableSortedSet<int> CommentPages { get; init; } = [];
+
     public static DocumentState ForSourcePages(int count) =>
         new([.. Enumerable.Range(0, count).Select(PageEntry.ForSource)], []);
 
@@ -56,6 +63,31 @@ public sealed record DocumentState(ImmutableArray<PageEntry> Pages, ImmutableLis
 
     public DocumentState WithPages(ImmutableArray<PageEntry> pages) => this with { Pages = pages };
 
+    /// <summary>
+    /// Adds a source page's comments from other apps as items (FS-954), on every page made from it, below everything
+    /// else. Does nothing for a page already added.
+    /// </summary>
+    public DocumentState WithCommentsOf(int sourceIndex, IReadOnlyList<Comment> comments, Func<PageEntry, Geometry.PageTransform> transform)
+    {
+        ArgumentNullException.ThrowIfNull(comments);
+        ArgumentNullException.ThrowIfNull(transform);
+        if (CommentPages.Contains(sourceIndex))
+        {
+            return this;
+        }
+
+        var added = new List<Item>();
+        foreach (PageEntry entry in Pages.Where(entry => entry.SourceIndex == sourceIndex))
+        {
+            Geometry.PageTransform toDisplay = transform(entry);
+            added.AddRange(comments.Select(comment => CommentItem.For(comment, entry.Id, toDisplay)));
+        }
+
+        // After the comments already items, before Chainpen's own: in file order, and drawn under everything added here.
+        int at = Items.FindIndex(item => item is not CommentItem);
+        return this with { Items = Items.InsertRange(at < 0 ? Items.Count : at, added), CommentPages = CommentPages.Add(sourceIndex) };
+    }
+
     /// <summary>Sets one form field's value (FS-950).</summary>
     public DocumentState WithField(string name, string value) => this with { Fields = Fields.SetItem(name, value) };
 
@@ -64,7 +96,8 @@ public sealed record DocumentState(ImmutableArray<PageEntry> Pages, ImmutableLis
 
     // ImmutableArray/ImmutableList compare by reference; compare contents so "did anything change?" works.
     public bool Equals(DocumentState? other) =>
-        other is not null && Pages.SequenceEqual(other.Pages) && Items.SequenceEqual(other.Items) && Fields.SequenceEqual(other.Fields);
+        other is not null && Pages.SequenceEqual(other.Pages) && Items.SequenceEqual(other.Items) && Fields.SequenceEqual(other.Fields)
+        && CommentPages.SetEquals(other.CommentPages);
 
     public override int GetHashCode() => HashCode.Combine(Pages.Length, Items.Count);
 }

@@ -74,6 +74,12 @@ public interface IEditorHost
     /// </summary>
     Task<bool> RestoreEditsAsync(Chainpen.Pdf.Import.WorkingCopyRestore restore);
 
+    /// <summary>
+    /// "What can I change?" (FS-954, A4): each kind of comment from other apps in the document, how many, and what can
+    /// be done with it.
+    /// </summary>
+    Task ShowCommentKindsAsync(IReadOnlyList<(CommentKind Kind, CommentAccess Access, int Count)> kinds);
+
     /// <summary>Opens files in a separate window, leaving this document unchanged (FR-1.5).</summary>
     void OpenInNewWindow(IReadOnlyList<string> paths);
 }

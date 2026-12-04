@@ -55,8 +55,14 @@ public sealed partial class EditorViewModel
         // Signatures stay in this window: the system clipboard is readable by every app and kept by clipboard history
         // and syncing, while saved signatures are encrypted at rest. Pasting here still brings them, from this
         // window's own clipboard, because the system clipboard's copy matches what was put there.
-        _lastCopied = Serialise([.. items.Where(item => item is not SignatureItem)]);
-        string text = string.Join(Environment.NewLine, items.OfType<TextItem>().Select(item => item.Text.Replace("\n", Environment.NewLine, StringComparison.Ordinal)));
+        _lastCopied = Serialise([.. items.Where(item => item is not (SignatureItem or CommentItem))]);
+        IEnumerable<string> words = items.Select(item => item switch
+        {
+            TextItem text => text.Text,
+            CommentItem comment => comment.Comment.Contents,
+            _ => string.Empty,
+        }).Where(words => words.Length > 0);
+        string text = string.Join(Environment.NewLine, words.Select(words => words.Replace("\n", Environment.NewLine, StringComparison.Ordinal)));
         return new SystemClip(_lastCopied, text.Length > 0 ? text : null);
     }
 

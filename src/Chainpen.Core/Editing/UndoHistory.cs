@@ -63,6 +63,26 @@ public sealed class UndoHistory
         return next;
     }
 
+    /// <summary>
+    /// Changes every kept state the same way, for something that isn't an edit of its own and mustn't be undone: other
+    /// apps' comments becoming items as their pages load (FS-954).
+    /// </summary>
+    public void Map(Func<DocumentState, DocumentState> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        for (LinkedListNode<DocumentState>? node = _undo.First; node is not null; node = node.Next)
+        {
+            node.Value = change(node.Value);
+        }
+
+        DocumentState[] redo = [.. _redo];
+        _redo.Clear();
+        foreach (DocumentState state in redo.Reverse())
+        {
+            _redo.Push(change(state));
+        }
+    }
+
     public void Clear()
     {
         _undo.Clear();

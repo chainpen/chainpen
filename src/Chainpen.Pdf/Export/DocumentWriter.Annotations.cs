@@ -26,7 +26,7 @@ public static partial class DocumentWriter
         Item item,
         List<AnnotationSpec> specs)
     {
-        if (item is TextItem && fonts.IsEmpty || item is ShapeItem { Kind: ShapeKind.Whiteout })
+        if (item is TextItem && fonts.IsEmpty || item is ShapeItem { Kind: ShapeKind.Whiteout } or CommentItem)
         {
             return null;
         }
@@ -41,6 +41,59 @@ public static partial class DocumentWriter
         page.AddAnnotation(spec, inside => DrawItem(pdf, inside, transform, fonts, item));
         specs.Add(spec);
         return new SavedAnnotation(spec.Name, rect);
+    }
+
+    /// <summary>
+    /// Makes other apps' comments in a working copy match their items (FS-954): one whose item moved is moved, one
+    /// whose item was deleted is removed, and the rest are left exactly as they were. Pages whose comments were never
+    /// made items (they hadn't loaded) keep theirs untouched.
+    /// </summary>
+    private static void MatchComments(PdfiumDocument pdf, IReadOnlyList<SourcePage> sourcePages, DocumentState document)
+    {
+        for (int i = 0; i < document.Pages.Length; i++)
+        {
+            PageEntry entry = document.Pages[i];
+            if (!document.CommentPages.Contains(entry.SourceIndex))
+            {
+                continue;
+            }
+
+            IReadOnlyList<Comment> comments;
+            try
+            {
+                comments = Import.CommentReader.Read(pdf, i);
+            }
+            catch (PdfPageException)
+            {
+                continue;
+            }
+
+            Dictionary<int, CommentItem> kept = document.ItemsOn(entry.Id).OfType<CommentItem>()
+                .GroupBy(item => item.Comment.Index)
+                .ToDictionary(group => group.Key, group => group.First());
+            var transform = new PageTransform(sourcePages[entry.SourceIndex], entry.Rotation);
+            var removed = new List<int>();
+            foreach (Comment comment in comments)
+            {
+                if (!kept.TryGetValue(comment.Index, out CommentItem? item))
+                {
+                    removed.Add(comment.Index);
+                    continue;
+                }
+
+                PdfBox now = transform.ToPdf(new PageRect(item.X, item.Y, item.Width, item.Height));
+                double dx = now.Left - comment.Rect.Left, dy = now.Bottom - comment.Rect.Bottom;
+                if (Math.Abs(dx) > 0.01 || Math.Abs(dy) > 0.01)
+                {
+                    pdf.MoveAnnotation(i, comment.Index, dx, dy);
+                }
+            }
+
+            if (removed.Count > 0)
+            {
+                pdf.RemoveAnnotations(i, removed);
+            }
+        }
     }
 
     private static bool CanDecode(Item item)

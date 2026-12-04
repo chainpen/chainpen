@@ -433,6 +433,9 @@
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                         <!-- A fixed width for the tool names (Text, Tick, Cross … Highlight), so switching tools doesn't shift the controls. -->
                         <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding OptionsTitle}" MinWidth="72" />
+                        <!-- FS-954 (A5–A7): who added another app's comment, and when. -->
+                        <TextBlock x:Name="CommentOrigin" Classes="muted" FontSize="13" VerticalAlignment="Center" Text="{Binding SelectedCommentOrigin}"
+                                   IsVisible="{Binding HasSelectedCommentOrigin}" />
                         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding OptionsHaveSize}" Margin="6,0,0,0">
                             <TextBlock Classes="muted" FontSize="13" VerticalAlignment="Center" Text="{Binding SizeCaption}" />
                             <Border Classes="stepper">
@@ -472,13 +475,19 @@
                             <TextBlock FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Text="{x:Static l:Strings.Editor_LockedInOtherApps}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowsSelectionActions}" Margin="6,0,0,0">
-                            <Button Classes="chip" Command="{Binding DuplicateSelectionCommand}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_DuplicateModD}}">
+                            <Button x:Name="CopyCommentWords" Classes="chip" Click="OnCopyCommentWords" IsVisible="{Binding CanCopyCommentWords}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <c:StrokeIcon Data="{StaticResource IconDuplicate}" />
+                                    <TextBlock Text="{x:Static l:Strings.Comment_CopyItsWords}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="chip" Command="{Binding DuplicateSelectionCommand}" IsVisible="{Binding CanDuplicateSelection}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_DuplicateModD}}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <c:StrokeIcon Data="{StaticResource IconDuplicate}" />
                                     <TextBlock Text="{x:Static l:Strings.Editor_Duplicate}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Classes="chip" Command="{Binding DeleteSelectionCommand}" ToolTip.Tip="{x:Static l:Strings.Common_Delete}">
+                            <Button Classes="chip" Command="{Binding DeleteSelectionCommand}" IsVisible="{Binding CanDeleteSelection}" ToolTip.Tip="{x:Static l:Strings.Common_Delete}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <c:StrokeIcon Data="{StaticResource IconDelete}" />
                                     <TextBlock Text="{x:Static l:Strings.Common_Delete}" VerticalAlignment="Center" />
@@ -562,6 +571,40 @@
                     </StackPanel>
                     <TextBlock Grid.Row="1" Grid.Column="1" Classes="muted" FontSize="13" TextWrapping="Wrap" Text="{Binding ChangedElsewhereDetail}" />
                 </Grid>
+            </Border>
+            <!-- FS-954 (A4): a PDF opened with other apps' comments and marks in it. -->
+            <Border x:Name="CommentsNotice" Classes="notice info" IsVisible="{Binding HasCommentsNotice}" AutomationProperties.LiveSetting="Polite">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon small" BorderThickness="0" Background="Transparent"
+                            Command="{Binding DismissCommentsNoticeCommand}" AutomationProperties.Name="{x:Static l:Strings.Common_Dismiss}">
+                        <c:StrokeIcon Data="{StaticResource IconCross}" Size="16" />
+                    </Button>
+                    <Button x:Name="WhatCanIChange" DockPanel.Dock="Right" Classes="small" Margin="12,0" Content="{x:Static l:Strings.Editor_WhatCanIChange}"
+                            Command="{Binding ShowCommentKindsCommand}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalAlignment="Center">
+                        <c:StrokeIcon Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap">
+                            <Run FontWeight="SemiBold" Text="{Binding CommentsNoticeText}" />
+                            <Run Text="{x:Static l:Strings.Editor_SelectOneToSeeWhatYouCanDo}" />
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <!-- FS-954 (A7): a form whose fields are all locked. -->
+            <Border x:Name="LockedFieldsNotice" Classes="notice info" IsVisible="{Binding HasLockedFieldsNotice}" AutomationProperties.LiveSetting="Polite">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon small" BorderThickness="0" Background="Transparent"
+                            Command="{Binding DismissLockedFieldsNoticeCommand}" AutomationProperties.Name="{x:Static l:Strings.Common_Dismiss}">
+                        <c:StrokeIcon Data="{StaticResource IconCross}" Size="16" />
+                    </Button>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalAlignment="Center">
+                        <c:StrokeIcon Data="{StaticResource IconLock}" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap">
+                            <Run FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_FormFieldsAreLocked}" />
+                            <Run Text="{x:Static l:Strings.Editor_FormFieldsAreLockedDetail}" />
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
             </Border>
             <!-- FS-954 (A1): once, after the first save with edits in it. -->
             <Border x:Name="OtherAppsNotice" Classes="notice info" IsVisible="{Binding HasOtherAppsNotice}" AutomationProperties.LiveSetting="Polite">

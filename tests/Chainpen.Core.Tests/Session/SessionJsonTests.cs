@@ -176,6 +176,71 @@ public sealed class SessionJsonTests
         Assert.NotNull(SessionJson.Read(Encoding.UTF8.GetBytes(whiteout.ToJsonString())));
     }
 
+    private static SessionRecord SampleWithComments()
+    {
+        SessionRecord record = Sample();
+        var note = new Comment(1, 3, "note-1", CommentKind.StickyNote, new PdfBox(500, 700, 520, 720), "Reception",
+            new DateTimeOffset(2026, 12, 2, 9, 30, 0, TimeSpan.FromHours(10)), "Please initial page 2", IsLocked: false);
+        var stamp = new Comment(1, 5, "", CommentKind.Stamp, new PdfBox(10, 20, 130, 70), "", null, "", IsLocked: true);
+        PageId page = record.Document.Pages[1].Id;
+        DocumentState document = record.Document with
+        {
+            Items = record.Document.Items.InsertRange(0, [new CommentItem(ItemId.New(), page, 500, 122, 20, 20, note), new CommentItem(ItemId.New(), page, 10, 772, 120, 50, stamp)]),
+            CommentPages = [1, 2],
+        };
+        return record with { Document = document };
+    }
+
+    [Fact]
+    public void Round_trips_other_apps_comments_and_the_pages_they_are_items_for()
+    {
+        SessionRecord record = SampleWithComments();
+        SessionRecord back = SessionJson.Read(SessionJson.Write(record));
+        Assert.Equal(record.Document, back.Document);
+        Assert.Equal(record.Document.CommentPages, back.Document.CommentPages);
+        Assert.Equal(record.Document.Items.OfType<CommentItem>(), back.Document.Items.OfType<CommentItem>());
+    }
+
+    public static TheoryData<string, Action<JsonObject>> BadComments() => new()
+    {
+        { "unknown kind", json => Comment(json)["kind"] = "sticker" },
+        { "page past the end", json => Comment(json)["sourcePage"] = 99 },
+        { "date that isn't one", json => Comment(json)["modified"] = "yesterday" },
+        { "page not listed", json => json["commentPages"] = JsonNode.Parse("[2]") },
+        { "page listed twice", json => json["commentPages"] = JsonNode.Parse("[1, 1]") },
+        { "comment in a version 1 record", json => json["version"] = 1 },
+        { "comment with an annotation of Chainpen's", json => json["items"]![0]!["annotation"] = JsonNode.Parse("""{"name":"chainpen-x","rect":[0,0,1,1]}""") },
+    };
+
+    [Theory]
+    [MemberData(nameof(BadComments))]
+    public void Rejects_bad_comments(string why, Action<JsonObject> spoil)
+    {
+        JsonObject json = JsonNode.Parse(SessionJson.Write(SampleWithComments()))!.AsObject();
+        spoil(json);
+        Assert.Throws<SessionFormatException>(() => SessionJson.Read(Encoding.UTF8.GetBytes(json.ToJsonString())));
+        Assert.NotEmpty(why);
+    }
+
+    private static JsonObject Comment(JsonObject record) => record["items"]![0]!["comment"]!.AsObject();
+
+    [Fact]
+    public void Comments_become_items_once_with_the_same_ids_whatever_the_state()
+    {
+        DocumentState state = DocumentState.ForSourcePages(2);
+        var comment = new Comment(0, 2, "a", CommentKind.Stamp, new PdfBox(100, 700, 200, 750), "", null, "");
+        Core.Geometry.PageTransform Transform(PageEntry entry) => new(new SourcePage(new PdfBox(0, 0, 595, 842), Rotation.None), entry.Rotation);
+
+        DocumentState once = state.WithCommentsOf(0, [comment], Transform);
+        DocumentState later = ItemEdits.Add(state, new MarkItem(ItemId.New(), state.Pages[0].Id, 5, 5, MarkKind.Tick, 14, InkColor.Blue)).WithCommentsOf(0, [comment], Transform);
+        CommentItem item = Assert.IsType<CommentItem>(once.Items[0]);
+        Assert.Equal(item.Id, later.Items[0].Id);
+        Assert.IsType<MarkItem>(later.Items[1]);
+        Assert.Equal(new PageRect(100, 92, 100, 50), new PageRect(item.X, item.Y, item.Width, item.Height));
+        Assert.Same(once, once.WithCommentsOf(0, [comment], Transform));
+        Assert.Equal([0], once.CommentPages);
+    }
+
     [Fact]
     public void Plain_text_leaves_out_bold_and_alignment_so_older_records_read_the_same()
     {

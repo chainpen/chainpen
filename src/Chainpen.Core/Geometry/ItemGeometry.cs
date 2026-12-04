@@ -67,6 +67,7 @@ public static class ItemGeometry
         MarkItem mark => new PageSize(mark.Size, mark.Size),
         SignatureItem signature => new PageSize(signature.Width, signature.Height),
         PictureItem picture => new PageSize(picture.Width, picture.Height),
+        CommentItem comment => new PageSize(comment.Width, comment.Height),
         ShapeItem shape => new PageSize(shape.Width, shape.Height),
         InkItem ink => new PageSize(ink.Width, ink.Height),
     };
@@ -202,6 +203,19 @@ public static class ItemGeometry
                     Height = Math.Abs(to.Y - from.Y),
                     FlipX = to.X < from.X,
                     FlipY = to.Y < from.Y,
+                };
+            }
+
+            case CommentItem comment:
+            {
+                // Its look turns with the page, as it does in other apps, so its box does too.
+                PagePoint centre = Turn(new PagePoint(comment.X + (comment.Width / 2), comment.Y + (comment.Height / 2)));
+                return comment with
+                {
+                    X = centre.X - (comment.Height / 2),
+                    Y = centre.Y - (comment.Width / 2),
+                    Width = comment.Height,
+                    Height = comment.Width,
                 };
             }
 

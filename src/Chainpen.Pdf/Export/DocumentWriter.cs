@@ -116,6 +116,7 @@ public static partial class DocumentWriter
         using PdfiumDocument pdf = PdfiumDocument.Open(cleanSource);
         bool haveFormsMoved = Arrange(pdf, copySource, sourcePages, document);
         pdf.FillFormFields(document.Fields);
+        MatchComments(pdf, sourcePages, document);
 
         // The working copy keeps what's under whiteout, so the whiteout can still be moved or deleted (FR-9.2). Every
         // other item is a standard annotation other apps can change (FS-954).
@@ -438,6 +439,10 @@ public static partial class DocumentWriter
                 break;
             case PictureItem picture:
                 DrawImage(page, itemToPdf, picture.Image, picture.Width, picture.Height);
+                break;
+
+            case CommentItem:
+                // Another app's comment stays an annotation in a working copy and is left out of a final copy (FS-954).
                 break;
         }
 

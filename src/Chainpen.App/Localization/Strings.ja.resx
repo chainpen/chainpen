@@ -759,4 +759,23 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Export_OnlyYourEdits" xml:space="preserve"><value>最終版に入るのは、あなた自身の編集だけです。作業用コピーには残ります。</value></data>
   <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>内容を見る</value></data>
   <data name="Export_HideTheList" xml:space="preserve"><value>一覧を隠す</value></data>
+  <data name="Editor_PdfHasCommentsFromAnotherApp_One" xml:space="preserve"><value>この PDF には、他のアプリのコメントやマークが {0} 件あります。</value></data>
+  <data name="Editor_PdfHasCommentsFromAnotherApp_Other" xml:space="preserve"><value>この PDF には、他のアプリのコメントやマークが {0} 件あります。</value></data>
+  <data name="Editor_SelectOneToSeeWhatYouCanDo" xml:space="preserve"><value>ページ上で選ぶと、できることが表示されます。</value></data>
+  <data name="Editor_WhatCanIChange" xml:space="preserve"><value>何を変更できますか？</value></data>
+  <data name="Editor_CommentDeleted" xml:space="preserve"><value>コメントを削除しました</value></data>
+  <data name="Editor_SeveralComments" xml:space="preserve"><value>{0}件のコメント</value></data>
+  <data name="Comment_FromAnotherApp" xml:space="preserve"><value>他のアプリから</value></data>
+  <data name="Comment_FromAnotherAppBy" xml:space="preserve"><value>他のアプリから · {0}</value></data>
+  <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>他のアプリから · {0}</value></data>
+  <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>他のアプリから · {0}、{1}</value></data>
+  <data name="Comment_LockedDetail" xml:space="preserve"><value>追加した人がロックしているため、移動・変更・削除はできません。Chainpen もロックを保ちます。他のコメントと同じく、最終版には含まれません。</value></data>
+  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>ここでは移動と削除ができます。内容を変更するには、追加したアプリを使ってください。</value></data>
+  <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>ここでは移動と削除ができます。変更するには、追加したアプリを使ってください。</value></data>
+  <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>ここでは削除できます。変更するには、追加したアプリを使ってください。</value></data>
+  <data name="Comment_CopyItsWords" xml:space="preserve"><value>内容をコピー</value></data>
+  <data name="Comment_ListTitle" xml:space="preserve"><value>この PDF のコメントとマーク</value></data>
+  <data name="Comment_ListFooter" xml:space="preserve"><value>ページ上で選ぶと、できることが表示されます。Chainpen で変更できないものは、保存してもそのまま残ります。</value></data>
+  <data name="Editor_FormFieldsAreLocked" xml:space="preserve"><value>このフォームの入力欄はロックされています。</value></data>
+  <data name="Editor_FormFieldsAreLockedDetail" xml:space="preserve"><value>入力済みの回答は変更できません。チェック、テキスト、署名を上から追加することはできます。</value></data>
 </root>

@@ -96,4 +96,45 @@ internal static partial class PdfiumNative
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int FPDFAnnot_GetObjectCount(nint annotation);
+
+    /// <summary>FS_QUADPOINTSF.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct FsQuadPointsF
+    {
+        public float X1;
+        public float Y1;
+        public float X2;
+        public float Y2;
+        public float X3;
+        public float Y3;
+        public float X4;
+        public float Y4;
+    }
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial nuint FPDFAnnot_CountAttachmentPoints(nint annotation);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool FPDFAnnot_GetAttachmentPoints(nint annotation, nuint index, out FsQuadPointsF quad);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool FPDFAnnot_SetAttachmentPoints(nint annotation, nuint index, in FsQuadPointsF quad);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial CULong FPDFAnnot_GetInkListCount(nint annotation);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static unsafe partial CULong FPDFAnnot_GetInkListPath(nint annotation, CULong pathIndex, FsPointF* buffer, CULong length);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool FPDFAnnot_RemoveInkList(nint annotation);
 }

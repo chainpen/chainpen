@@ -26,6 +26,19 @@ public sealed class ItemPainter
     // Items are immutable, so a geometry built for one instance stays right for it.
     private readonly ConditionalWeakTable<Item, Geometry> _geometry = [];
     private readonly Dictionary<Guid, Bitmap> _signatures = [];
+    private readonly Dictionary<(int Page, int Index, int Turns), Bitmap?> _commentLooks = [];
+
+    /// <summary>
+    /// Draws another app's comment by itself as its app drew it (FS-954): the source document's renderer, given the
+    /// page's extra quarter turns. Null until the canvas sets it; comments are then not drawn.
+    /// </summary>
+    public Func<Comment, Rotation, double, Pdf.Import.CommentLook?>? RenderCommentLook { get; set; }
+
+    /// <summary>The extra turn of the page an item is on, so a comment's look turns with it.</summary>
+    public Func<PageId, Rotation>? RotationOf { get; set; }
+
+    // Pixels a point for comments' looks: sharp up to 300% zoom on a 2× screen without being large.
+    private const double CommentLookScale = 4;
 
     public void Draw(DrawingContext context, Item item, double opacity = 1)
     {
@@ -83,6 +96,17 @@ public sealed class ItemPainter
             case PictureItem picture:
                 DrawImage(context, picture.Image, new Rect(picture.X, picture.Y, picture.Width, picture.Height));
                 break;
+
+            case CommentItem comment:
+                if (CommentLook(comment) is { } look)
+                {
+                    using (context.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
+                    {
+                        context.DrawImage(look, new Rect(comment.X, comment.Y, comment.Width, comment.Height));
+                    }
+                }
+
+                break;
         }
     }
 
@@ -107,9 +131,43 @@ public sealed class ItemPainter
 
     public static Color ToColor(InkColor colour) => Color.FromRgb(colour.R, colour.G, colour.B);
 
+    private Bitmap? CommentLook(CommentItem item)
+    {
+        Rotation turns = RotationOf?.Invoke(item.Page) ?? Rotation.None;
+        var key = (item.Comment.SourcePage, item.Comment.Index, turns.QuarterTurns);
+        if (_commentLooks.TryGetValue(key, out Bitmap? known))
+        {
+            return known;
+        }
+
+        Bitmap? bitmap = null;
+        if (RenderCommentLook?.Invoke(item.Comment, turns, CommentLookScale) is { } look)
+        {
+            var writeable = new WriteableBitmap(new PixelSize(look.Width, look.Height), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Unpremul);
+            using (Avalonia.Platform.ILockedFramebuffer buffer = writeable.Lock())
+            {
+                for (int row = 0; row < look.Height; row++)
+                {
+                    System.Runtime.InteropServices.Marshal.Copy(look.Bgra, row * look.Width * 4, buffer.Address + (row * buffer.RowBytes), look.Width * 4);
+                }
+            }
+
+            bitmap = writeable;
+        }
+
+        _commentLooks[key] = bitmap;
+        return bitmap;
+    }
+
     /// <summary>Frees the decoded signature images; they're decoded again if drawn later.</summary>
     public void ReleaseImages()
     {
+        foreach (Bitmap? look in _commentLooks.Values)
+        {
+            look?.Dispose();
+        }
+
+        _commentLooks.Clear();
         foreach (Bitmap bitmap in _signatures.Values)
         {
             bitmap.Dispose();

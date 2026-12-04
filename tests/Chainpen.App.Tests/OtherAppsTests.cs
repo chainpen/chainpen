@@ -141,6 +141,165 @@ public sealed class OtherAppsTests : IDisposable
         Click(s.Dialog<ExportDialog>()!, "Keep editing");
     }
 
+    [AvaloniaFact]
+    public async Task Other_apps_comments_open_as_items_with_a_notice_that_lists_what_can_be_changed()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        await Pump(() => s.Editor.State.CommentPages.Count == 2);
+        Assert.Equal(12, s.Editor.State.Items.OfType<CommentItem>().Count());
+        Assert.False(s.Editor.HasUnsavedChanges, "becoming items isn't a change");
+        Assert.False(s.Editor.UndoCommand.CanExecute(null), "nor something to undo");
+
+        Assert.True(s.Editor.HasCommentsNotice);
+        Assert.Equal("This PDF has 12 comments and marks from another app.", s.Editor.CommentsNoticeText);
+        await Pump(() => true);
+        Save(s.Window, "fs954-a4-open-with-comments");
+
+        // "What can I change?" from the keyboard: each kind, how many, and what can be done with it.
+        Button what = s.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "WhatCanIChange");
+        what.Focus(NavigationMethod.Tab);
+        Assert.True(what.IsFocused);
+        s.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await Pump(() => s.Dialog<MessageDialog>() is not null);
+        string listed = TextIn(s.Dialog<MessageDialog>()!);
+        Assert.Contains("Comments and marks in this PDF", listed, StringComparison.Ordinal);
+        Assert.Contains("Text box | 1 | Can change", listed, StringComparison.Ordinal);
+        Assert.Contains("Stamp | 1 | Move or delete", listed, StringComparison.Ordinal);
+        Assert.Contains("Stamp | 2 | Locked", listed, StringComparison.Ordinal);
+        Assert.Contains("Sticky note | 1 | Read and delete", listed, StringComparison.Ordinal);
+        Save(s.Window, "fs954-a4-what-can-i-change");
+        s.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        await Pump(() => s.Dialog<MessageDialog>() is null);
+
+        s.Editor.DismissCommentsNoticeCommand.Execute(null);
+        Assert.False(s.Editor.HasCommentsNotice);
+    }
+
+    [AvaloniaFact]
+    public async Task A_stamp_from_another_app_is_moved_by_keyboard_and_saved_where_it_went()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        await Pump(() => s.Editor.State.CommentPages.Count == 2);
+        CommentItem stamp = Comment(s, "other-app-5");
+        Select(s, new PagePoint(stamp.X + 10, stamp.Y + 10));
+        Assert.Equal("Stamp", s.Editor.OptionsTitle);
+        Assert.StartsWith("From another app · Reception, ", s.Editor.SelectedCommentOrigin, StringComparison.Ordinal);
+        Assert.Equal("You can move it or delete it here. To change it, use the app it came from.", s.Editor.OptionsHint);
+        Assert.False(s.Editor.CanDuplicateSelection);
+        Assert.True(s.Editor.CanDeleteSelection);
+        await Pump(() => true);
+        Save(s.Window, "fs954-stamp-selected");
+
+        // The page is one Tab stop, and the arrow keys nudge what's selected on it.
+        s.Window.GetVisualDescendants().OfType<ScrollViewer>().First(viewer => viewer.Name == "Scroller").Focus();
+        for (int i = 0; i < 3; i++)
+        {
+            s.Key(Key.Left, RawInputModifiers.Shift);
+        }
+
+        Assert.Equal(stamp.X - 30, Comment(s, "other-app-5").X, 3);
+        Assert.True(await s.Editor.SaveAsync());
+        byte[] saved = File.ReadAllBytes(s.Editor.WorkingCopyPath!);
+        using (Pdf.Pdfium.PdfiumDocument pdf = Pdf.Pdfium.PdfiumDocument.Open(saved))
+        {
+            Assert.Equal(new PdfBox(390, 470, 510, 520), Pdf.Import.CommentReader.Read(pdf, 0).Single(comment => comment.Name == "other-app-5").Rect);
+        }
+
+        // Reopened, it's an item where it was left, and nothing was added twice.
+        using var again = await Session.OpenAsync(s.Editor.WorkingCopyPath!);
+        await Pump(() => !again.Editor.IsLoading);
+        Assert.Equal(12, again.Editor.State.Items.OfType<CommentItem>().Count());
+        Assert.Equal(stamp.X - 30, Comment(again, "other-app-5").X, 2);
+        Assert.False(again.Editor.HasCommentsNotice, "a working copy reopened says nothing new");
+    }
+
+    [AvaloniaFact]
+    public async Task A_sticky_note_shows_its_words_copies_them_and_is_deleted_with_undo()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        await Pump(() => s.Editor.State.CommentPages.Count == 2);
+        CommentItem sticky = Comment(s, "other-app-6");
+        Select(s, new PagePoint(sticky.X + 5, sticky.Y + 5));
+        Assert.Equal("Sticky note", s.Editor.OptionsTitle);
+        Assert.Equal("You can move it or delete it here. To change its words, use the app it came from.", s.Editor.OptionsHint);
+        Assert.True(s.Editor.CanCopyCommentWords);
+        Assert.StartsWith("Please also initial page 2", s.Editor.SelectedCommentWords, StringComparison.Ordinal);
+        Assert.StartsWith("Please also initial page 2", s.Editor.CopyToClipboard()!.Text, StringComparison.Ordinal);
+        await Pump(() => s.Window.GetVisualDescendants().OfType<Button>().Any(button => button.Name == "CopyCommentWords" && button.IsEffectivelyVisible));
+        Save(s.Window, "fs954-a6-sticky-note");
+
+        s.Key(Key.Delete, RawInputModifiers.None);
+        Assert.DoesNotContain(s.Editor.State.Items, item => item.Id == sticky.Id);
+        Assert.Equal("Comment deleted", s.Editor.Notice);
+        s.Key(Key.Z, s_command);
+        Assert.Contains(s.Editor.State.Items, item => item.Id == sticky.Id);
+        s.Editor.SelectToolCommand.Execute(EditorTool.Select);
+        Select(s, new PagePoint(sticky.X + 5, sticky.Y + 5));
+        s.Key(Key.Delete, RawInputModifiers.None);
+
+        Assert.True(await s.Editor.SaveAsync());
+        using Pdf.Pdfium.PdfiumDocument pdf = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(s.Editor.WorkingCopyPath!));
+        Assert.DoesNotContain(Pdf.Import.CommentReader.Read(pdf, 0), comment => comment.Name == "other-app-6");
+        Assert.DoesNotContain(pdf.GetAnnotations(0), annotation => annotation.Subtype == 16); // Its pop-up went too.
+    }
+
+    [AvaloniaFact]
+    public async Task A_locked_stamp_says_so_and_cant_be_moved_or_deleted()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        await Pump(() => s.Editor.State.CommentPages.Count == 2);
+        CommentItem locked = Comment(s, "other-app-7");
+        s.Editor.SelectToolCommand.Execute(EditorTool.Select);
+        s.Editor.PointerPressed(1, new PagePoint(locked.X + 10, locked.Y + 10), isShift: false, isCommand: false, clickCount: 1, tolerance: 4);
+        s.Editor.PointerReleased(new PagePoint(locked.X + 10, locked.Y + 10));
+        Assert.Equal([locked.Id], s.Editor.SelectedIds);
+        Assert.StartsWith("Whoever added this locked it", s.Editor.OptionsHint, StringComparison.Ordinal);
+        Assert.False(s.Editor.CanDeleteSelection);
+
+        s.Window.GetVisualDescendants().OfType<ScrollViewer>().First(viewer => viewer.Name == "Scroller").Focus();
+        s.Key(Key.Right, RawInputModifiers.Shift);
+        s.Key(Key.Delete, RawInputModifiers.None);
+        Assert.Equal(locked, Comment(s, "other-app-7"));
+        Assert.False(s.Editor.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task A_form_whose_fields_are_all_locked_says_so()
+    {
+        string locked = Path.Combine(_folder, "locked-form.pdf");
+        using (Pdf.Pdfium.PdfiumDocument original = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(TestFiles.Sample("form-fields.pdf"))))
+        {
+            File.WriteAllBytes(locked, Pdf.Export.DocumentWriter.WithFormFieldsLocked(original.SaveCopy(removeSecurity: true)));
+        }
+
+        using (var s = await Session.OpenAsync(locked))
+        {
+            await Pump(() => s.Editor.HasLockedFieldsNotice);
+            Assert.DoesNotContain("fields to fill", s.Editor.ContextHint, StringComparison.Ordinal);
+            await Pump(() => true);
+            Save(s.Window, "fs954-a7-locked-fields");
+            s.Editor.DismissLockedFieldsNoticeCommand.Execute(null);
+            Assert.False(s.Editor.HasLockedFieldsNotice);
+        }
+
+        using var open = await Session.OpenAsync(TestFiles.Sample("form-fields.pdf"));
+        await Pump(() => !open.Editor.IsLoading);
+        Assert.False(open.Editor.HasLockedFieldsNotice);
+    }
+
+    [AvaloniaFact]
+    public async Task Tab_reaches_other_apps_comments_like_any_item()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        await Pump(() => s.Editor.State.CommentPages.Count == 2);
+        Assert.True(s.Editor.SelectNextItem(backwards: false));
+        Assert.IsType<CommentItem>(Assert.Single(s.Editor.SelectedItems()));
+    }
+
+    private static CommentItem Comment(Session s, string name) =>
+        s.Editor.State.Items.OfType<CommentItem>().Single(item => item.Comment.Name == name);
+
     private static string TextIn(Control root) =>
         string.Join(" | ", root.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text));
 

@@ -913,6 +913,13 @@ public partial class MainWindow : Window, IEditorHost
     public async Task ShowInformationAsync(string title, string message) =>
         await ShowDialogAsync(new MessageDialog(title, [message], Strings.Main_GotIt, MessageTone.Information), dialog => dialog.Closed.ContinueWith(_ => true, TaskScheduler.Default)).ConfigureAwait(true);
 
+    public async Task ShowCommentKindsAsync(IReadOnlyList<(CommentKind Kind, CommentAccess Access, int Count)> kinds)
+    {
+        var dialog = new MessageDialog(Strings.Comment_ListTitle, [Strings.Comment_ListFooter], Strings.Common_Close, MessageTone.Information);
+        dialog.AddTable([.. kinds.Select(row => (CommentWords.KindName(row.Kind), row.Count.ToString(System.Globalization.CultureInfo.CurrentCulture), CommentWords.AccessName(row.Access)))]);
+        await ShowDialogAsync(dialog, shown => shown.Closed.ContinueWith(_ => true, TaskScheduler.Default)).ConfigureAwait(true);
+    }
+
     /// <summary>Saved signatures and initials. Tests point this at a temporary folder.</summary>
     internal static SavedSignatureStore? SignatureStoreOverride { get; set; }
 

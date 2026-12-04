@@ -1,0 +1,142 @@
+using Chainpen.App.Localization;
+using Chainpen.Core.Geometry;
+using Chainpen.Core.Model;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Chainpen.App.ViewModels;
+
+/// <summary>
+/// Other apps' comments and marks (FS-954). As each page loads, its comments become <see cref="CommentItem"/>s drawn
+/// the way their app drew them, so they're selected, moved and deleted like Chainpen's own items, within what each
+/// allows (A4–A7).
+/// </summary>
+public partial class EditorViewModel
+{
+    /// <summary>
+    /// "This PDF has 6 comments and marks from another app" (A4): said once every page has loaded, for a PDF opened
+    /// fresh, until dismissed. Zero hides it.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasCommentsNotice), nameof(CommentsNoticeText))]
+    public partial int CommentsNoticeCount { get; private set; }
+
+    public bool HasCommentsNotice => CommentsNoticeCount > 0;
+
+    public string CommentsNoticeText =>
+        Text.Plural(CommentsNoticeCount, Strings.Editor_PdfHasCommentsFromAnotherApp_One, Strings.Editor_PdfHasCommentsFromAnotherApp_Other);
+
+    private bool _isRestored;
+
+    /// <summary>A7: every one of the form's fields is read-only, so its answers can't be changed; said once on open.</summary>
+    [ObservableProperty]
+    public partial bool HasLockedFieldsNotice { get; private set; }
+
+    [RelayCommand]
+    private void DismissLockedFieldsNotice() => HasLockedFieldsNotice = false;
+
+    [RelayCommand]
+    private void DismissCommentsNotice() => CommentsNoticeCount = 0;
+
+    /// <summary>"What can I change?" (A4): each kind of comment in the document, how many, and what can be done with it.</summary>
+    [RelayCommand]
+    private Task ShowCommentKindsAsync() =>
+        _host.ShowCommentKindsAsync(CommentWords.Summary(State.Items.OfType<CommentItem>().Select(item => item.Comment)));
+
+    /// <summary>
+    /// Makes the comments of every loaded page items, once per source page. It isn't an edit: every undo step gets
+    /// them too, and so does the saved state, so nothing counts as changed and undo never takes them away.
+    /// </summary>
+    private void AdoptLoadedComments()
+    {
+        var redraw = new List<int>();
+        for (int source = 0; source < Source.PageCount; source++)
+        {
+            if (!Source.IsPageLoaded(source) || Source.DamagedPages.Contains(source))
+            {
+                continue;
+            }
+
+            if (!State.CommentPages.Contains(source))
+            {
+                int page = source;
+                IReadOnlyList<Comment> comments = Source.Comments(page);
+                DocumentState Adopt(DocumentState state) => state.WithCommentsOf(page, comments, TransformFor);
+                _history.Map(Adopt);
+                _savedState = _savedState is { } saved ? Adopt(saved) : null;
+                ApplyState(Adopt(State));
+            }
+
+            if (Source.Comments(source).Count > 0 && !_commentsHidden.Contains(source))
+            {
+                // Drawn as items from now on, so the page is drawn without them.
+                Source.HideComments(source);
+                _commentsHidden.Add(source);
+                redraw.Add(source);
+            }
+        }
+
+        if (redraw.Count > 0)
+        {
+            Renderer.MarkStale([.. redraw]);
+            ItemsChanged?.Invoke();
+        }
+    }
+
+    private readonly HashSet<int> _commentsHidden = [];
+
+    private PageTransform TransformFor(PageEntry entry) => new(Source.GetPage(entry.SourceIndex), entry.Rotation);
+
+    /// <summary>Once every page has loaded: says how many comments a freshly opened PDF has (A4).</summary>
+    private void NoteCommentsOnOpen()
+    {
+        AdoptLoadedComments();
+        if (!_isRestored)
+        {
+            CommentsNoticeCount = State.Items.OfType<CommentItem>().Count();
+        }
+
+        var fields = State.Pages.Select(entry => entry.SourceIndex).Distinct()
+            .SelectMany(Source.FormFields)
+            .Where(field => field.Kind != Pdf.Pdfium.FormFieldKind.PushButton)
+            .ToList();
+        HasLockedFieldsNotice = fields.Count > 0 && fields.TrueForAll(field => field.IsReadOnly);
+    }
+
+    /// <summary>The one comment selected, if that's all that is.</summary>
+    public CommentItem? SelectedComment => SelectedItems().ToList() is [CommentItem only] ? only : null;
+
+    /// <summary>"From another app · Reception, 02/12/2026" (A5–A7).</summary>
+    public static string CommentOrigin(Comment comment)
+    {
+        ArgumentNullException.ThrowIfNull(comment);
+        string? date = comment.Modified is { } modified ? Platform.DateFormats.Format(modified.LocalDateTime) : null;
+        return (comment.Author.Length > 0, date) switch
+        {
+            (true, { } when) => Text.Format(Strings.Comment_FromAnotherAppByOn, comment.Author, when),
+            (true, null) => Text.Format(Strings.Comment_FromAnotherAppBy, comment.Author),
+            (false, { } when) => Text.Format(Strings.Comment_FromAnotherAppOn, when),
+            _ => Strings.Comment_FromAnotherApp,
+        };
+    }
+
+    /// <summary>What can be done with one comment, for the bar's hint (A6, A7).</summary>
+    private static string CommentHint(CommentItem comment) => comment.Comment.Access switch
+    {
+        CommentAccess.Locked => Strings.Comment_LockedDetail,
+        _ when comment.Comment.Kind == CommentKind.StickyNote => Strings.Comment_StickyNoteDetail,
+        _ when comment.CanMove => Strings.Comment_MoveOrDeleteDetail,
+        _ => Strings.Comment_DeleteOnlyDetail,
+    };
+
+    /// <summary>The selected comment's words, for "Copy its words" (A6).</summary>
+    public string SelectedCommentWords => SelectedComment?.Comment is { Kind: CommentKind.StickyNote or CommentKind.TextBox } comment ? comment.Contents : string.Empty;
+
+    public bool CanCopyCommentWords => SelectedCommentWords.Length > 0;
+
+    /// <summary>Duplicating makes copies; another app's comment can't be copied into the file, so it isn't offered.</summary>
+    public bool CanDuplicateSelection => ContextMode == ContextMode.Selection && !SelectedItems().Any(item => item is CommentItem);
+
+    /// <summary>Delete is offered unless everything selected is locked (A7).</summary>
+    public bool CanDeleteSelection => ContextMode == ContextMode.Selection && SelectedItems().Any(item => item is not CommentItem { CanDelete: false });
+}

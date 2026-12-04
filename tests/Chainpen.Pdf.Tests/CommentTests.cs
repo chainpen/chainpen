@@ -1,4 +1,5 @@
 using Chainpen.Core.Model;
+using Chainpen.Core.Session;
 using Chainpen.Pdf.Export;
 using Chainpen.Pdf.Import;
 using Chainpen.Pdf.Pdfium;
@@ -73,6 +74,135 @@ public sealed class CommentTests
         using PdfiumDocument working = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, document).Pdf);
         Assert.Equal(6, CommentReader.Read(working, 0).Count);
         Assert.Equal(6, CommentReader.Read(working, 1).Count);
+    }
+
+    /// <summary>The sample's comments made items, as the editor does once its pages load.</summary>
+    private static (byte[] Source, SourcePage[] Pages, DocumentState State) Adopted()
+    {
+        (byte[] source, SourcePage[] pages) = Source(Sample);
+        using PdfiumDocument pdf = PdfiumDocument.Open(source);
+        DocumentState state = DocumentState.ForSourcePages(2);
+        for (int page = 0; page < 2; page++)
+        {
+            state = state.WithCommentsOf(page, CommentReader.Read(pdf, page), entry => new Core.Geometry.PageTransform(pages[entry.SourceIndex], entry.Rotation));
+        }
+
+        return (source, pages, state);
+    }
+
+    [Fact]
+    public void A_working_copy_moves_and_removes_other_apps_comments_to_match_their_items()
+    {
+        (byte[] source, SourcePage[] pages, DocumentState state) = Adopted();
+        CommentItem[] items = [.. state.Items.OfType<CommentItem>()];
+        Assert.Equal(12, items.Length);
+        CommentItem stamp = items.Single(item => item.Comment.Name == "other-app-5");
+        CommentItem sticky = items.Single(item => item.Comment.Name == "other-app-6");
+        CommentItem ink = items.Single(item => item.Comment.Name == "other-app-2");
+        CommentItem highlight = items.Single(item => item.Comment.Name == "other-app-4");
+        DocumentState changed = state.WithItems(state.Items
+            .Remove(sticky)
+            .Replace(stamp, stamp with { X = stamp.X - 300, Y = stamp.Y + 100 })
+            .Replace(ink, ink with { X = ink.X + 200 })
+            .Replace(highlight, highlight with { Y = highlight.Y + 200 }));
+
+        byte[] working = DocumentWriter.WorkingCopy(source, pages, changed).Pdf;
+
+        using PdfiumDocument pdf = PdfiumDocument.Open(working);
+        IReadOnlyList<Comment> comments = CommentReader.Read(pdf, 0);
+        Assert.DoesNotContain(comments, comment => comment.Name == "other-app-6");
+        Assert.Equal(new PdfBox(120, 370, 240, 420), comments.Single(comment => comment.Name == "other-app-5").Rect);
+        Assert.Equal(new PdfBox(266, 594, 292, 620), comments.Single(comment => comment.Name == "other-app-2").Rect);
+        Assert.Equal(new PdfBox(90, 458, 330, 474), comments.Single(comment => comment.Name == "other-app-4").Rect);
+
+        // The sticky note's pop-up went with it; the link stays.
+        Assert.Equal([3, 15, 5, 9, 13, 2], pdf.GetAnnotations(0).Select(annotation => annotation.Subtype));
+        Assert.Equal(6, CommentReader.Read(pdf, 1).Count);
+
+        // The moved stamp draws where it went, not where it was.
+        PageSize size = new Core.Geometry.PageTransform(pages[0], Rotation.None).DisplaySize;
+        Bitmap image = Render(pdf, 0, size);
+        Assert.True(image.CountDark(130, 430, 100, 40) + CountRed(image, 130, 430, 100, 40) > 50, "the stamp in its new place");
+        Assert.Equal(0, CountRed(image, 430, 330, 100, 40));
+
+        // Moved again from the restored record, it isn't moved twice.
+        Assert.Equal(SessionStatus.Intact, SessionStore.Find(working).Status);
+    }
+
+    [Fact]
+    public void Comments_on_pages_that_never_became_items_are_left_alone()
+    {
+        (byte[] source, SourcePage[] pages) = Source(Sample);
+        DocumentState state = DocumentState.ForSourcePages(2);
+        using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, state).Pdf);
+        Assert.Equal(6, CommentReader.Read(pdf, 0).Count);
+        Assert.Equal(6, CommentReader.Read(pdf, 1).Count);
+    }
+
+    [Fact]
+    public void Unmoved_comments_are_saved_exactly_as_they_were()
+    {
+        (byte[] source, SourcePage[] pages, DocumentState state) = Adopted();
+        using PdfiumDocument before = PdfiumDocument.Open(source);
+        using PdfiumDocument after = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, state).Pdf);
+        for (int page = 0; page < 2; page++)
+        {
+            Assert.Equal(before.GetAnnotations(page), after.GetAnnotations(page));
+        }
+    }
+
+    [Fact]
+    public async Task The_editor_draws_pages_without_their_comments_and_each_comment_by_itself()
+    {
+        OpenResult opened = await DocumentLoader.OpenAsync(
+            [await InputFile.ReadAsync(TestFiles.Sample(Sample), CancellationToken.None)], (_, _) => Task.FromResult<string?>(null), CancellationToken.None);
+        using SourceDocument document = opened.Source;
+        document.LoadPages(null, CancellationToken.None);
+        SourcePage page = document.GetPage(0);
+        int width = (int)page.CropBox.Width * 2, height = (int)page.CropBox.Height * 2;
+        var pixels = new byte[width * height * 4];
+
+        document.RenderPage(0, pixels, width, height, width * 4, 0);
+        var withComments = new Bitmap(pixels, width, height);
+        Assert.True(CountRed(withComments, 430, 330, 100, 40) > 50, "the stamp is on the page as the file has it");
+
+        document.HideComments(0);
+        document.RenderPage(0, pixels, width, height, width * 4, 0);
+        var without = new Bitmap(pixels, width, height);
+        Assert.Equal(0, CountRed(without, 430, 330, 100, 40));
+        Assert.True(without.CountDark(72, 100, 200, 30) > 50, "the page's own text is still drawn");
+
+        Comment stamp = document.Comments(0).Single(comment => comment.Name == "other-app-5");
+        CommentLook look = document.RenderCommentLook(stamp, Rotation.None, 2)!;
+        Assert.Equal((240, 100), (look.Width, look.Height));
+        int opaque = 0, red = 0;
+        for (int i = 0; i < look.Bgra.Length; i += 4)
+        {
+            opaque += look.Bgra[i + 3] > 128 ? 1 : 0;
+            red += look.Bgra[i + 3] > 128 && look.Bgra[i + 2] > 120 && look.Bgra[i + 1] < 60 ? 1 : 0;
+        }
+
+        Assert.True(red > 200, "the stamp's red border and words");
+        Assert.True(opaque < look.Width * look.Height / 2, "the paper behind it isn't drawn");
+
+        // Turned with the page, its box turns too.
+        CommentLook turned = document.RenderCommentLook(stamp, Rotation.FromQuarterTurns(1), 2)!;
+        Assert.Equal((100, 240), (turned.Width, turned.Height));
+    }
+
+    private static int CountRed(Bitmap image, double x, double y, double w, double h)
+    {
+        int count = 0;
+        for (double px = x; px < x + w; px += 0.5)
+        {
+            for (double py = y; py < y + h; py += 0.5)
+            {
+                (byte r, byte g, byte b) = image.At(px, py);
+                count += r > 120 && g < 60 && b < 60 ? 1 : 0;
+            }
+        }
+
+        return count;
     }
 
     [Theory]

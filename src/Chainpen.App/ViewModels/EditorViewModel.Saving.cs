@@ -139,9 +139,17 @@ public sealed partial class EditorViewModel
     /// <summary>The Save menu's reminder (FS-610, 🎨 5): the working copy can be edited by anyone with Chainpen.</summary>
     public bool ShowsSignatureReminder => State.ContainsSignature;
 
-    /// <summary>Other apps' comments and marks on the pages the document uses, each source page once (FS-954).</summary>
+    /// <summary>
+    /// Other apps' comments and marks in the document (FS-954): those that are items, and those on pages still
+    /// loading, each source page once.
+    /// </summary>
     public IReadOnlyList<Chainpen.Core.Model.Comment> OtherAppsComments() =>
-        [.. State.Pages.Select(page => page.SourceIndex).Distinct().Order().SelectMany(Source.Comments)];
+    [
+        .. State.Items.OfType<Chainpen.Core.Model.CommentItem>().Select(item => item.Comment),
+        .. State.Pages.Select(page => page.SourceIndex).Distinct().Order()
+            .Where(source => !State.CommentPages.Contains(source))
+            .SelectMany(Source.Comments),
+    ];
 
     /// <summary>Applies a working copy's record once the editor exists (FR-9.2, 9.3, 9.6).</summary>
     public void ApplyRestore(WorkingCopyRestore? restore)
@@ -159,6 +167,7 @@ public sealed partial class EditorViewModel
 
         State = restore.Document;
         _savedState = State;
+        _isRestored = true;
         WorkingCopyPath = Source.Path;
         LastSavedAt = restore.SavedAt;
         CanOpenAsFinalCopy = Source.Path is not null;
@@ -180,7 +189,9 @@ public sealed partial class EditorViewModel
         ArgumentNullException.ThrowIfNull(restore);
         State = restore.Document;
         _savedState = null;
+        _isRestored = true;
         WorkingCopyPath = Source.Path;
+        AdoptLoadedComments();
         RebuildPages();
         ItemsChanged?.Invoke();
         OnPropertyChanged(nameof(HasUnsavedChanges));

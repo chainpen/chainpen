@@ -27,6 +27,12 @@ public sealed record SessionRecord(ByteStamp Base, ByteStamp Content, int Source
     /// item in a version 1 record have none.
     /// </summary>
     public ImmutableDictionary<ItemId, SavedAnnotation> Annotations { get; init; } = ImmutableDictionary<ItemId, SavedAnnotation>.Empty;
+
+    /// <summary>
+    /// The version it was read as. A version 1 record has no <see cref="CommentItem"/>s: other apps' comments in its
+    /// clean original weren't Chainpen's to keep track of yet, so they're all still there.
+    /// </summary>
+    public int Version { get; init; } = CurrentVersion;
 }
 
 /// <summary>The length and SHA-256 of a prefix of a file.</summary>

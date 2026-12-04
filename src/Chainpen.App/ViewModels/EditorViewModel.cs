@@ -165,6 +165,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                     {
                         LoadedPageCount = loaded;
                         RebuildPages();
+                        AdoptLoadedComments();
                     }),
                     _loading.Token),
                 _loading.Token).ConfigureAwait(true);
@@ -177,6 +178,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         IsLoading = false;
         LoadedPageCount = Source.PageCount;
         RebuildPages();
+        NoteCommentsOnOpen();
         OnPropertyChanged(nameof(ContextHint));
 
         // Pages that were still loading weren't searched.

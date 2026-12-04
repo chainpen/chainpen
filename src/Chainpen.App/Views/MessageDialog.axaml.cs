@@ -47,5 +47,31 @@ public partial class MessageDialog : UserControl
 
     public Task Closed => _closed.Task;
 
+    /// <summary>Rows of three columns above the paragraphs, such as a kind, a count and what can be done (FS-954, A4).</summary>
+    public void AddTable(IReadOnlyList<(string Name, string Count, string Detail)> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var table = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 16, RowSpacing = 6, Margin = new Avalonia.Thickness(0, 4, 0, 6) };
+        for (int i = 0; i < rows.Count; i++)
+        {
+            table.RowDefinitions.Add(new RowDefinition(Avalonia.Controls.GridLength.Auto));
+            (string name, string count, string detail) = rows[i];
+            TextBlock[] cells =
+            [
+                new() { Text = name },
+                new() { Text = count, TextAlignment = Avalonia.Media.TextAlignment.Right },
+                new() { Text = detail, Classes = { "muted" } },
+            ];
+            for (int column = 0; column < cells.Length; column++)
+            {
+                Grid.SetRow(cells[column], i);
+                Grid.SetColumn(cells[column], column);
+                table.Children.Add(cells[column]);
+            }
+        }
+
+        Lines.Children.Insert(0, table);
+    }
+
     private void OnClose(object? sender, RoutedEventArgs e) => _closed.TrySetResult();
 }

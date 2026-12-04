@@ -660,4 +660,19 @@ public partial class EditorView : UserControl
         double width = PagesPanel.Width;
         Platform.AppSettings.Update(settings => settings with { PagesPanelWidth = width });
     }
+
+    /// <summary>"Copy its words" (FS-954, A6): another app's sticky note or text box, as plain text.</summary>
+    private async void OnCopyCommentWords(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (DataContext is not EditorViewModel { SelectedCommentWords: { Length: > 0 } words } || TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+        {
+            return;
+        }
+
+        var item = new Avalonia.Input.DataTransferItem();
+        item.SetText(words);
+        var transfer = new Avalonia.Input.DataTransfer();
+        transfer.Add(item);
+        await clipboard.SetDataAsync(transfer).ConfigureAwait(true);
+    }
 }

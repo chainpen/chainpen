@@ -46,4 +46,6 @@ New keys since the translations were drafted, to check with the rest:
   `Editor_ToSendACopyNoOneCanChange`, `Editor_LockedInOtherApps`, `Editor_SignatureLockedInOtherAppsDetail`,
   `Comment_*` (kinds of comment and what can be done with them), `Export_CommentsLeftOut_One`,
   `Export_CommentsLeftOut_Other`, `Export_OnlyYourEditsAndAnswers`, `Export_OnlyYourEdits`, `Export_SeeWhatTheyAre`,
-  `Export_HideTheList`.
+  `Export_HideTheList`, `Editor_PdfHasCommentsFromAnotherApp_One`, `Editor_PdfHasCommentsFromAnotherApp_Other`,
+  `Editor_SelectOneToSeeWhatYouCanDo`, `Editor_WhatCanIChange`, `Editor_CommentDeleted`, `Editor_SeveralComments`,
+  `Editor_FormFieldsAreLocked`, `Editor_FormFieldsAreLockedDetail`.

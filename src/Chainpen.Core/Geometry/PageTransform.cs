@@ -39,6 +39,21 @@ public sealed class PageTransform
         return new PagePoint(x, y);
     }
 
+    /// <summary>A box in PDF user space as the page shows it. Pages turn in quarter turns, so it stays a box.</summary>
+    public PageRect ToDisplay(PdfBox box)
+    {
+        PagePoint a = ToDisplay(box.Left, box.Bottom), b = ToDisplay(box.Right, box.Top);
+        return PageRect.FromCorners(a, b);
+    }
+
+    /// <summary>A box on the page as shown, in PDF user space.</summary>
+    public PdfBox ToPdf(PageRect box)
+    {
+        (double x1, double y1) = ToPdf(new PagePoint(box.X, box.Y));
+        (double x2, double y2) = ToPdf(new PagePoint(box.Right, box.Bottom));
+        return new PdfBox(Math.Min(x1, x2), Math.Min(y1, y2), Math.Max(x1, x2), Math.Max(y1, y2));
+    }
+
     /// <summary>
     /// Maps an item's local coordinates (y down, origin at the item's top-left) to PDF user space. Exported content
     /// is drawn in item-local space with this matrix, so it lands where the editor showed it.

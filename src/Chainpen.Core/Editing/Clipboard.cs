@@ -28,7 +28,8 @@ public sealed class Clipboard
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(ids);
-        Set(new ItemsClip([.. document.Items.Where(item => ids.Contains(item.Id))]));
+        // Another app's comment can't be copied into the file (FS-954); its words still go on the system clipboard.
+        Set(new ItemsClip([.. document.Items.Where(item => ids.Contains(item.Id) && item is not CommentItem)]));
     }
 
     public void CopyPages(DocumentState document, IReadOnlySet<PageId> pages)

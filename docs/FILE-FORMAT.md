@@ -76,11 +76,13 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
   "pages": [ { "id": "<32 hex>", "source": 0, "rotation": 90 } ],
   "images": [ { "id": "<32 hex>", "png": "<base64>", "pixelWidth": 480, "pixelHeight": 160 } ],
   "items": [ … ],
-  "fields": [ { "name": "A.NOM", "value": "Lee" } ]
+  "fields": [ { "name": "A.NOM", "value": "Lee" } ],
+  "commentPages": [ 0, 1 ]
 }
 ```
 
 - `pages` is the page list in display order. `source` is a 0-based page index in the clean original. `rotation` is the extra clockwise rotation added in Chainpen (0, 90, 180 or 270).
+- `commentPages` (optional, version 2) lists the source pages whose comments from other apps are `comment` items (FS-954). Each comment on those pages that's still in the document is an item; a working copy moves each one to where its item is and removes the ones whose item was deleted. Comments on pages not listed (they hadn't loaded when the file was saved) are left exactly as the file has them, and become items when Chainpen next opens it. Left out when empty.
 - `fields` (optional) holds values typed into the PDF's own form fields, by full field name: the text, the chosen option (a multi-select list's chosen options one per line, separated by `\n`), or for check boxes and radio buttons their on-value or `Off`. Only fields changed in Chainpen are listed; it's left out when there are none. Names are up to 1,000 characters and unique.
 - Every item has `type`, `id`, `page` (a page `id`), and `x`, `y`. Coordinates are PDF points from the top-left of the page as displayed, with y pointing down.
 - An item saved as an annotation also has `annotation`: `{ "name": "chainpen-<id>", "rect": [left, bottom, right, top] }`, the annotation's `/NM` and its `/Rect` when saved, in PDF user space of the saved page, to a hundredth of a point. Names are up to 128 characters and unique; whiteout never has one. Other apps may drop private keys when they rewrite an annotation, so the match is by `/NM`, and the saved `rect` tells a moved annotation from one that's unchanged.
@@ -93,6 +95,7 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 | `picture` | `image` (an `images` id), `width`, `height`. A picture pasted from another app. It was added to version 1 without a version change (FS-977), so Chainpen versions before it reject such records as unknown |
 | `shape` | `shape` (`rectangle`, `ellipse`, `line`, `arrow`, `highlight`, `whiteout`), `width`, `height`, `color`, `strokeWidth` (0.5–20), `flipX`, `flipY` |
 | `ink` | `width`, `height`, `color`, `strokeWidth`, `strokes`: arrays of flat `[x0, y0, x1, y1, …]` fractions (0–1) of `width` and `height` |
+| `comment` | Version 2. Another app's comment or mark, kept as that app drew it: `width`, `height` (its box on the page as displayed) and `comment`: `sourcePage`, `index` (its place in that page's `/Annots` in the clean original), `name` (its `/NM`, or empty), `kind` (`textBox`, `drawing`, `rectangle`, `ellipse`, `line`, `highlight`, `stamp`, `stickyNote`, `textMarkup`, `polygon`, `other`), `rect` (its `/Rect` in the clean original), `author` (`/T`), `contents` (`/Contents`); optional `modified` (`/M`, ISO 8601), `locked` and `contentsLocked` (`true`). It has no `annotation`: it stays the other app's annotation |
 
 ## Versioning
 
@@ -101,7 +104,7 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 | Version | What changed |
 |---|---|
 | 1 | The first. Items were drawn into the page content. Later version 1 records can also hold `picture` items. |
-| 2 | Items are saved as annotations (FS-954), and items have `annotation`. |
+| 2 | Items are saved as annotations (FS-954): items have `annotation`, other apps' comments are `comment` items, and `commentPages` lists their pages. |
 
 Chainpen reads versions 1 and 2 and writes version 2. A version 1 record opens with no annotations; `annotation` in a version 1 record rejects it. The next save writes version 2.
 

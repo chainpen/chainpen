@@ -759,4 +759,23 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Export_OnlyYourEdits" xml:space="preserve"><value>Only your own edits go in the final copy. Your working copy keeps them.</value></data>
   <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>See what they are</value></data>
   <data name="Export_HideTheList" xml:space="preserve"><value>Hide the list</value></data>
+  <data name="Editor_PdfHasCommentsFromAnotherApp_One" xml:space="preserve"><value>This PDF has {0} comment or mark from another app.</value></data>
+  <data name="Editor_PdfHasCommentsFromAnotherApp_Other" xml:space="preserve"><value>This PDF has {0} comments and marks from another app.</value></data>
+  <data name="Editor_SelectOneToSeeWhatYouCanDo" xml:space="preserve"><value>Select one on the page to see what you can do with it.</value></data>
+  <data name="Editor_WhatCanIChange" xml:space="preserve"><value>What can I change?</value></data>
+  <data name="Editor_CommentDeleted" xml:space="preserve"><value>Comment deleted</value></data>
+  <data name="Editor_SeveralComments" xml:space="preserve"><value>{0} comments</value></data>
+  <data name="Comment_FromAnotherApp" xml:space="preserve"><value>From another app</value></data>
+  <data name="Comment_FromAnotherAppBy" xml:space="preserve"><value>From another app · {0}</value></data>
+  <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>From another app · {0}</value></data>
+  <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>From another app · {0}, {1}</value></data>
+  <data name="Comment_LockedDetail" xml:space="preserve"><value>Whoever added this locked it, so it can’t be moved, changed or deleted. Chainpen keeps the lock. Like other comments, it’s left out of the final copy.</value></data>
+  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>You can move it or delete it here. To change its words, use the app it came from.</value></data>
+  <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>You can move it or delete it here. To change it, use the app it came from.</value></data>
+  <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>You can delete it here. To change it, use the app it came from.</value></data>
+  <data name="Comment_CopyItsWords" xml:space="preserve"><value>Copy its words</value></data>
+  <data name="Comment_ListTitle" xml:space="preserve"><value>Comments and marks in this PDF</value></data>
+  <data name="Comment_ListFooter" xml:space="preserve"><value>Select one on the page to see what you can do with it. Anything Chainpen can’t change is kept as it is when you save.</value></data>
+  <data name="Editor_FormFieldsAreLocked" xml:space="preserve"><value>This form’s fields are locked.</value></data>
+  <data name="Editor_FormFieldsAreLockedDetail" xml:space="preserve"><value>The answers already in them can’t be changed. You can still add ticks, text and a signature on top.</value></data>
 </root>

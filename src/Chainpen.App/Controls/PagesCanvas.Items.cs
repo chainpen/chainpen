@@ -66,6 +66,9 @@ public sealed partial class PagesCanvas
 
     private void AttachItems(EditorViewModel editor)
     {
+        // FS-954: other apps' comments are drawn as their app drew them, turned with their page.
+        _painter.RenderCommentLook = editor.Source.RenderCommentLook;
+        _painter.RotationOf = page => editor.State.FindPage(page)?.Rotation ?? Rotation.None;
         editor.ItemsChanged += OnItemsChanged;
         editor.PropertyChanged += OnItemsPropertyChanged;
         AttachFields(editor);
@@ -324,6 +327,12 @@ public sealed partial class PagesCanvas
     /// </summary>
     private (Corner Corner, Point Centre)[] Handles(Item item, Rect pageRect)
     {
+        if (item is CommentItem)
+        {
+            // Another app's comment keeps its size (FS-954).
+            return [];
+        }
+
         if (item is ShapeItem { IsLine: true } line)
         {
             Rect ends = ViewBox(line, pageRect);

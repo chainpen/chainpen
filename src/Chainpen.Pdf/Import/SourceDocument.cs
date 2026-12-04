@@ -4,6 +4,9 @@ using Chainpen.Pdf.Pdfium;
 
 namespace Chainpen.Pdf.Import;
 
+/// <summary>A comment's look by itself: straight-alpha BGRA pixels, <paramref name="Width"/> × <paramref name="Height"/>.</summary>
+public sealed record CommentLook(byte[] Bgra, int Width, int Height);
+
 /// <summary>
 /// The open source PDF the editor shows. Never written to while editing: pages added from other files are imported
 /// into it in memory, and the file on disk is untouched (FR-1.4). Page facts load in the background so page 1 is
@@ -129,6 +132,9 @@ public sealed class SourceDocument : IDisposable
                 try
                 {
                     page = Pdf.GetPageInfo(i).ToSourcePage();
+
+                    // Read with the page while it's loading anyway, so the editor can show them as items (FS-954).
+                    Comments(i);
                 }
                 catch (PdfPageException)
                 {
@@ -276,6 +282,18 @@ public sealed class SourceDocument : IDisposable
             _fields.Clear();
             _comments.Clear();
         }
+
+        lock (PdfiumLibrary.Sync)
+        {
+            _looks?.Dispose();
+            _looks = null;
+            _lookPagesReady.Clear();
+            if (_preview is not null && _shown.IsEmpty)
+            {
+                ClosePreview();
+                OpenPreviewIfCommentsHidden();
+            }
+        }
     }
 
     /// <summary>
@@ -290,8 +308,13 @@ public sealed class SourceDocument : IDisposable
         {
             if (fields.IsEmpty)
             {
-                bool wasShowing = _preview is not null;
-                ClosePreview();
+                bool wasShowing = !_shown.IsEmpty;
+                if (wasShowing || _hiddenComments.Count == 0)
+                {
+                    ClosePreview();
+                    wasShowing |= OpenPreviewIfCommentsHidden();
+                }
+
                 return wasShowing;
             }
 
@@ -299,12 +322,12 @@ public sealed class SourceDocument : IDisposable
             if (_preview is null || _shown.Keys.Any(name => !fields.ContainsKey(name)))
             {
                 ClosePreview();
-                _preview = PdfiumDocument.Open(Pdf.SaveCopy(removeSecurity: true));
+                OpenPreview();
             }
 
             var changed = fields.Where(pair => !_shown.TryGetValue(pair.Key, out string? shown) || shown != pair.Value)
                 .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-            _preview.FillFormFields(changed);
+            _preview!.FillFormFields(changed);
             _shown = fields;
             return changed.Count > 0;
         }
@@ -319,6 +342,105 @@ public sealed class SourceDocument : IDisposable
         }
     }
 
+    // ----- Showing other apps' comments as items (FS-954) -----
+
+    private readonly HashSet<int> _hiddenComments = [];
+    private readonly HashSet<int> _lookPagesReady = [];
+    private PdfiumDocument? _looks;
+
+    /// <summary>
+    /// From now on, draws a source page without its comments from other apps: they're items, drawn by the editor
+    /// (see <see cref="RenderCommentLook"/>). The file is never changed; pages are drawn from a private copy.
+    /// </summary>
+    public void HideComments(int sourceIndex)
+    {
+        IReadOnlyList<Comment> comments = Comments(sourceIndex);
+        lock (PdfiumLibrary.Sync)
+        {
+            if (comments.Count == 0 || !_hiddenComments.Add(sourceIndex))
+            {
+                return;
+            }
+
+            if (_preview is null)
+            {
+                OpenPreview();
+            }
+            else
+            {
+                _preview.SetAnnotationsHidden(sourceIndex, [.. comments.Select(comment => comment.Index)], hidden: true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// One comment as its app drew it, by itself on a transparent background (straight-alpha BGRA), the size its box
+    /// has on the page turned <paramref name="extra"/>, at <paramref name="scale"/> pixels a point. Null if it can't be
+    /// drawn.
+    /// </summary>
+    public CommentLook? RenderCommentLook(Comment comment, Rotation extra, double scale)
+    {
+        ArgumentNullException.ThrowIfNull(comment);
+        var transform = new Core.Geometry.PageTransform(GetPage(comment.SourcePage), extra);
+        PageRect box = transform.ToDisplay(comment.Rect);
+        int width = (int)Math.Ceiling(box.Width * scale), height = (int)Math.Ceiling(box.Height * scale);
+        if (width <= 0 || height <= 0 || (long)width * height > 16_000_000)
+        {
+            return null;
+        }
+
+        var pixels = new byte[width * height * 4];
+        lock (PdfiumLibrary.Sync)
+        {
+            try
+            {
+                _looks ??= PdfiumDocument.Open(Pdf.SaveCopy(removeSecurity: true));
+                if (_lookPagesReady.Add(comment.SourcePage))
+                {
+                    _looks.RemovePageContent(comment.SourcePage);
+                }
+
+                _looks.RenderAnnotationAlone(
+                    comment.SourcePage,
+                    comment.Index,
+                    pixels,
+                    width,
+                    height,
+                    (int)Math.Round(-box.X * scale),
+                    (int)Math.Round(-box.Y * scale),
+                    (int)Math.Round(transform.DisplaySize.Width * scale),
+                    (int)Math.Round(transform.DisplaySize.Height * scale),
+                    extra.QuarterTurns);
+            }
+            catch (Exception ex) when (ex is PdfPageException or InvalidOperationException)
+            {
+                return null;
+            }
+        }
+
+        return new CommentLook(pixels, width, height);
+    }
+
+    private void OpenPreview()
+    {
+        _preview = PdfiumDocument.Open(Pdf.SaveCopy(removeSecurity: true));
+        foreach (int page in _hiddenComments)
+        {
+            _preview.SetAnnotationsHidden(page, [.. Comments(page).Select(comment => comment.Index)], hidden: true);
+        }
+    }
+
+    private bool OpenPreviewIfCommentsHidden()
+    {
+        if (_hiddenComments.Count == 0)
+        {
+            return false;
+        }
+
+        OpenPreview();
+        return true;
+    }
+
     private void ClosePreview()
     {
         _preview?.Dispose();
@@ -331,6 +453,8 @@ public sealed class SourceDocument : IDisposable
         lock (PdfiumLibrary.Sync)
         {
             ClosePreview();
+            _looks?.Dispose();
+            _looks = null;
         }
 
         Pdf.Dispose();

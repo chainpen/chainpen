@@ -33,11 +33,12 @@ public static class ItemEdits
         return document.WithItems(document.Items.SetItem(index, item));
     }
 
+    /// <summary>Removes the items, except other apps' comments that are locked (FS-954, A7).</summary>
     public static DocumentState Remove(DocumentState document, IReadOnlySet<ItemId> ids)
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(ids);
-        return document.WithItems(document.Items.RemoveAll(item => ids.Contains(item.Id)));
+        return document.WithItems(document.Items.RemoveAll(item => ids.Contains(item.Id) && item is not CommentItem { CanDelete: false }));
     }
 
     /// <summary>
@@ -54,6 +55,8 @@ public static class ItemEdits
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentNullException.ThrowIfNull(pageSize);
+        // Comments that can't move (FS-954) stay put, and the rest of the selection moves without them.
+        ids = document.Items.Where(item => ids.Contains(item.Id) && item is not CommentItem { CanMove: false }).Select(item => item.Id).ToHashSet();
         var moving = document.Items.Where(item => ids.Contains(item.Id)).ToList();
         foreach (var group in moving.GroupBy(item => item.Page))
         {
@@ -113,6 +116,10 @@ public static class ItemEdits
 
             case MarkItem mark:
                 return mark with { Size = Math.Clamp(Math.Max(width, height), MarkItem.MinSize, MarkItem.MaxSize) };
+
+            case CommentItem comment:
+                // Another app's comment keeps the size it has (FS-954).
+                return comment;
 
             default:
                 throw new ArgumentOutOfRangeException(nameof(item), item.GetType().Name, "Unknown item.");

@@ -759,4 +759,23 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Export_OnlyYourEdits" xml:space="preserve"><value>In die Endfassung kommen nur Ihre eigenen Änderungen. Ihre Arbeitskopie behält sie.</value></data>
   <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>Anzeigen, welche</value></data>
   <data name="Export_HideTheList" xml:space="preserve"><value>Liste ausblenden</value></data>
+  <data name="Editor_PdfHasCommentsFromAnotherApp_One" xml:space="preserve"><value>Dieses PDF enthält {0} Kommentar oder Markierung aus einer anderen App.</value></data>
+  <data name="Editor_PdfHasCommentsFromAnotherApp_Other" xml:space="preserve"><value>Dieses PDF enthält {0} Kommentare und Markierungen aus einer anderen App.</value></data>
+  <data name="Editor_SelectOneToSeeWhatYouCanDo" xml:space="preserve"><value>Wählen Sie einen auf der Seite aus, um zu sehen, was Sie damit tun können.</value></data>
+  <data name="Editor_WhatCanIChange" xml:space="preserve"><value>Was kann ich ändern?</value></data>
+  <data name="Editor_CommentDeleted" xml:space="preserve"><value>Kommentar gelöscht</value></data>
+  <data name="Editor_SeveralComments" xml:space="preserve"><value>{0} Kommentare</value></data>
+  <data name="Comment_FromAnotherApp" xml:space="preserve"><value>Aus einer anderen App</value></data>
+  <data name="Comment_FromAnotherAppBy" xml:space="preserve"><value>Aus einer anderen App · {0}</value></data>
+  <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>Aus einer anderen App · {0}</value></data>
+  <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>Aus einer anderen App · {0}, {1}</value></data>
+  <data name="Comment_LockedDetail" xml:space="preserve"><value>Wer dies hinzugefügt hat, hat es gesperrt: Es lässt sich nicht verschieben, ändern oder löschen. Chainpen behält die Sperre bei. Wie andere Kommentare wird es in der Endfassung weggelassen.</value></data>
+  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>Sie können sie hier verschieben oder löschen. Den Text ändern Sie in der App, aus der sie stammt.</value></data>
+  <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>Sie können es hier verschieben oder löschen. Ändern können Sie es in der App, aus der es stammt.</value></data>
+  <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>Sie können es hier löschen. Ändern können Sie es in der App, aus der es stammt.</value></data>
+  <data name="Comment_CopyItsWords" xml:space="preserve"><value>Text kopieren</value></data>
+  <data name="Comment_ListTitle" xml:space="preserve"><value>Kommentare und Markierungen in diesem PDF</value></data>
+  <data name="Comment_ListFooter" xml:space="preserve"><value>Wählen Sie einen auf der Seite aus, um zu sehen, was Sie damit tun können. Was Chainpen nicht ändern kann, bleibt beim Speichern, wie es ist.</value></data>
+  <data name="Editor_FormFieldsAreLocked" xml:space="preserve"><value>Die Felder dieses Formulars sind gesperrt.</value></data>
+  <data name="Editor_FormFieldsAreLockedDetail" xml:space="preserve"><value>Die Antworten darin lassen sich nicht ändern. Sie können aber weiterhin Häkchen, Text und eine Unterschrift darüber setzen.</value></data>
 </root>

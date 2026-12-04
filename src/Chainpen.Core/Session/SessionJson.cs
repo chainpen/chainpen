@@ -137,6 +137,18 @@ public static class SessionJson
 
             json.WriteEndArray();
 
+            // FS-954: source pages whose comments from other apps are items. Left out when there are none.
+            if (!record.Document.CommentPages.IsEmpty)
+            {
+                json.WriteStartArray("commentPages");
+                foreach (int page in record.Document.CommentPages)
+                {
+                    json.WriteNumberValue(page);
+                }
+
+                json.WriteEndArray();
+            }
+
             // FS-950: values typed into the PDF's own form fields. Left out when there are none.
             if (!record.Document.Fields.IsEmpty)
             {
@@ -213,6 +225,7 @@ public static class SessionJson
             PictureItem => "picture",
             ShapeItem => "shape",
             InkItem => "ink",
+            CommentItem => "comment",
         });
         json.WriteString("id", item.Id.ToString());
         json.WriteString("page", item.Page.ToString());
@@ -286,6 +299,12 @@ public static class SessionJson
 
                 json.WriteEndArray();
                 break;
+
+            case CommentItem comment:
+                json.WriteNumber("width", comment.Width);
+                json.WriteNumber("height", comment.Height);
+                WriteComment(json, comment.Comment);
+                break;
         }
 
         if (annotation is { } saved)
@@ -303,6 +322,91 @@ public static class SessionJson
 
         json.WriteEndObject();
     }
+
+    /// <summary>Another app's comment (FS-954): which annotation in the clean original it is, and what it is.</summary>
+    private static void WriteComment(Utf8JsonWriter json, Comment comment)
+    {
+        json.WriteStartObject("comment");
+        json.WriteNumber("sourcePage", comment.SourcePage);
+        json.WriteNumber("index", comment.Index);
+        json.WriteString("name", comment.Name);
+        json.WriteString("kind", CommentKindName(comment.Kind));
+        json.WriteStartArray("rect");
+        json.WriteNumberValue(comment.Rect.Left);
+        json.WriteNumberValue(comment.Rect.Bottom);
+        json.WriteNumberValue(comment.Rect.Right);
+        json.WriteNumberValue(comment.Rect.Top);
+        json.WriteEndArray();
+        json.WriteString("author", comment.Author);
+        if (comment.Modified is { } modified)
+        {
+            json.WriteString("modified", modified.ToString("o", CultureInfo.InvariantCulture));
+        }
+
+        json.WriteString("contents", comment.Contents);
+        if (comment.IsLocked)
+        {
+            json.WriteBoolean("locked", true);
+        }
+
+        if (comment.IsContentsLocked)
+        {
+            json.WriteBoolean("contentsLocked", true);
+        }
+
+        json.WriteEndObject();
+    }
+
+    private static string CommentKindName(CommentKind kind) => kind switch
+    {
+        CommentKind.TextBox => "textBox",
+        CommentKind.Drawing => "drawing",
+        CommentKind.Rectangle => "rectangle",
+        CommentKind.Ellipse => "ellipse",
+        CommentKind.Line => "line",
+        CommentKind.Highlight => "highlight",
+        CommentKind.Stamp => "stamp",
+        CommentKind.StickyNote => "stickyNote",
+        CommentKind.TextMarkup => "textMarkup",
+        CommentKind.Polygon => "polygon",
+        _ => "other",
+    };
+
+    private static Comment ReadComment(StrictObject comment, int sourcePageCount)
+    {
+        int sourcePage = comment.Int("sourcePage", 0, sourcePageCount - 1);
+        int index = comment.Int("index", 0, MaxItems);
+        string name = comment.String("name", MaxAnnotationName);
+        string kindName = comment.String("kind", 16);
+        CommentKind kind = Enum.GetValues<CommentKind>().FirstOrDefault(candidate => CommentKindName(candidate) == kindName, (CommentKind)(-1));
+        if (!Enum.IsDefined(kind))
+        {
+            throw new SessionFormatException("A comment's kind isn't known.");
+        }
+
+        double[] rect = comment.Numbers("rect", 4, -MaxCoordinate, MaxCoordinate);
+        if (rect[0] > rect[2] || rect[1] > rect[3])
+        {
+            throw new SessionFormatException("A comment's place is badly formed.");
+        }
+
+        string author = comment.String("author", MaxCommentAuthor);
+        DateTimeOffset? modified = null;
+        if (comment.Has("modified"))
+        {
+            modified = DateTimeOffset.TryParseExact(comment.String("modified", 40), "o", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset when)
+                ? when
+                : throw new SessionFormatException("A comment's date is badly formed.");
+        }
+
+        string contents = comment.String("contents", MaxTextLength);
+        bool isLocked = comment.Has("locked") && comment.Bool("locked");
+        bool isContentsLocked = comment.Has("contentsLocked") && comment.Bool("contentsLocked");
+        comment.EnsureNoOtherProperties();
+        return new Comment(sourcePage, index, name, kind, new PdfBox(rect[0], rect[1], rect[2], rect[3]), author, modified, contents, isLocked, isContentsLocked);
+    }
+
+    private const int MaxCommentAuthor = 1_000;
 
     private static string ShapeName(ShapeKind kind) => kind switch
     {
@@ -389,7 +493,7 @@ public static class SessionJson
         foreach (JsonElement element in record.Array("items", 0, MaxItems))
         {
             var properties = new StrictObject(element, "item");
-            Item item = ReadItem(properties, pageIds, images, version, out SavedAnnotation? annotation);
+            Item item = ReadItem(properties, pageIds, images, version, sourcePageCount, out SavedAnnotation? annotation);
             if (!itemIds.Add(item.Id))
             {
                 throw new SessionFormatException("Two items share an id.");
@@ -424,10 +528,31 @@ public static class SessionJson
             }
         }
 
+        var commentPages = ImmutableSortedSet.CreateBuilder<int>();
+        if (version >= 2 && record.Has("commentPages"))
+        {
+            foreach (JsonElement element in record.Array("commentPages", 0, MaxPages))
+            {
+                int page = element.TryGetInt32(out int value) && value >= 0 && value < sourcePageCount
+                    ? value
+                    : throw new SessionFormatException("A page with comments is out of range.");
+                if (!commentPages.Add(page))
+                {
+                    throw new SessionFormatException("A page with comments is listed twice.");
+                }
+            }
+        }
+
+        if (items.OfType<CommentItem>().Any(comment => !commentPages.Contains(comment.Comment.SourcePage)))
+        {
+            throw new SessionFormatException("A comment is on a page whose comments aren't listed.");
+        }
+
         record.EnsureNoOtherProperties();
-        return new SessionRecord(baseStamp, content, sourcePageCount, new DocumentState(pages.ToImmutable(), items.ToImmutable()) { Fields = fields.ToImmutable() })
+        return new SessionRecord(baseStamp, content, sourcePageCount, new DocumentState(pages.ToImmutable(), items.ToImmutable()) { Fields = fields.ToImmutable(), CommentPages = commentPages.ToImmutable() })
         {
             Annotations = annotations.ToImmutable(),
+            Version = version,
         };
     }
 
@@ -449,6 +574,7 @@ public static class SessionJson
         HashSet<PageId> pages,
         Dictionary<Guid, SignatureImage> images,
         int version,
+        int sourcePageCount,
         out SavedAnnotation? annotation)
     {
         string type = item.String("type", 16);
@@ -538,6 +664,14 @@ public static class SessionJson
                 item.Bool("flipX"),
                 item.Bool("flipY")),
             "ink" => ReadInk(item, id, page, x, y),
+            "comment" when version >= 2 => new CommentItem(
+                id,
+                page,
+                x,
+                y,
+                item.Number("width", 0, MaxCoordinate),
+                item.Number("height", 0, MaxCoordinate),
+                ReadComment(item.Object("comment"), sourcePageCount)),
             _ => throw new SessionFormatException($"Unknown item type '{type}'."),
         };
 
@@ -545,9 +679,9 @@ public static class SessionJson
         annotation = null;
         if (version >= 2 && item.Has("annotation"))
         {
-            if (result is ShapeItem { Kind: ShapeKind.Whiteout })
+            if (result is ShapeItem { Kind: ShapeKind.Whiteout } or CommentItem)
             {
-                throw new SessionFormatException("Whiteout isn't saved as an annotation.");
+                throw new SessionFormatException("Whiteout and other apps' comments aren't saved as Chainpen's annotations.");
             }
 
             annotation = ReadAnnotation(item.Object("annotation"));

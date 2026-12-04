@@ -56,6 +56,8 @@ public sealed partial class EditorViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ContextMode), nameof(SelectionLabel), nameof(SelectionHint), nameof(OptionsHaveColour), nameof(OptionsHaveSize))]
     [NotifyPropertyChangedFor(nameof(SizeLabel), nameof(SizeTip), nameof(CurrentColour), nameof(SelectedIds), nameof(IsLockedInOtherApps))]
+    [NotifyPropertyChangedFor(nameof(SelectedComment), nameof(SelectedCommentOrigin), nameof(HasSelectedCommentOrigin), nameof(SelectedCommentWords))]
+    [NotifyPropertyChangedFor(nameof(CanCopyCommentWords), nameof(CanDuplicateSelection), nameof(CanDeleteSelection))]
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectionCommand), nameof(DuplicateSelectionCommand))]
     public partial Selection Selection { get; private set; } = Selection.None;
 
@@ -175,7 +177,8 @@ public sealed partial class EditorViewModel
         EditorTool.Shape => Strings.Editor_ToolHintShape,
         EditorTool.Draw => Strings.Editor_ToolHintDraw,
         // FS-950: on a form with fields, filling them is the main way in; the tools add your own on top.
-        _ when HasFillableFields && !IsViewOnly => FormHint(),
+        // A form whose fields are all locked has none to fill (FS-954, A7): the tools are the way in.
+        _ when HasFillableFields && !IsViewOnly && TabStops().Count > 0 => FormHint(),
         _ => Strings.Editor_ToolHintChooseATool,
     };
 
@@ -193,6 +196,7 @@ public sealed partial class EditorViewModel
             return items switch
             {
                 _ when items.Count > 0 && items.All(item => item is SignatureItem) => Strings.Editor_SignatureLockedInOtherAppsDetail,
+                [CommentItem comment] => CommentHint(comment),
                 [TextItem] => Strings.Editor_SelectionHintText,
                 [SignatureItem or InkItem or PictureItem] => Strings.Editor_SelectionHintKeepsShape,
                 [_] => Strings.Editor_SelectionHintOne,
@@ -200,6 +204,11 @@ public sealed partial class EditorViewModel
             };
         }
     }
+
+    /// <summary>"From another app · Reception, 02/12/2026" for the one comment selected (A5–A7).</summary>
+    public string SelectedCommentOrigin => SelectedComment is { } comment ? CommentOrigin(comment.Comment) : string.Empty;
+
+    public bool HasSelectedCommentOrigin => ContextMode == ContextMode.Selection && SelectedComment is not null;
 
     /// <summary>
     /// FS-954 (A3): signatures and initials are saved as locked stamps, so other apps won't let them be moved or
@@ -215,7 +224,7 @@ public sealed partial class EditorViewModel
 
     public bool OptionsHaveSize => TypingItem is not null || (Selection.IsEmpty
         ? Tool is not (EditorTool.Select or EditorTool.Sign) && !(Tool == EditorTool.Shape && IsFilledShape(ShapeKind))
-        : SelectedItems().Any(item => item is not ShapeItem { IsFilled: true }));
+        : SelectedItems().Any(item => item is not (ShapeItem { IsFilled: true } or CommentItem)));
 
     /// <summary>The colour the swatches show as chosen.</summary>
     public InkColor CurrentColour => (TypingItem is { } typing ? State.FindItem(typing) : SelectedItems().FirstOrDefault(HasColour)) switch
@@ -1209,6 +1218,7 @@ public sealed partial class EditorViewModel
         ShapeItem shape => ShapeWords(shape.Kind),
         InkItem => (Strings.Editor_DrawingSelected, Strings.Editor_DrawingDeleted, Strings.Editor_SeveralDrawings),
         PictureItem => (Strings.Editor_PictureSelected, Strings.Editor_PictureDeleted, Strings.Editor_SeveralPictures),
+        CommentItem comment => (CommentWords.KindName(comment.Comment.Kind), Strings.Editor_CommentDeleted, Strings.Editor_SeveralComments),
     };
 
     private static (string Selected, string Deleted, string Several) ShapeWords(ShapeKind kind) => kind switch
@@ -1298,6 +1308,7 @@ public sealed partial class EditorViewModel
     [
         nameof(ShowsHint), nameof(ShowsOptions), nameof(ShowsSelectionActions), nameof(ShowsDone), nameof(ShowsPlacing),
         nameof(ShowsBoxSelecting), nameof(OptionsTitle), nameof(OptionsHint), nameof(IsLockedInOtherApps),
+        nameof(CanDuplicateSelection), nameof(CanDeleteSelection), nameof(HasSelectedCommentOrigin),
     ];
 
     private static readonly string[] s_toolDependents =
