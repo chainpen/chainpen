@@ -36,7 +36,7 @@ On macOS, `build/run-mac.sh [file ...]` builds and runs it as an app bundle (`ar
 
 ## Release builds
 
-`build/package.sh <rid> <version>` publishes a self-contained build and packs it with Velopack into `artifacts/releases/<rid>/` (installer, portable copy and update feed). Run it on the matching OS. Pushing a `v*.*.*` tag (or running `.github/workflows/release.yml` by hand) tests and builds all six platforms and makes a **draft** GitHub release. Review it on the Releases page and choose Publish release; installed copies only update from published releases. Pushes to `main` and pull requests into it are tested on all six platforms. The app icon is drawn by `build/icon/make-icon.py`.
+`build/package.sh <rid> <version>` publishes a Native AOT build (one native executable for the app and one for `chainpen`, with no JIT) and packs it with Velopack into `artifacts/releases/<rid>/` (installer, portable copy and update feed). Run it on the matching OS. Pushing a `v*.*.*` tag (or running `.github/workflows/release.yml` by hand) tests and builds all six platforms and makes a **draft** GitHub release. Review it on the Releases page and choose Publish release; installed copies only update from published releases. Debug symbols stay out of the installers and go beside them as `Chainpen-<version>-<rid>-debug-symbols.zip`. `build/aot-smoke.sh <rid>` then runs the published build, since the test suites run on the JIT. Pushes to `main` and pull requests into it are tested on all six platforms, and the AOT build is packaged and smoke-tested on each. The app icon is drawn by `build/icon/make-icon.py`.
 
 ## Layout
 

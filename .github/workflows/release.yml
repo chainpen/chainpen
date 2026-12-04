@@ -60,12 +60,24 @@ jobs:
           ./build/fetch-corpus.sh
           dotnet test -c Release
 
+      # Native AOT links with clang on Linux; the smoke test's app needs a display to open on.
+      - name: Install the Linux build tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev xvfb
+
       - name: Package
         shell: bash
         env:
           RID: ${{ matrix.rid }}
           VERSION: ${{ steps.version.outputs.version }}
         run: ./build/package.sh "$RID" "$VERSION"
+
+      # The tests ran on the JIT; this runs the Native AOT build that's about to be shipped.
+      - name: Smoke test
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: ./build/aot-smoke.sh "$RID"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

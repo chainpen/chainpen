@@ -13,7 +13,7 @@ Chainpen uses the following third-party components. Each is distributed under it
 | HarfBuzz / HarfBuzzSharp | Text shaping (via Avalonia) and font subsetting for saved PDFs | MIT (HarfBuzz: Old MIT) | https://github.com/harfbuzz/harfbuzz, https://github.com/mono/SkiaSharp |
 | CommunityToolkit.Mvvm | MVVM helpers | MIT | https://github.com/CommunityToolkit/dotnet |
 | Velopack | Installers and updates | MIT | https://github.com/velopack/velopack |
-| .NET runtime | Bundled with every release (self-contained) | MIT, with its own third-party notices | https://github.com/dotnet/runtime |
+| .NET runtime | Compiled into every release's executables (Native AOT) | MIT, with its own third-party notices | https://github.com/dotnet/runtime |
 | Noto Sans | Bundled font, embedded as a subset in saved PDFs | SIL Open Font License 1.1 | https://github.com/notofonts |
 | Inter (Avalonia.Fonts.Inter) | Interface font | SIL Open Font License 1.1 | https://github.com/rsms/inter |
 | Caveat | Bundled font for typed signatures | SIL Open Font License 1.1 | https://github.com/googlefonts/caveat |

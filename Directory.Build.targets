@@ -1,0 +1,17 @@
+<Project>
+  <!--
+    Native AOT compiles translations into the executable, because it can't load the satellite assemblies (de/, ja/)
+    at run time. Its targets pass the project's own and those from NuGet packages, but not those of project
+    references, so Chainpen.Pdf's German and Japanese messages would quietly fall back to English. This adds them.
+  -->
+  <Target Name="ChainpenCompileReferencedTranslations"
+          AfterTargets="_ComputeIlcCompileInputs"
+          BeforeTargets="ComputeIlcCompileInputs"
+          Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <!-- The project's own (named after its assembly) are already passed. -->
+      <IlcSatelliteAssembly Include="@(ResolvedFileToPublish)"
+                            Condition="'%(Extension)' == '.dll' and $([System.String]::Copy('%(Filename)').EndsWith('.resources')) and '%(Filename)' != '$(AssemblyName).resources' and '%(ResolvedFileToPublish.AssetType)' != 'resources'" />
+    </ItemGroup>
+  </Target>
+</Project>
