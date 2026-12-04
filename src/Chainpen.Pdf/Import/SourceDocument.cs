@@ -219,6 +219,39 @@ public sealed class SourceDocument : IDisposable
         return fields;
     }
 
+    // ----- Other apps' comments (FS-954) -----
+
+    private readonly Dictionary<int, IReadOnlyList<Comment>> _comments = [];
+
+    /// <summary>The comments and marks other apps added to a source page, read once.</summary>
+    public IReadOnlyList<Comment> Comments(int sourceIndex)
+    {
+        lock (_lock)
+        {
+            if (_comments.TryGetValue(sourceIndex, out IReadOnlyList<Comment>? known))
+            {
+                return known;
+            }
+        }
+
+        IReadOnlyList<Comment> comments;
+        try
+        {
+            comments = CommentReader.Read(Pdf, sourceIndex);
+        }
+        catch (PdfPageException)
+        {
+            comments = [];
+        }
+
+        lock (_lock)
+        {
+            _comments[sourceIndex] = comments;
+        }
+
+        return comments;
+    }
+
     /// <summary>
     /// After pages are imported, the document is replaced by a saved copy of itself, made while the other file is
     /// still open (FS-950). PDFium's import leaves form widgets pointing at their parent field in the other file;
@@ -241,6 +274,7 @@ public sealed class SourceDocument : IDisposable
         lock (_lock)
         {
             _fields.Clear();
+            _comments.Clear();
         }
     }
 

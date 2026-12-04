@@ -43,6 +43,7 @@ public partial class ExportDialog : UserControl
         FileName.TextChanged += (_, _) => UpdateNotes();
         UpdateNotes();
         ShowGaps(request.Gaps, request.PageCount);
+        ShowCommentsLeftOut(request.CommentsLeftOut, request.HasFormFields);
         Loaded += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(
             () =>
             {
@@ -59,6 +60,36 @@ public partial class ExportDialog : UserControl
                 e.Handled = true;
             }
         };
+    }
+
+    /// <summary>FS-954 (A10): how many of other apps' comments and marks are left out, and which, on request.</summary>
+    private void ShowCommentsLeftOut(IReadOnlyList<Core.Model.Comment> comments, bool hasFormFields)
+    {
+        if (comments.Count == 0)
+        {
+            return;
+        }
+
+        CommentsSection.IsVisible = true;
+        CommentsHeading.Text = Text.Plural(comments.Count, Strings.Export_CommentsLeftOut_One, Strings.Export_CommentsLeftOut_Other);
+        CommentsDetail.Text = hasFormFields ? Strings.Export_OnlyYourEditsAndAnswers : Strings.Export_OnlyYourEdits;
+        foreach ((Core.Model.CommentKind kind, _, int count) in CommentWords.Summary(comments)
+            .GroupBy(row => row.Kind)
+            .Select(group => (group.Key, group.First().Access, group.Sum(row => row.Count))))
+        {
+            var row = new DockPanel();
+            var number = new TextBlock { Text = count.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = 13 };
+            DockPanel.SetDock(number, Dock.Right);
+            row.Children.Add(number);
+            row.Children.Add(new TextBlock { Text = CommentWords.KindName(kind), FontSize = 13 });
+            CommentRows.Children.Add(row);
+        }
+    }
+
+    private void OnToggleComments(object? sender, RoutedEventArgs e)
+    {
+        CommentRows.IsVisible = !CommentRows.IsVisible;
+        CommentsToggle.Content = CommentRows.IsVisible ? Strings.Export_HideTheList : Strings.Export_SeeWhatTheyAre;
     }
 
     /// <summary>Where to export, a gap to look at first, or null to keep editing.</summary>

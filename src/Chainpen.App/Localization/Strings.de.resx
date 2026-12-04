@@ -738,4 +738,25 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Editor_ToSendACopyNoOneCanChange" xml:space="preserve"><value>Für eine Kopie, die niemand ändern kann, exportieren Sie eine Endfassung.</value></data>
   <data name="Editor_LockedInOtherApps" xml:space="preserve"><value>In anderen PDF-Apps gesperrt</value></data>
   <data name="Editor_SignatureLockedInOtherAppsDetail" xml:space="preserve"><value>In Acrobat, Vorschau oder Edge lässt sie sich nicht verschieben oder ändern, manche Apps erlauben aber das Löschen. Hier können Sie sie weiterhin ändern.</value></data>
+  <data name="Comment_TextBox" xml:space="preserve"><value>Textfeld</value></data>
+  <data name="Comment_Drawing" xml:space="preserve"><value>Zeichnung</value></data>
+  <data name="Comment_Rectangle" xml:space="preserve"><value>Rechteck</value></data>
+  <data name="Comment_Ellipse" xml:space="preserve"><value>Ellipse</value></data>
+  <data name="Comment_Line" xml:space="preserve"><value>Linie</value></data>
+  <data name="Comment_Highlight" xml:space="preserve"><value>Textmarker</value></data>
+  <data name="Comment_Stamp" xml:space="preserve"><value>Stempel</value></data>
+  <data name="Comment_StickyNote" xml:space="preserve"><value>Notiz</value></data>
+  <data name="Comment_TextMarkup" xml:space="preserve"><value>Unterstreichung oder Durchstreichung</value></data>
+  <data name="Comment_Polygon" xml:space="preserve"><value>Form</value></data>
+  <data name="Comment_Other" xml:space="preserve"><value>Andere Markierung</value></data>
+  <data name="Comment_CanChange" xml:space="preserve"><value>Änderbar</value></data>
+  <data name="Comment_MoveOrDelete" xml:space="preserve"><value>Verschieben oder löschen</value></data>
+  <data name="Comment_ReadAndDelete" xml:space="preserve"><value>Lesen und löschen</value></data>
+  <data name="Comment_Locked" xml:space="preserve"><value>Gesperrt</value></data>
+  <data name="Export_CommentsLeftOut_One" xml:space="preserve"><value>{0} Kommentar oder Markierung aus einer anderen App wird weggelassen.</value></data>
+  <data name="Export_CommentsLeftOut_Other" xml:space="preserve"><value>{0} Kommentare und Markierungen aus anderen Apps werden weggelassen.</value></data>
+  <data name="Export_OnlyYourEditsAndAnswers" xml:space="preserve"><value>In die Endfassung kommen nur Ihre eigenen Änderungen und die Antworten im Formular. Ihre Arbeitskopie behält sie.</value></data>
+  <data name="Export_OnlyYourEdits" xml:space="preserve"><value>In die Endfassung kommen nur Ihre eigenen Änderungen. Ihre Arbeitskopie behält sie.</value></data>
+  <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>Anzeigen, welche</value></data>
+  <data name="Export_HideTheList" xml:space="preserve"><value>Liste ausblenden</value></data>
 </root>

@@ -37,6 +37,19 @@ public static partial class DocumentWriter
         using PdfiumDocument pdf = PdfiumDocument.Open(cleanSource);
         bool haveFormsMoved = Arrange(pdf, copySource, sourcePages, document);
 
+        // FS-954 (A10): comments and marks other apps added are left out; the working copy keeps them.
+        for (int i = 0; i < pdf.PageCount; i++)
+        {
+            try
+            {
+                pdf.RemoveComments(i);
+            }
+            catch (PdfPageException)
+            {
+                // A damaged page is kept as it is (FS-209); there's nothing on it PDFium could remove.
+            }
+        }
+
         // Before drawing, so a whiteout's redaction also covers a filled field (FS-950).
         pdf.FillFormFields(document.Fields);
         Draw(pdf, sourcePages, document, redactUnderWhiteout: true);

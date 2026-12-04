@@ -94,6 +94,56 @@ public sealed class OtherAppsTests : IDisposable
         Assert.False(s.Editor.IsLockedInOtherApps);
     }
 
+    [AvaloniaFact]
+    public async Task Export_says_other_apps_comments_are_left_out_and_lists_them_on_request()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        Assert.Equal(12, s.Editor.OtherAppsComments().Count);
+
+        s.Editor.ExportCommand.Execute(null);
+        await Pump(() => s.Dialog<ExportDialog>() is not null);
+        ExportDialog dialog = s.Dialog<ExportDialog>()!;
+        await Pump(() => true);
+        Control section = dialog.FindControl<Control>("CommentsSection")!;
+        Assert.True(section.IsVisible);
+        Assert.Contains("12 comments and marks from other apps are left out.", TextIn(section), StringComparison.Ordinal);
+        Assert.Contains("Only your own edits go in the final copy.", TextIn(section), StringComparison.Ordinal);
+
+        // "See what they are" opens the list from the keyboard, and closes it again.
+        Button toggle = dialog.FindControl<Button>("CommentsToggle")!;
+        Control rows = dialog.FindControl<Control>("CommentRows")!;
+        toggle.Focus(NavigationMethod.Tab);
+        Assert.True(toggle.IsFocused);
+        s.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+        s.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+        await Pump(() => rows.IsVisible);
+        string listed = TextIn(rows);
+        foreach (string kind in (string[])["Text box", "Drawing", "Rectangle", "Highlight", "Stamp", "Sticky note", "Underline or strike-through", "Ellipse", "Line"])
+        {
+            Assert.Contains(kind, listed, StringComparison.Ordinal);
+        }
+
+        Assert.Equal("Hide the list", toggle.Content);
+        Save(s.Window, "fs954-a10-export-comments");
+        s.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+        s.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+        await Pump(() => !rows.IsVisible);
+        Click(dialog, "Keep editing");
+    }
+
+    [AvaloniaFact]
+    public async Task Export_says_nothing_about_comments_when_there_are_none()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("sample-form.pdf"));
+        s.Editor.ExportCommand.Execute(null);
+        await Pump(() => s.Dialog<ExportDialog>() is not null);
+        Assert.False(s.Dialog<ExportDialog>()!.FindControl<Control>("CommentsSection")!.IsVisible);
+        Click(s.Dialog<ExportDialog>()!, "Keep editing");
+    }
+
+    private static string TextIn(Control root) =>
+        string.Join(" | ", root.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text));
+
     private static void Select(Session s, PagePoint point)
     {
         s.Editor.PointerPressed(0, point, isShift: false, isCommand: false, clickCount: 1, tolerance: 4);
@@ -128,6 +178,9 @@ public sealed class OtherAppsTests : IDisposable
             await Pump(() => window.DataContext is MainWindowViewModel { Editor: { IsLoading: false } });
             return new Session(window);
         }
+
+        public T? Dialog<T>()
+            where T : Control => Window.FindControl<ContentControl>("DialogHost")!.Content as T;
 
         public void AddTick(double x = 100)
         {

@@ -23,6 +23,9 @@ public sealed record ExportRequest(string SuggestedName, string Folder, long Siz
     /// <summary>The document has fields to fill (FS-950), so the dialog offers to lock them.</summary>
     public bool HasFormFields { get; init; }
 
+    /// <summary>Other apps' comments and marks on the document's pages, which the final copy leaves out (FS-954, A10).</summary>
+    public IReadOnlyList<Chainpen.Core.Model.Comment> CommentsLeftOut { get; init; } = [];
+
     /// <summary>
     /// The document's own files: the one it was opened from and its working copy. The final copy can't take either
     /// name, or exporting would replace the copy that can still be edited with one that can't.
@@ -135,6 +138,10 @@ public sealed partial class EditorViewModel
 
     /// <summary>The Save menu's reminder (FS-610, 🎨 5): the working copy can be edited by anyone with Chainpen.</summary>
     public bool ShowsSignatureReminder => State.ContainsSignature;
+
+    /// <summary>Other apps' comments and marks on the pages the document uses, each source page once (FS-954).</summary>
+    public IReadOnlyList<Chainpen.Core.Model.Comment> OtherAppsComments() =>
+        [.. State.Pages.Select(page => page.SourceIndex).Distinct().Order().SelectMany(Source.Comments)];
 
     /// <summary>Applies a working copy's record once the editor exists (FR-9.2, 9.3, 9.6).</summary>
     public void ApplyRestore(WorkingCopyRestore? restore)
@@ -316,6 +323,7 @@ public sealed partial class EditorViewModel
             Gaps = gaps,
             PageCount = State.Pages.Length,
             HasFormFields = HasFormFields(),
+            CommentsLeftOut = OtherAppsComments(),
             OwnFiles = [.. new[] { Source.Path, WorkingCopyPath }.OfType<string>()],
         };
         ExportDecision? decision = await _host.AskExportAsync(request).ConfigureAwait(true);

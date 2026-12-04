@@ -46,6 +46,21 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- FS-954 (A10): other apps' comments and marks aren't part of the final copy. -->
+                    <Border x:Name="CommentsSection" Margin="0,18,0,0" IsVisible="False" CornerRadius="12" Padding="14,12"
+                            BorderThickness="1" BorderBrush="{DynamicResource BorderControl}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <c:StrokeIcon Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock x:Name="CommentsHeading" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="CommentsDetail" Classes="muted" FontSize="13" TextWrapping="Wrap" />
+                                <Button x:Name="CommentsToggle" Classes="small" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                        Content="{x:Static l:Strings.Export_SeeWhatTheyAre}" Click="OnToggleComments" />
+                                <StackPanel x:Name="CommentRows" Spacing="4" Margin="0,6,0,0" IsVisible="False" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
                     <!-- FS-950: a filled form can be locked so whoever receives it can't change the answers. -->
                     <CheckBox x:Name="LockFields" Margin="0,18,0,0" IsChecked="True" IsVisible="False">
                         <StackPanel Spacing="2">

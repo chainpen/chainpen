@@ -738,4 +738,25 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Editor_ToSendACopyNoOneCanChange" xml:space="preserve"><value>誰にも変更できないコピーを送るには、最終版を書き出してください。</value></data>
   <data name="Editor_LockedInOtherApps" xml:space="preserve"><value>他の PDF アプリではロック</value></data>
   <data name="Editor_SignatureLockedInOtherAppsDetail" xml:space="preserve"><value>Acrobat、プレビュー、Edge では移動や変更ができません（削除できるアプリもあります）。Chainpen では引き続き変更できます。</value></data>
+  <data name="Comment_TextBox" xml:space="preserve"><value>テキストボックス</value></data>
+  <data name="Comment_Drawing" xml:space="preserve"><value>手書き</value></data>
+  <data name="Comment_Rectangle" xml:space="preserve"><value>四角形</value></data>
+  <data name="Comment_Ellipse" xml:space="preserve"><value>楕円</value></data>
+  <data name="Comment_Line" xml:space="preserve"><value>線</value></data>
+  <data name="Comment_Highlight" xml:space="preserve"><value>ハイライト</value></data>
+  <data name="Comment_Stamp" xml:space="preserve"><value>スタンプ</value></data>
+  <data name="Comment_StickyNote" xml:space="preserve"><value>付箋</value></data>
+  <data name="Comment_TextMarkup" xml:space="preserve"><value>下線・取り消し線</value></data>
+  <data name="Comment_Polygon" xml:space="preserve"><value>図形</value></data>
+  <data name="Comment_Other" xml:space="preserve"><value>その他のマーク</value></data>
+  <data name="Comment_CanChange" xml:space="preserve"><value>変更できます</value></data>
+  <data name="Comment_MoveOrDelete" xml:space="preserve"><value>移動・削除できます</value></data>
+  <data name="Comment_ReadAndDelete" xml:space="preserve"><value>読む・削除できます</value></data>
+  <data name="Comment_Locked" xml:space="preserve"><value>ロック</value></data>
+  <data name="Export_CommentsLeftOut_One" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件は含まれません。</value></data>
+  <data name="Export_CommentsLeftOut_Other" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件は含まれません。</value></data>
+  <data name="Export_OnlyYourEditsAndAnswers" xml:space="preserve"><value>最終版に入るのは、あなた自身の編集とフォームへの回答だけです。作業用コピーには残ります。</value></data>
+  <data name="Export_OnlyYourEdits" xml:space="preserve"><value>最終版に入るのは、あなた自身の編集だけです。作業用コピーには残ります。</value></data>
+  <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>内容を見る</value></data>
+  <data name="Export_HideTheList" xml:space="preserve"><value>一覧を隠す</value></data>
 </root>

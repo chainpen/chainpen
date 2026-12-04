@@ -738,4 +738,25 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Editor_ToSendACopyNoOneCanChange" xml:space="preserve"><value>To send a copy no one can change, export a final copy.</value></data>
   <data name="Editor_LockedInOtherApps" xml:space="preserve"><value>Locked in other PDF apps</value></data>
   <data name="Editor_SignatureLockedInOtherAppsDetail" xml:space="preserve"><value>In Acrobat, Preview or Edge it can’t be moved or changed, though some apps still let it be deleted. You can still change it here.</value></data>
+  <data name="Comment_TextBox" xml:space="preserve"><value>Text box</value></data>
+  <data name="Comment_Drawing" xml:space="preserve"><value>Drawing</value></data>
+  <data name="Comment_Rectangle" xml:space="preserve"><value>Rectangle</value></data>
+  <data name="Comment_Ellipse" xml:space="preserve"><value>Ellipse</value></data>
+  <data name="Comment_Line" xml:space="preserve"><value>Line</value></data>
+  <data name="Comment_Highlight" xml:space="preserve"><value>Highlight</value></data>
+  <data name="Comment_Stamp" xml:space="preserve"><value>Stamp</value></data>
+  <data name="Comment_StickyNote" xml:space="preserve"><value>Sticky note</value></data>
+  <data name="Comment_TextMarkup" xml:space="preserve"><value>Underline or strike-through</value></data>
+  <data name="Comment_Polygon" xml:space="preserve"><value>Shape</value></data>
+  <data name="Comment_Other" xml:space="preserve"><value>Other mark</value></data>
+  <data name="Comment_CanChange" xml:space="preserve"><value>Can change</value></data>
+  <data name="Comment_MoveOrDelete" xml:space="preserve"><value>Move or delete</value></data>
+  <data name="Comment_ReadAndDelete" xml:space="preserve"><value>Read and delete</value></data>
+  <data name="Comment_Locked" xml:space="preserve"><value>Locked</value></data>
+  <data name="Export_CommentsLeftOut_One" xml:space="preserve"><value>{0} comment or mark from another app is left out.</value></data>
+  <data name="Export_CommentsLeftOut_Other" xml:space="preserve"><value>{0} comments and marks from other apps are left out.</value></data>
+  <data name="Export_OnlyYourEditsAndAnswers" xml:space="preserve"><value>Only your own edits and the form’s answers go in the final copy. Your working copy keeps them.</value></data>
+  <data name="Export_OnlyYourEdits" xml:space="preserve"><value>Only your own edits go in the final copy. Your working copy keeps them.</value></data>
+  <data name="Export_SeeWhatTheyAre" xml:space="preserve"><value>See what they are</value></data>
+  <data name="Export_HideTheList" xml:space="preserve"><value>Hide the list</value></data>
 </root>
