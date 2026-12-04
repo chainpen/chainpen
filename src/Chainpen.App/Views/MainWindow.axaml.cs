@@ -327,6 +327,15 @@ public partial class MainWindow : Window, IEditorHost
     /// <summary>The document windows open now.</summary>
     internal static IReadOnlyList<MainWindow> OpenWindows => s_open;
 
+    /// <summary>Re-reads Recent and the recovery copies in every window, after copies are removed behind their backs.</summary>
+    internal static void RefreshStartScreens()
+    {
+        foreach (MainWindow window in s_open)
+        {
+            window._viewModel.Start.Refresh();
+        }
+    }
+
     /// <summary>The Settings window, when it's open.</summary>
     internal static SettingsWindow? OpenSettings => s_settingsWindow;
 

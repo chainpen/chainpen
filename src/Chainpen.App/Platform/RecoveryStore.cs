@@ -249,10 +249,25 @@ public static class RecoveryStore
     public static void DeleteOlderThan(TimeSpan age, DateTimeOffset now)
     {
         // A copy another running Chainpen holds is its document's only one, however long it has gone unchanged.
+        RemoveOlderThan(age, now, IsHeldElsewhere);
+        CopiesDeleted?.Invoke();
+    }
+
+    /// <summary>
+    /// The start-up clean-up, run off the UI thread once the first window is up. It leaves every copy a document has
+    /// open, here as well (one recovered from the start screen while this ran), and raises no event, because no open
+    /// document loses its copy. Returns whether any copy was removed, so start screens can stop offering it.
+    /// </summary>
+    public static bool DeleteOlderThanAtStartUp(TimeSpan age, DateTimeOffset now) => RemoveOlderThan(age, now, IsInUse);
+
+    private static bool RemoveOlderThan(TimeSpan age, DateTimeOffset now, Func<RecoveryCopy, bool> isKept)
+    {
         IReadOnlyList<RecoveryCopy> copies = List();
-        foreach (RecoveryCopy copy in copies.Where(copy => now - copy.SavedAt > age && !IsHeldElsewhere(copy)))
+        bool removedAny = false;
+        foreach (RecoveryCopy copy in copies.Where(copy => now - copy.SavedAt > age && !isKept(copy)))
         {
             Delete(copy.Id);
+            removedAny = true;
         }
 
         // Files no readable description accounts for: a copy whose description was never written or is damaged, or a
@@ -267,7 +282,7 @@ public static class RecoveryStore
             }
         }
 
-        CopiesDeleted?.Invoke();
+        return removedAny;
     }
 
     private static IReadOnlyList<string> Files()

@@ -485,6 +485,28 @@ public sealed class DesktopFitTests : IDisposable
     }
 
     [Fact]
+    public void The_start_up_clean_up_leaves_a_copy_recovered_here_while_it_ran()
+    {
+        // Run in the background, the clean-up can overlap someone recovering an old copy from the first start screen.
+        byte[] pdf = File.ReadAllBytes(TestFiles.Sample("sample-form.pdf"));
+        var recovered = new RecoveryCopy(Guid.NewGuid(), "recovered.pdf", null, null, DateTimeOffset.Now.AddDays(-40));
+        var leftBehind = new RecoveryCopy(Guid.NewGuid(), "left-behind.pdf", null, null, DateTimeOffset.Now.AddDays(-40));
+        Assert.True(RecoveryStore.Write(recovered, pdf));
+        Assert.True(RecoveryStore.Write(leftBehind, pdf));
+        RecoveryStore.Hold(recovered.Id);
+        try
+        {
+            Assert.True(RecoveryStore.DeleteOlderThanAtStartUp(TimeSpan.FromDays(30), DateTimeOffset.Now));
+            Assert.Equal(recovered.Id, Assert.Single(RecoveryStore.List()).Id);
+            Assert.False(RecoveryStore.DeleteOlderThanAtStartUp(TimeSpan.FromDays(30), DateTimeOffset.Now));
+        }
+        finally
+        {
+            RecoveryStore.Release(recovered.Id);
+        }
+    }
+
+    [Fact]
     public void Cleaning_up_recovery_copies_also_removes_files_with_no_readable_description()
     {
         // Each holds document contents: a copy whose description was never written, one whose description is damaged,
