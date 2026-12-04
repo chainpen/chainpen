@@ -182,10 +182,16 @@ public sealed class SessionJsonTests
         var note = new Comment(1, 3, "note-1", CommentKind.StickyNote, new PdfBox(500, 700, 520, 720), "Reception",
             new DateTimeOffset(2026, 12, 2, 9, 30, 0, TimeSpan.FromHours(10)), "Please initial page 2", IsLocked: false);
         var stamp = new Comment(1, 5, "", CommentKind.Stamp, new PdfBox(10, 20, 130, 70), "", null, "", IsLocked: true);
+        var drawing = new Comment(1, 6, "ink", CommentKind.Drawing, new PdfBox(10, 20, 130, 70), "Sam", null, "")
+        {
+            Style = new CommentStyle(new InkColor(0, 0, 255), 2, false, 12, [[new PdfPoint(11, 21), new PdfPoint(12.5, 30)], [new PdfPoint(100, 60)]], false),
+        };
         PageId page = record.Document.Pages[1].Id;
         DocumentState document = record.Document with
         {
-            Items = record.Document.Items.InsertRange(0, [new CommentItem(ItemId.New(), page, 500, 122, 20, 20, note), new CommentItem(ItemId.New(), page, 10, 772, 120, 50, stamp)]),
+            Items = record.Document.Items
+                .InsertRange(0, [new CommentItem(ItemId.New(), page, 500, 122, 20, 20, note), new CommentItem(ItemId.New(), page, 10, 772, 120, 50, stamp), new CommentItem(ItemId.New(), page, 10, 772, 120, 50, drawing)])
+                .Add(new MarkItem(ItemId.New(), page, 5, 5, MarkKind.Tick, 14, InkColor.Blue) { Origin = new ItemOrigin("Reception", new DateTimeOffset(2026, 12, 2, 9, 30, 0, TimeSpan.Zero)) }),
             CommentPages = [1, 2],
         };
         return record with { Document = document };

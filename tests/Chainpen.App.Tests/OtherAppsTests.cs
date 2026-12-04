@@ -289,6 +289,74 @@ public sealed class OtherAppsTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Another_apps_text_box_is_retyped_keeping_its_colour_and_who_added_it()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        await Pump(() => s.Editor.State.CommentPages.Count == 2);
+        CommentItem box = Comment(s, "other-app-1");
+        Select(s, new PagePoint(box.X + 100, box.Y + 8));
+        Assert.Equal("Text box", s.Editor.OptionsTitle);
+        Assert.StartsWith("Double-click to change its words.", s.Editor.OptionsHint, StringComparison.Ordinal);
+        Assert.True(s.Editor.HasOwnColour, "its red is a fourth swatch");
+        Assert.Equal(new InkColor(255, 0, 0), s.Editor.OwnColour);
+
+        // Enter starts typing in it, as for Chainpen's own text: it's redrawn in Chainpen's font, still red.
+        Assert.True(s.Editor.Enter());
+        TextItem typing = Assert.IsType<TextItem>(s.Editor.State.FindItem(box.Id));
+        Assert.Equal(box.Id, s.Editor.TypingItem);
+        Assert.Equal("Please tick this box too", typing.Text);
+        Assert.Equal(new InkColor(255, 0, 0), typing.Color);
+        Assert.Equal(11, typing.FontSize);
+        Assert.Equal("Reception", typing.Origin?.Author);
+        Assert.StartsWith("From another app · Reception", s.Editor.SelectedCommentOrigin, StringComparison.Ordinal);
+        s.Window.KeyTextInput(", then initial");
+        await Pump(() => true);
+        Save(s.Window, "fs954-a5-edit-their-text");
+        s.Key(Key.Escape, RawInputModifiers.None);
+        await Pump(() => s.Editor.TypingItem is null);
+        Assert.EndsWith(", then initial", Assert.IsType<TextItem>(s.Editor.State.FindItem(box.Id)).Text, StringComparison.Ordinal);
+
+        // Saved: the other app's text box is replaced by Chainpen's, which keeps its author.
+        Assert.True(await s.Editor.SaveAsync());
+        using (Pdf.Pdfium.PdfiumDocument pdf = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(s.Editor.WorkingCopyPath!)))
+        {
+            Assert.DoesNotContain(pdf.GetAnnotations(0), annotation => annotation.Name == "other-app-1");
+            Pdf.Pdfium.PdfAnnotation mine = Assert.Single(pdf.GetAnnotations(0), annotation => annotation.Name == Core.Session.SavedAnnotation.NameFor(box.Id));
+            Assert.Equal("Reception", mine.Author);
+            Assert.EndsWith(", then initial", mine.Contents, StringComparison.Ordinal);
+        }
+
+        // Undo brings the other app's text box back as it was.
+        s.Key(Key.Z, s_command);
+        Assert.IsType<CommentItem>(s.Editor.State.FindItem(box.Id));
+    }
+
+    [AvaloniaFact]
+    public async Task Recolouring_another_apps_rectangle_makes_it_Chainpens_and_the_final_copy_leaves_it_out()
+    {
+        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        await Pump(() => s.Editor.State.CommentPages.Count == 2);
+        CommentItem rectangle = Comment(s, "other-app-3");
+        Select(s, new PagePoint(rectangle.X + 1, rectangle.Y + 10));
+        Assert.Equal([rectangle.Id], s.Editor.SelectedIds);
+        Assert.Equal(new InkColor(0, 128, 0), s.Editor.OwnColour);
+
+        s.Editor.SetColourCommand.Execute(InkColor.Blue);
+        ShapeItem shape = Assert.IsType<ShapeItem>(s.Editor.State.FindItem(rectangle.Id));
+        Assert.Equal(ShapeKind.Rectangle, shape.Kind);
+        Assert.Equal(InkColor.Blue, shape.Color);
+        Assert.Equal(1.5, shape.StrokeWidth, 3);
+        Assert.Equal(rectangle.X + 0.75, shape.X, 2);
+        Assert.Equal("Reception", shape.Origin?.Author);
+
+        (byte[] clean, Core.Model.SourcePage[] pages) = (s.Editor.Source.Pdf.SaveCopy(removeSecurity: true), [s.Editor.Source.GetPage(0), s.Editor.Source.GetPage(1)]);
+        // Like other comments, it's left out of the final copy: nothing is drawn for it.
+        using Pdf.Pdfium.PdfiumDocument final = Pdf.Pdfium.PdfiumDocument.Open(Pdf.Export.DocumentWriter.FinalCopy(clean, pages, s.Editor.State).Pdf);
+        using Pdf.Pdfium.PdfiumDocument plain = Pdf.Pdfium.PdfiumDocument.Open(Pdf.Export.DocumentWriter.FinalCopy(clean, pages, Core.Model.DocumentState.ForSourcePages(2)).Pdf);
+        Assert.Equal(plain.GetObjectCount(0), final.GetObjectCount(0));
+    }
+
+    [AvaloniaFact]
     public async Task Tab_reaches_other_apps_comments_like_any_item()
     {
         using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));

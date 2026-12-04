@@ -58,6 +58,7 @@ public sealed partial class EditorViewModel
     [NotifyPropertyChangedFor(nameof(SizeLabel), nameof(SizeTip), nameof(CurrentColour), nameof(SelectedIds), nameof(IsLockedInOtherApps))]
     [NotifyPropertyChangedFor(nameof(SelectedComment), nameof(SelectedCommentOrigin), nameof(HasSelectedCommentOrigin), nameof(SelectedCommentWords))]
     [NotifyPropertyChangedFor(nameof(CanCopyCommentWords), nameof(CanDuplicateSelection), nameof(CanDeleteSelection))]
+    [NotifyPropertyChangedFor(nameof(OwnColour), nameof(HasOwnColour), nameof(OwnColourBrush), nameof(OwnColourValue))]
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectionCommand), nameof(DuplicateSelectionCommand))]
     public partial Selection Selection { get; private set; } = Selection.None;
 
@@ -81,6 +82,8 @@ public sealed partial class EditorViewModel
     /// <summary>The text item being typed into, shown by the view as an in-place text box.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ContextMode), nameof(SizeLabel), nameof(SizeTip), nameof(CurrentColour), nameof(OptionsHaveColour), nameof(OptionsHaveSize))]
+    [NotifyPropertyChangedFor(nameof(OwnColour), nameof(HasOwnColour), nameof(OwnColourBrush), nameof(OwnColourValue))]
+    [NotifyPropertyChangedFor(nameof(SelectedCommentOrigin), nameof(HasSelectedCommentOrigin))]
     public partial ItemId? TypingItem { get; private set; }
 
     /// <summary>The signature being placed (E4); follows the pointer until clicked.</summary>
@@ -206,9 +209,14 @@ public sealed partial class EditorViewModel
     }
 
     /// <summary>"From another app · Reception, 02/12/2026" for the one comment selected (A5–A7).</summary>
-    public string SelectedCommentOrigin => SelectedComment is { } comment ? CommentOrigin(comment.Comment) : string.Empty;
+    public string SelectedCommentOrigin => (TypingItem is { } typing ? State.FindItem(typing) : SelectedItems().ToList() is [var only] ? only : null) switch
+    {
+        CommentItem comment => CommentOrigin(comment.Comment),
+        { Origin: { } origin } => CommentOrigin(new Comment(0, 0, string.Empty, CommentKind.Other, default, origin.Author, origin.Modified, string.Empty)),
+        _ => string.Empty,
+    };
 
-    public bool HasSelectedCommentOrigin => ContextMode == ContextMode.Selection && SelectedComment is not null;
+    public bool HasSelectedCommentOrigin => ContextMode is ContextMode.Selection or ContextMode.Typing && SelectedCommentOrigin.Length > 0;
 
     /// <summary>
     /// FS-954 (A3): signatures and initials are saved as locked stamps, so other apps won't let them be moved or
@@ -224,7 +232,8 @@ public sealed partial class EditorViewModel
 
     public bool OptionsHaveSize => TypingItem is not null || (Selection.IsEmpty
         ? Tool is not (EditorTool.Select or EditorTool.Sign) && !(Tool == EditorTool.Shape && IsFilledShape(ShapeKind))
-        : SelectedItems().Any(item => item is not (ShapeItem { IsFilled: true } or CommentItem)));
+        : SelectedItems().Any(item => item is not (ShapeItem { IsFilled: true } or CommentItem)
+            || item is CommentItem { Comment: { Access: CommentAccess.CanChange, Kind: not CommentKind.Highlight } }));
 
     /// <summary>The colour the swatches show as chosen.</summary>
     public InkColor CurrentColour => (TypingItem is { } typing ? State.FindItem(typing) : SelectedItems().FirstOrDefault(HasColour)) switch
@@ -233,6 +242,7 @@ public sealed partial class EditorViewModel
         MarkItem mark => mark.Color,
         ShapeItem shape => shape.Color,
         InkItem ink => ink.Color,
+        CommentItem { Comment.Style.Color: { } own } => own,
         _ => DefaultColour,
     };
 
@@ -485,6 +495,12 @@ public sealed partial class EditorViewModel
             return;
         }
 
+        // Another app's comment is resized as one of Chainpen's items (FS-954, A5); undo brings the comment back.
+        if (item is CommentItem comment && TransformForPage(comment.Page) is { } transform && CommentChanges.ToItem(comment, transform) is { } changed)
+        {
+            item = changed;
+        }
+
         PageRect box = ItemGeometry.Bounds(item, Measurer);
         var cornerPoint = new PagePoint(
             corner is Corner.TopLeft or Corner.BottomLeft ? box.X : box.Right,
@@ -693,6 +709,12 @@ public sealed partial class EditorViewModel
             return true;
         }
 
+        if (SelectedItems().ToList() is [CommentItem comment] && TypeIntoComment(comment))
+        {
+            Changed();
+            return true;
+        }
+
         return false;
     }
 
@@ -820,10 +842,14 @@ public sealed partial class EditorViewModel
         }
         else if (!Selection.IsEmpty)
         {
-            Change(ItemEdits.SetColor(State, SelectedIds, colour));
+            Change(ItemEdits.SetColor(CommentsAsItems(State), SelectedIds, colour));
         }
 
         OnPropertyChanged(nameof(CurrentColour));
+        OnPropertyChanged(nameof(OwnColour));
+        OnPropertyChanged(nameof(HasOwnColour));
+        OnPropertyChanged(nameof(OwnColourBrush));
+        OnPropertyChanged(nameof(OwnColourValue));
         Changed();
     }
 
@@ -843,7 +869,7 @@ public sealed partial class EditorViewModel
         }
         else if (!Selection.IsEmpty)
         {
-            Change(ItemEdits.BumpSize(State, SelectedIds, direction));
+            Change(ItemEdits.BumpSize(CommentsAsItems(State), SelectedIds, direction));
             RememberSizes(SelectedItems());
         }
         else
@@ -887,6 +913,11 @@ public sealed partial class EditorViewModel
         if (hit is TextItem text && clickCount >= 2)
         {
             BeginTyping(text, State);
+            return;
+        }
+
+        if (hit is CommentItem comment && clickCount >= 2 && TypeIntoComment(comment))
+        {
             return;
         }
 
@@ -1189,7 +1220,9 @@ public sealed partial class EditorViewModel
 
     private static string Points(double value) => Math.Round(value, 1).ToString("0.#", CultureInfo.CurrentCulture);
 
-    private static bool HasColour(Item item) => item is TextItem or MarkItem or InkItem or ShapeItem { IsFilled: false };
+    private static bool HasColour(Item item) =>
+        item is TextItem or MarkItem or InkItem or ShapeItem { IsFilled: false }
+            or CommentItem { Comment: { Access: CommentAccess.CanChange, Kind: not CommentKind.Highlight } };
 
     private static bool IsFilledShape(ShapeKind kind) => kind is ShapeKind.Highlight or ShapeKind.Whiteout;
 
@@ -1285,6 +1318,24 @@ public sealed partial class EditorViewModel
     public bool IsBlueChosen => CurrentColour == InkColor.Blue;
 
     public bool IsRedChosen => CurrentColour == InkColor.Red;
+
+    /// <summary>
+    /// A5: the colour another app gave what's selected, when it isn't one of Chainpen's three, as a fourth swatch, so
+    /// changing its size or words doesn't change its colour.
+    /// </summary>
+    public InkColor? OwnColour => OptionsHaveColour && CurrentColour != InkColor.Black && CurrentColour != InkColor.Blue && CurrentColour != InkColor.Red
+        && (SelectedItems().Any(item => item is CommentItem || item.Origin is not null) || (TypingItem is { } typing && State.FindItem(typing)?.Origin is not null))
+            ? CurrentColour
+            : null;
+
+    public bool HasOwnColour => OwnColour is not null;
+
+    /// <summary>The fourth swatch's colour to apply; any colour while it's hidden.</summary>
+    public InkColor OwnColourValue => OwnColour ?? CurrentColour;
+
+    public Avalonia.Media.IBrush OwnColourBrush => OwnColour is { } colour
+        ? new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(colour.R, colour.G, colour.B))
+        : Avalonia.Media.Brushes.Transparent;
 
     public string OptionsTitle => ContextMode switch
     {

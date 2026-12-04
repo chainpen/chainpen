@@ -37,7 +37,16 @@ public enum SignatureKind
 public closed record Item(ItemId Id, PageId Page, double X, double Y)
 {
     public PagePoint Position => new(X, Y);
+
+    /// <summary>
+    /// Set when the item was another app's comment, changed here (FS-954, A5): who added it and when. Null for
+    /// everything added in Chainpen.
+    /// </summary>
+    public ItemOrigin? Origin { get; init; }
 }
+
+/// <summary>Who added an item in another app, and when (its /T and /M), kept when it's changed in Chainpen.</summary>
+public sealed record ItemOrigin(string Author, DateTimeOffset? Modified);
 
 /// <summary>How the lines of a text item line up with each other (FS-952).</summary>
 public enum TextAlign

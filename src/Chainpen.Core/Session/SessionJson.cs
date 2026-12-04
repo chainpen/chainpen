@@ -307,6 +307,19 @@ public static class SessionJson
                 break;
         }
 
+        if (item.Origin is { } origin)
+        {
+            // FS-954: another app's comment, changed here.
+            json.WriteStartObject("origin");
+            json.WriteString("author", origin.Author);
+            if (origin.Modified is { } modified)
+            {
+                json.WriteString("modified", modified.ToString("o", CultureInfo.InvariantCulture));
+            }
+
+            json.WriteEndObject();
+        }
+
         if (annotation is { } saved)
         {
             json.WriteStartObject("annotation");
@@ -354,7 +367,75 @@ public static class SessionJson
             json.WriteBoolean("contentsLocked", true);
         }
 
+        if (comment.Style is { } style)
+        {
+            json.WriteStartObject("style");
+            if (style.Color is { } colour)
+            {
+                json.WriteString("color", colour.ToHex());
+            }
+
+            json.WriteNumber("strokeWidth", style.StrokeWidth);
+            json.WriteNumber("fontSize", style.FontSize);
+            if (style.IsFilled)
+            {
+                json.WriteBoolean("filled", true);
+            }
+
+            if (style.HasArrow)
+            {
+                json.WriteBoolean("arrow", true);
+            }
+
+            json.WriteStartArray("points");
+            foreach (IReadOnlyList<PdfPoint> run in style.Points)
+            {
+                json.WriteStartArray();
+                foreach (PdfPoint point in run)
+                {
+                    json.WriteNumberValue(Math.Round(point.X, 3));
+                    json.WriteNumberValue(Math.Round(point.Y, 3));
+                }
+
+                json.WriteEndArray();
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+
         json.WriteEndObject();
+    }
+
+    private static CommentStyle ReadCommentStyle(StrictObject style)
+    {
+        InkColor? colour = style.Has("color") ? style.Color("color") : null;
+        double strokeWidth = style.Number("strokeWidth", 0, 1_000);
+        double fontSize = style.Number("fontSize", 0, 1_000);
+        bool isFilled = style.Has("filled") && style.Bool("filled");
+        bool hasArrow = style.Has("arrow") && style.Bool("arrow");
+        var runs = new List<IReadOnlyList<PdfPoint>>();
+        int total = 0;
+        foreach (JsonElement run in style.Array("points", 0, MaxInkPoints))
+        {
+            int length = run.GetArrayLength();
+            total += length / 2;
+            if (length == 0 || length % 2 != 0 || total > MaxInkPoints)
+            {
+                throw new SessionFormatException("A comment's points are badly formed.");
+            }
+
+            double[] values = [.. run.EnumerateArray().Select(value => value.GetDouble())];
+            if (!values.All(value => double.IsFinite(value) && Math.Abs(value) <= MaxCoordinate))
+            {
+                throw new SessionFormatException("A comment's point is out of range.");
+            }
+
+            runs.Add([.. Enumerable.Range(0, values.Length / 2).Select(i => new PdfPoint(values[2 * i], values[(2 * i) + 1]))]);
+        }
+
+        style.EnsureNoOtherProperties();
+        return new CommentStyle(colour, strokeWidth, isFilled, fontSize, runs, hasArrow);
     }
 
     private static string CommentKindName(CommentKind kind) => kind switch
@@ -402,8 +483,12 @@ public static class SessionJson
         string contents = comment.String("contents", MaxTextLength);
         bool isLocked = comment.Has("locked") && comment.Bool("locked");
         bool isContentsLocked = comment.Has("contentsLocked") && comment.Bool("contentsLocked");
+        CommentStyle? style = comment.Has("style") ? ReadCommentStyle(comment.Object("style")) : null;
         comment.EnsureNoOtherProperties();
-        return new Comment(sourcePage, index, name, kind, new PdfBox(rect[0], rect[1], rect[2], rect[3]), author, modified, contents, isLocked, isContentsLocked);
+        return new Comment(sourcePage, index, name, kind, new PdfBox(rect[0], rect[1], rect[2], rect[3]), author, modified, contents, isLocked, isContentsLocked)
+        {
+            Style = style,
+        };
     }
 
     private const int MaxCommentAuthor = 1_000;
@@ -674,6 +759,28 @@ public static class SessionJson
                 ReadComment(item.Object("comment"), sourcePageCount)),
             _ => throw new SessionFormatException($"Unknown item type '{type}'."),
         };
+
+        // Version 2 (FS-954): who added it in another app, if it was another app's comment.
+        if (version >= 2 && item.Has("origin"))
+        {
+            if (result is CommentItem)
+            {
+                throw new SessionFormatException("A comment can't come from another app twice.");
+            }
+
+            var origin = item.Object("origin");
+            string author = origin.String("author", MaxCommentAuthor);
+            DateTimeOffset? modified = null;
+            if (origin.Has("modified"))
+            {
+                modified = DateTimeOffset.TryParseExact(origin.String("modified", 40), "o", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset when)
+                    ? when
+                    : throw new SessionFormatException("An item's date is badly formed.");
+            }
+
+            origin.EnsureNoOtherProperties();
+            result = result with { Origin = new ItemOrigin(author, modified) };
+        }
 
         // Version 2 (FS-954): the annotation the item was saved as, if any. Whiteout never is one.
         annotation = null;

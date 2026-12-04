@@ -778,4 +778,8 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Comment_ListFooter" xml:space="preserve"><value>ページ上で選ぶと、できることが表示されます。Chainpen で変更できないものは、保存してもそのまま残ります。</value></data>
   <data name="Editor_FormFieldsAreLocked" xml:space="preserve"><value>このフォームの入力欄はロックされています。</value></data>
   <data name="Editor_FormFieldsAreLockedDetail" xml:space="preserve"><value>入力済みの回答は変更できません。チェック、テキスト、署名を上から追加することはできます。</value></data>
+  <data name="Comment_TextBoxDetail" xml:space="preserve"><value>ダブルクリックで内容を変更できます。入力すると Chainpen のフォントで描き直されます。</value></data>
+  <data name="Comment_CanChangeDetail" xml:space="preserve"><value>ドラッグで移動できます。色やサイズを変えると Chainpen のスタイルで描き直されます。</value></data>
+  <data name="Editor_ItsOwnColour" xml:space="preserve"><value>元の色</value></data>
+  <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>ほとんどは、追加したものと同じようにここで変更できます。</value></data>
 </root>

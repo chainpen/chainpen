@@ -1,4 +1,5 @@
 using Chainpen.App.Localization;
+using Chainpen.Core.Editing;
 using Chainpen.Core.Geometry;
 using Chainpen.Core.Model;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,8 +19,20 @@ public partial class EditorViewModel
     /// fresh, until dismissed. Zero hides it.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasCommentsNotice), nameof(CommentsNoticeText))]
+    [NotifyPropertyChangedFor(nameof(HasCommentsNotice), nameof(CommentsNoticeText), nameof(CommentsNoticeDetail))]
     public partial int CommentsNoticeCount { get; private set; }
+
+    /// <summary>"You can change most of them here" when at least half can be changed; otherwise how to find out.</summary>
+    public string CommentsNoticeDetail
+    {
+        get
+        {
+            var comments = State.Items.OfType<CommentItem>().ToList();
+            return comments.Count(item => item.Comment.Access == CommentAccess.CanChange) * 2 >= comments.Count && comments.Count > 0
+                ? Strings.Editor_YouCanChangeMostOfThem
+                : Strings.Editor_SelectOneToSeeWhatYouCanDo;
+        }
+    }
 
     public bool HasCommentsNotice => CommentsNoticeCount > 0;
 
@@ -103,6 +116,26 @@ public partial class EditorViewModel
         HasLockedFieldsNotice = fields.Count > 0 && fields.TrueForAll(field => field.IsReadOnly);
     }
 
+    private PageTransform? TransformForPage(PageId page) => State.FindPage(page) is { } entry ? TransformFor(entry) : null;
+
+    /// <summary>The state with the selected comments that can be changed made Chainpen's items (A5), before a change.</summary>
+    private DocumentState CommentsAsItems(DocumentState state) => CommentChanges.MakeItems(state, SelectedIds, TransformForPage);
+
+    /// <summary>Double-click or Enter on another app's text box (A5): it becomes text, and typing starts.</summary>
+    private bool TypeIntoComment(CommentItem comment)
+    {
+        if (comment.Comment.Kind != CommentKind.TextBox || TransformForPage(comment.Page) is not { } transform
+            || CommentChanges.ToItem(comment, transform) is not TextItem text)
+        {
+            return false;
+        }
+
+        DocumentState before = State;
+        ApplyLive(ItemEdits.Replace(State, text));
+        BeginTyping(text, before);
+        return true;
+    }
+
     /// <summary>The one comment selected, if that's all that is.</summary>
     public CommentItem? SelectedComment => SelectedItems().ToList() is [CommentItem only] ? only : null;
 
@@ -120,10 +153,12 @@ public partial class EditorViewModel
         };
     }
 
-    /// <summary>What can be done with one comment, for the bar's hint (A6, A7).</summary>
+    /// <summary>What can be done with one comment, for the bar's hint (A5–A7).</summary>
     private static string CommentHint(CommentItem comment) => comment.Comment.Access switch
     {
         CommentAccess.Locked => Strings.Comment_LockedDetail,
+        CommentAccess.CanChange when comment.Comment.Kind == CommentKind.TextBox => Strings.Comment_TextBoxDetail,
+        CommentAccess.CanChange => Strings.Comment_CanChangeDetail,
         _ when comment.Comment.Kind == CommentKind.StickyNote => Strings.Comment_StickyNoteDetail,
         _ when comment.CanMove => Strings.Comment_MoveOrDeleteDetail,
         _ => Strings.Comment_DeleteOnlyDetail,

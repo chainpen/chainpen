@@ -778,4 +778,8 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Comment_ListFooter" xml:space="preserve"><value>Select one on the page to see what you can do with it. Anything Chainpen can’t change is kept as it is when you save.</value></data>
   <data name="Editor_FormFieldsAreLocked" xml:space="preserve"><value>This form’s fields are locked.</value></data>
   <data name="Editor_FormFieldsAreLockedDetail" xml:space="preserve"><value>The answers already in them can’t be changed. You can still add ticks, text and a signature on top.</value></data>
+  <data name="Comment_TextBoxDetail" xml:space="preserve"><value>Double-click to change its words. Typing redraws it in Chainpen’s font.</value></data>
+  <data name="Comment_CanChangeDetail" xml:space="preserve"><value>Drag to move. Changing its colour or size redraws it in Chainpen’s style.</value></data>
+  <data name="Editor_ItsOwnColour" xml:space="preserve"><value>Its own colour</value></data>
+  <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>You can change most of them here, like anything you add.</value></data>
 </root>

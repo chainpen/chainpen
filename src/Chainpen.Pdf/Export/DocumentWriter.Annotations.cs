@@ -37,7 +37,7 @@ public static partial class DocumentWriter
         }
 
         PdfBox rect = SavedAnnotation.Rounded(ToPdf(transform, Padded(item)));
-        AnnotationSpec spec = SpecFor(transform, item, rect);
+        AnnotationSpec spec = SpecFor(transform, item, rect) with { Author = item.Origin?.Author };
         page.AddAnnotation(spec, inside => DrawItem(pdf, inside, transform, fonts, item));
         specs.Add(spec);
         return new SavedAnnotation(spec.Name, rect);

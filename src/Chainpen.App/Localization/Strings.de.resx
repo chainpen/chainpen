@@ -778,4 +778,8 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Comment_ListFooter" xml:space="preserve"><value>Wählen Sie einen auf der Seite aus, um zu sehen, was Sie damit tun können. Was Chainpen nicht ändern kann, bleibt beim Speichern, wie es ist.</value></data>
   <data name="Editor_FormFieldsAreLocked" xml:space="preserve"><value>Die Felder dieses Formulars sind gesperrt.</value></data>
   <data name="Editor_FormFieldsAreLockedDetail" xml:space="preserve"><value>Die Antworten darin lassen sich nicht ändern. Sie können aber weiterhin Häkchen, Text und eine Unterschrift darüber setzen.</value></data>
+  <data name="Comment_TextBoxDetail" xml:space="preserve"><value>Doppelklicken, um den Text zu ändern. Beim Tippen wird er in der Schrift von Chainpen neu gezeichnet.</value></data>
+  <data name="Comment_CanChangeDetail" xml:space="preserve"><value>Zum Verschieben ziehen. Wenn Sie Farbe oder Größe ändern, wird es im Stil von Chainpen neu gezeichnet.</value></data>
+  <data name="Editor_ItsOwnColour" xml:space="preserve"><value>Eigene Farbe</value></data>
+  <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>Die meisten können Sie hier ändern, wie alles, was Sie hinzufügen.</value></data>
 </root>

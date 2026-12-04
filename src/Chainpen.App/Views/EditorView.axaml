@@ -459,6 +459,11 @@
                                 <RadioButton Classes="swatch" GroupName="InkColour" Background="{DynamicResource InkRed}" AutomationProperties.Name="{x:Static l:Strings.Editor_Red}"
                                              ToolTip.Tip="{x:Static l:Strings.Editor_Red}" IsChecked="{Binding IsRedChosen, Mode=OneWay}"
                                              Command="{Binding SetColourCommand}" CommandParameter="{x:Static m:InkColor.Red}" />
+                                <!-- FS-954 (A5): another app's own colour, kept as a fourth choice. -->
+                                <RadioButton x:Name="OwnColourSwatch" Classes="swatch" GroupName="InkColour" Background="{Binding OwnColourBrush}"
+                                             AutomationProperties.Name="{x:Static l:Strings.Editor_ItsOwnColour}" ToolTip.Tip="{x:Static l:Strings.Editor_ItsOwnColour}"
+                                             IsVisible="{Binding HasOwnColour}" IsChecked="{Binding HasOwnColour, Mode=OneWay}"
+                                             Command="{Binding SetColourCommand}" CommandParameter="{Binding OwnColourValue}" />
                             </StackPanel>
                         </StackPanel>
                         <!-- FS-952: bold text. (Alignment was tried and dropped: text has no box to line up in.) -->
@@ -585,7 +590,7 @@
                         <c:StrokeIcon Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" />
                         <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap">
                             <Run FontWeight="SemiBold" Text="{Binding CommentsNoticeText}" />
-                            <Run Text="{x:Static l:Strings.Editor_SelectOneToSeeWhatYouCanDo}" />
+                            <Run Text="{Binding CommentsNoticeDetail}" />
                         </TextBlock>
                     </Grid>
                 </DockPanel>

@@ -78,11 +78,30 @@ public sealed record Comment(
     bool IsLocked = false,
     bool IsContentsLocked = false)
 {
+    /// <summary>How it's drawn, for the kinds that can be changed; null when it couldn't be read.</summary>
+    public CommentStyle? Style { get; init; }
+
     public CommentAccess Access => (IsLocked, IsContentsLocked, AccessFor(Kind)) switch
     {
         (true, _, _) => CommentAccess.Locked,
         (_, true, CommentAccess.CanChange) => CommentAccess.MoveOrDelete,
+        // Chainpen's own items can't hold what these have, so they're kept as they look (FS-954).
+        (_, _, CommentAccess.CanChange) when !CanBeItem => CommentAccess.MoveOrDelete,
         (_, _, var access) => access,
+    };
+
+    /// <summary>
+    /// Whether one of Chainpen's own items can hold it: its style was read, and it isn't filled (Chainpen's shapes are
+    /// outlines), a highlight of several areas, or a line or drawing without its points.
+    /// </summary>
+    private bool CanBeItem => Style is { } style && Kind switch
+    {
+        CommentKind.TextBox => true,
+        CommentKind.Rectangle or CommentKind.Ellipse => !style.IsFilled,
+        CommentKind.Highlight => style.Points.Count == 1,
+        CommentKind.Line => style.Points.Count == 1 && style.Points[0].Count == 2,
+        CommentKind.Drawing => style.Points.Count > 0,
+        _ => false,
     };
 
     /// <summary>The kinds Chainpen has its own items for can be changed; stamps keep their look; the rest are shown.</summary>
@@ -94,6 +113,24 @@ public sealed record Comment(
         _ => CommentAccess.ReadAndDelete,
     };
 }
+
+/// <summary>
+/// How another app drew a comment Chainpen can change (FS-954, A5), read from the file so it can become one of
+/// Chainpen's own items: its colour, line width, a text box's size, and its points in PDF user space (a line's two
+/// ends, each pen stroke of a drawing, or a highlight's areas as four corners each).
+/// </summary>
+public sealed record CommentStyle(InkColor? Color, double StrokeWidth, bool IsFilled, double FontSize, IReadOnlyList<IReadOnlyList<PdfPoint>> Points, bool HasArrow)
+{
+    public bool Equals(CommentStyle? other) =>
+        other is not null && Color == other.Color && StrokeWidth == other.StrokeWidth && IsFilled == other.IsFilled
+        && FontSize == other.FontSize && HasArrow == other.HasArrow
+        && Points.Count == other.Points.Count && Points.Zip(other.Points).All(pair => pair.First.SequenceEqual(pair.Second));
+
+    public override int GetHashCode() => HashCode.Combine(Color, StrokeWidth, FontSize, Points.Count);
+}
+
+/// <summary>A point in PDF user space (y up).</summary>
+public readonly record struct PdfPoint(double X, double Y);
 
 /// <summary>Dates as PDF writes them (/M, /CreationDate): "D:YYYYMMDDHHmmSSOHH'mm'", every part after the year optional.</summary>
 public static class PdfDate

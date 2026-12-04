@@ -45,6 +45,49 @@ public sealed class CommentTests
     }
 
     [Fact]
+    public void How_other_apps_drew_their_changeable_comments_is_read_from_the_file()
+    {
+        using PdfiumDocument pdf = PdfiumDocument.Open(File.ReadAllBytes(TestFiles.Sample(Sample)));
+        Dictionary<string, Comment> comments = CommentReader.Read(pdf, 0).Concat(CommentReader.Read(pdf, 1)).ToDictionary(comment => comment.Name);
+
+        CommentStyle text = comments["other-app-1"].Style!;
+        Assert.Equal(new InkColor(255, 0, 0), text.Color);
+        Assert.Equal(11, text.FontSize);
+
+        CommentStyle rectangle = comments["other-app-3"].Style!;
+        Assert.Equal(new InkColor(0, 128, 0), rectangle.Color);
+        Assert.Equal(1.5, rectangle.StrokeWidth, 3);
+        Assert.False(rectangle.IsFilled);
+
+        CommentStyle ink = comments["other-app-2"].Style!;
+        Assert.Equal([new PdfPoint(70, 606), new PdfPoint(76, 598), new PdfPoint(88, 616)], Assert.Single(ink.Points));
+        Assert.Equal(new InkColor(0, 0, 255), ink.Color);
+
+        CommentStyle highlight = comments["other-app-4"].Style!;
+        Assert.Equal(new InkColor(255, 255, 0), highlight.Color);
+        Assert.Equal(4, Assert.Single(highlight.Points).Count);
+
+        CommentStyle line = comments["other-app-11"].Style!;
+        Assert.Equal([new PdfPoint(70, 490), new PdfPoint(320, 530)], Assert.Single(line.Points));
+        Assert.True(line.HasArrow);
+
+        // Kinds Chainpen keeps as they look have no style to read.
+        Assert.Null(comments["other-app-5"].Style);
+        Assert.Null(comments["other-app-6"].Style);
+    }
+
+    [Theory]
+    [InlineData("1 0 0 rg /Helv 11 Tf", 255, 0, 0, 11.0)]
+    [InlineData("/Helv 9.5 Tf 0 g", 0, 0, 0, 9.5)]
+    [InlineData("0.5 g", 128, 128, 128, null)]
+    public void A_text_boxs_colour_and_size_are_read_from_its_default_appearance(string appearance, int r, int g, int b, double? size)
+    {
+        (InkColor? colour, double? read) = PdfiumDocument.ParseDefaultAppearance(appearance)!.Value;
+        Assert.Equal(new InkColor((byte)r, (byte)g, (byte)b), colour);
+        Assert.Equal(size, read);
+    }
+
+    [Fact]
     public void Chainpens_own_annotations_are_not_other_apps_comments()
     {
         (byte[] source, SourcePage[] pages) = Source("four-pages.pdf");

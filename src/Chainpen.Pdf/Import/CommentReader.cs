@@ -27,17 +27,22 @@ public static class CommentReader
                 continue;
             }
 
+            CommentKind kind = KindOf(annotation.Subtype);
             comments.Add(new Comment(
                 pageIndex,
                 index,
                 annotation.Name,
-                KindOf(annotation.Subtype),
+                kind,
                 annotation.Rect,
                 annotation.Author,
                 PdfDate.Parse(annotation.Modified),
                 annotation.Contents,
                 IsLocked: annotation.IsLocked || annotation.IsReadOnly,
-                IsContentsLocked: (annotation.Flags & LockedContents) != 0));
+                IsContentsLocked: (annotation.Flags & LockedContents) != 0)
+            {
+                // What a changeable kind looks like, so it can become one of Chainpen's items when it's changed (A5).
+                Style = Comment.AccessFor(kind) == CommentAccess.CanChange ? pdf.GetCommentStyle(pageIndex, index) : null,
+            });
         }
 
         return comments;

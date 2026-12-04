@@ -250,6 +250,143 @@ public sealed partial class PdfiumDocument
         }
     }
 
+    /// <summary>
+    /// How another app drew an annotation (FS-954, A5): the first stroked path's colour and width in its appearance
+    /// (a highlight's fill), whether a shape is filled, a text box's size and colour from /DA, and its points: a line's
+    /// ends, a drawing's strokes or a highlight's areas. Null when there's nothing to read.
+    /// </summary>
+    public Core.Model.CommentStyle? GetCommentStyle(int pageIndex, int annotationIndex) => WithPage(pageIndex, page =>
+    {
+        Core.Model.CommentStyle? style = null;
+        WithAnnotation(page, annotationIndex, annotation =>
+        {
+            int subtype = FPDFAnnot_GetSubtype(annotation);
+            Core.Model.InkColor? colour = null, fill = null;
+            double width = 1;
+            bool isFilled = false;
+            int figures = 0;
+            int count = FPDFAnnot_GetObjectCount(annotation);
+            for (int index = 0; index < count; index++)
+            {
+                nint obj = FPDFAnnot_GetObject(annotation, index);
+                if (obj == 0 || FPDFPageObj_GetType(obj) != FPDF_PAGEOBJ_PATH || !FPDFPath_GetDrawMode(obj, out int fillMode, out bool stroke))
+                {
+                    continue;
+                }
+
+                figures += Enumerable.Range(0, FPDFPath_CountSegments(obj))
+                    .Count(segment => FPDFPathSegment_GetType(FPDFPath_GetPathSegment(obj, segment)) == FPDF_SEGMENT_MOVETO);
+                if (stroke && colour is null && FPDFPageObj_GetStrokeColor(obj, out uint r, out uint g, out uint b, out _))
+                {
+                    colour = new Core.Model.InkColor((byte)r, (byte)g, (byte)b);
+                    width = FPDFPageObj_GetStrokeWidth(obj, out float w) && w > 0 ? w : 1;
+                }
+
+                if (fillMode != 0)
+                {
+                    isFilled = true;
+                    if (fill is null && FPDFPageObj_GetFillColor(obj, out uint fr, out uint fg, out uint fb, out _))
+                    {
+                        fill = new Core.Model.InkColor((byte)fr, (byte)fg, (byte)fb);
+                    }
+                }
+            }
+
+            double fontSize = 12;
+            if (subtype == FPDF_ANNOT_FREETEXT && ParseDefaultAppearance(GetString(annotation, "DA")) is { } appearance)
+            {
+                (colour, fontSize) = (appearance.Colour ?? colour, appearance.Size ?? fontSize);
+            }
+
+            IReadOnlyList<IReadOnlyList<Core.Model.PdfPoint>> points = subtype switch
+            {
+                FPDF_ANNOT_INK => InkStrokes(annotation),
+                FPDF_ANNOT_LINE when FPDFAnnot_GetLine(annotation, out FsPointF start, out FsPointF end) =>
+                    [[new(start.X, start.Y), new(end.X, end.Y)]],
+                FPDF_ANNOT_HIGHLIGHT => Quads(annotation),
+                _ => [],
+            };
+            style = new Core.Model.CommentStyle(
+                subtype == FPDF_ANNOT_HIGHLIGHT ? fill ?? colour : colour,
+                width,
+                isFilled && subtype is FPDF_ANNOT_SQUARE or FPDF_ANNOT_CIRCLE,
+                fontSize,
+                points,
+                HasArrow: subtype == FPDF_ANNOT_LINE && figures > 1);
+        });
+        return style;
+    });
+
+    /// <summary>The colour ("r g b rg", or "g g") and size ("/Font size Tf") in a /DA string.</summary>
+    internal static (Core.Model.InkColor? Colour, double? Size)? ParseDefaultAppearance(string appearance)
+    {
+        if (string.IsNullOrWhiteSpace(appearance))
+        {
+            return null;
+        }
+
+        string[] tokens = appearance.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        Core.Model.InkColor? colour = null;
+        double? size = null;
+        static bool Number(string token, out double value) =>
+            double.TryParse(token, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value);
+        static byte Channel(double value) => (byte)Math.Round(Math.Clamp(value, 0, 1) * 255);
+        for (int i = 0; i < tokens.Length; i++)
+        {
+            switch (tokens[i])
+            {
+                case "rg" when i >= 3 && Number(tokens[i - 3], out double r) && Number(tokens[i - 2], out double g) && Number(tokens[i - 1], out double b):
+                    colour = new Core.Model.InkColor(Channel(r), Channel(g), Channel(b));
+                    break;
+                case "g" when i >= 1 && Number(tokens[i - 1], out double grey):
+                    colour = new Core.Model.InkColor(Channel(grey), Channel(grey), Channel(grey));
+                    break;
+                case "Tf" when i >= 1 && Number(tokens[i - 1], out double points) && points > 0:
+                    size = points;
+                    break;
+            }
+        }
+
+        return (colour, size);
+    }
+
+    private static unsafe List<IReadOnlyList<Core.Model.PdfPoint>> InkStrokes(nint annotation)
+    {
+        int count = (int)FPDFAnnot_GetInkListCount(annotation).Value;
+        var strokes = new List<IReadOnlyList<Core.Model.PdfPoint>>(count);
+        for (int stroke = 0; stroke < count; stroke++)
+        {
+            int length = (int)FPDFAnnot_GetInkListPath(annotation, new CULong((uint)stroke), null, new CULong(0)).Value;
+            var points = new FsPointF[length];
+            fixed (FsPointF* first = points)
+            {
+                FPDFAnnot_GetInkListPath(annotation, new CULong((uint)stroke), first, new CULong((uint)length));
+            }
+
+            if (length > 0)
+            {
+                strokes.Add([.. points.Select(point => new Core.Model.PdfPoint(point.X, point.Y))]);
+            }
+        }
+
+        return strokes;
+    }
+
+    private static List<IReadOnlyList<Core.Model.PdfPoint>> Quads(nint annotation)
+    {
+        var quads = new List<IReadOnlyList<Core.Model.PdfPoint>>();
+        nuint count = FPDFAnnot_CountAttachmentPoints(annotation);
+        for (nuint quad = 0; quad < count; quad++)
+        {
+            if (FPDFAnnot_GetAttachmentPoints(annotation, quad, out FsQuadPointsF q))
+            {
+                quads.Add([new(q.X1, q.Y1), new(q.X2, q.Y2), new(q.X3, q.Y3), new(q.X4, q.Y4)]);
+            }
+        }
+
+        return quads;
+    }
+
     private static void WithAnnotation(nint page, int index, Action<nint> action)
     {
         nint annotation = FPDFPage_GetAnnot(page, index);

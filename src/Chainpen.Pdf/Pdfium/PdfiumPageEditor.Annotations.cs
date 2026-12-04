@@ -26,7 +26,8 @@ public sealed record AnnotationSpec(
     (byte R, byte G, byte B)? Color = null,
     IReadOnlyList<IReadOnlyList<(float X, float Y)>>? InkList = null,
     string? Subtype = null,
-    string ExtraKeys = "")
+    string ExtraKeys = "",
+    string? Author = null)
 {
     /// <summary>
     /// The private key holding room for <see cref="ExtraKeys"/> and a longer subtype until the annotation is finished.
@@ -70,6 +71,11 @@ public sealed partial class PdfiumPageEditor
             if (spec.Contents is { } contents)
             {
                 SetString(annotation, "Contents", contents);
+            }
+
+            if (spec.Author is { Length: > 0 } author)
+            {
+                SetString(annotation, "T", author);
             }
 
             // Before the appearance exists: PDFium won't set a colour after.

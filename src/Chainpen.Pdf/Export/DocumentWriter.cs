@@ -263,6 +263,12 @@ public static partial class DocumentWriter
                 var whiteouts = new List<RedactionArea>();
                 foreach (Item item in items)
                 {
+                    // FS-954 (A10): another app's comment stays out of a final copy, even when it was changed here.
+                    if (annotations is null && item.Origin is not null)
+                    {
+                        continue;
+                    }
+
                     if (annotations is not null && !IsWhiteout(item) && !underWhiteout.Contains(item.Id))
                     {
                         if (Annotate(pdf, page, transform, fonts, item, annotations.Specs) is { } annotation)
