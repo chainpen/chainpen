@@ -169,6 +169,7 @@ public partial class MainWindow : Window, IEditorHost
             var editor = new EditorViewModel(result.Source, this) { IsViewOnly = restricted == RestrictedChoice.ViewOnly };
             editor.ApplyRestore(result.Restore);
             ReplaceEditor(editor);
+            _ = editor.ShowRoundTripAsync();
             if (files is [{ Path: { } path }])
             {
                 AppSettings.Update(settings => settings.WithRecent(path, DateTimeOffset.Now));
@@ -912,6 +913,15 @@ public partial class MainWindow : Window, IEditorHost
     /// <summary>A message that's just information, such as About: no warning icon.</summary>
     public async Task ShowInformationAsync(string title, string message) =>
         await ShowDialogAsync(new MessageDialog(title, [message], Strings.Main_GotIt, MessageTone.Information), dialog => dialog.Closed.ContinueWith(_ => true, TaskScheduler.Default)).ConfigureAwait(true);
+
+    public async Task<bool> ShowRoundTripAsync(string title, IReadOnlyList<string> before, IReadOnlyList<(string Label, string What, string Page)> rows, IReadOnlyList<string> after)
+    {
+        var dialog = new MessageDialog(title, [.. before, .. after], Strings.RoundTrip_Continue, MessageTone.Information);
+        dialog.AddTable(rows, after: before.Count);
+        dialog.AddSecondButton(Strings.RoundTrip_ShowChanges);
+        await ShowDialogAsync(dialog, shown => shown.Closed.ContinueWith(_ => true, TaskScheduler.Default)).ConfigureAwait(true);
+        return dialog.ChoseSecond;
+    }
 
     public async Task ShowCommentKindsAsync(IReadOnlyList<(CommentKind Kind, CommentAccess Access, int Count)> kinds)
     {

@@ -126,7 +126,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 return Text.Format(Strings.Editor_OpeningPages, Source.PageCount);
             }
 
-            if (ChangedElsewhere is not null)
+            if (ChangedElsewhere is { Now: not null } && !HasUnsavedChanges)
+            {
+                return Strings.Editor_WorkingCopyChangedElsewhere;
+            }
+
+            if (ChangedElsewhere is { Now: null })
             {
                 return Strings.Editor_OpenedAsItIsNow;
             }
@@ -220,9 +225,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         {
             ApplyState(previous);
         }
+        else if (CanGoBackToSave)
+        {
+            // FS-954 (A8): past the first change, undo brings back the save from before the other app changed it.
+            _ = GoBackToSaveAsync();
+        }
     }
 
-    private bool CanUndo() => _history.CanUndo;
+    private bool CanUndo() => _history.CanUndo || CanGoBackToSave;
 
     [RelayCommand(CanExecute = nameof(CanRedo))]
     private void Redo()

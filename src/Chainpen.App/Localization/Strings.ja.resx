@@ -781,4 +781,25 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件はページに描き込まれ、変更できなくなります。</value></data>
   <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件はページに描き込まれ、変更できなくなります。</value></data>
   <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>付箋の内容は開いたときにだけ表示されるため、最終版ではアイコンだけになり、内容は残りません。</value></data>
+  <data name="RoundTrip_Title" xml:space="preserve"><value>{0} は他のアプリで変更されました</value></data>
+  <data name="RoundTrip_Intro" xml:space="preserve"><value>{0} に保存した後、他の PDF アプリであなたの編集が変更されました。Chainpen は現在の状態で開いています:</value></data>
+  <data name="RoundTrip_IntroNoTime" xml:space="preserve"><value>保存した後、他の PDF アプリであなたの編集が変更されました。Chainpen は現在の状態で開いています:</value></data>
+  <data name="RoundTrip_Changed" xml:space="preserve"><value>変更</value></data>
+  <data name="RoundTrip_Moved" xml:space="preserve"><value>移動</value></data>
+  <data name="RoundTrip_Deleted" xml:space="preserve"><value>削除</value></data>
+  <data name="RoundTrip_Added" xml:space="preserve"><value>追加</value></data>
+  <data name="RoundTrip_TextNowSays" xml:space="preserve"><value>テキストは「{0}」になりました</value></data>
+  <data name="RoundTrip_TextThatSaid" xml:space="preserve"><value>テキスト「{0}」</value></data>
+  <data name="RoundTrip_FromAnotherApp" xml:space="preserve"><value>他のアプリから {0} 件: {1}</value></data>
+  <data name="RoundTrip_Page" xml:space="preserve"><value>{0} ページ</value></data>
+  <data name="RoundTrip_WhiteoutPartOfPage" xml:space="preserve"><value>白塗りはページの一部になりました。隠している部分は、最終版を書き出すときに引き続き削除されます。</value></data>
+  <data name="RoundTrip_UndoBringsBack" xml:space="preserve"><value>元に戻したい場合は、取り消し（Mod+Z）で {0} の保存内容に戻せます。</value></data>
+  <data name="RoundTrip_UndoBringsBackNoTime" xml:space="preserve"><value>元に戻したい場合は、取り消し（Mod+Z）で以前の保存内容に戻せます。</value></data>
+  <data name="RoundTrip_ShowChanges" xml:space="preserve"><value>ページ上で変更を表示</value></data>
+  <data name="RoundTrip_Continue" xml:space="preserve"><value>続ける</value></data>
+  <data name="RoundTrip_SavedAsNewFile" xml:space="preserve"><value>他のアプリが {0} を新しいファイルとして保存しました。</value></data>
+  <data name="RoundTrip_SavedAsNewFileDetail" xml:space="preserve"><value>以前の保存内容には戻せませんが、チェック、テキスト、図形、署名は引き続き変更できます。白塗りはページの一部になりました。隠している部分は、最終版を書き出すときに引き続き削除されます。</value></data>
+  <data name="Item_Signature" xml:space="preserve"><value>署名</value></data>
+  <data name="Item_Picture" xml:space="preserve"><value>画像</value></data>
+  <data name="Editor_WorkingCopyChangedElsewhere" xml:space="preserve"><value>作業用コピー · 他のアプリで変更</value></data>
 </root>

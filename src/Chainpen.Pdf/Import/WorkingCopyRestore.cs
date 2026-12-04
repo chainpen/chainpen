@@ -22,4 +22,17 @@ public enum RestoreKind
 /// </summary>
 /// <param name="CleanSource">The clean original stored at the start of the working copy.</param>
 /// <param name="SavedAt">When the working copy was last written (the file's modified time), for the notice.</param>
-public sealed record WorkingCopyRestore(RestoreKind Kind, DocumentState Document, byte[] CleanSource, DateTimeOffset? SavedAt);
+public sealed record WorkingCopyRestore(RestoreKind Kind, DocumentState Document, byte[] CleanSource, DateTimeOffset? SavedAt)
+{
+    /// <summary>
+    /// For <see cref="RestoreKind.ChangedElsewhere"/>: the file as it is now, with Chainpen's annotations as its items
+    /// again (FS-954, A8, A9). The document opens as this.
+    /// </summary>
+    public RoundTrip? Now { get; init; }
+
+    /// <summary>
+    /// Whether the earlier save can be brought back: its clean original is still at the start of the file. Not when
+    /// another app saved the whole file anew (A9).
+    /// </summary>
+    public bool CanGoBack => CleanSource.Length > 0;
+}

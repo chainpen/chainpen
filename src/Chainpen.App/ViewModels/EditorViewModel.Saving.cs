@@ -120,10 +120,16 @@ public sealed partial class EditorViewModel
 
     /// <summary>The working copy was changed in another app (D8): what restoring would bring back, until dismissed.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsChangedElsewhere), nameof(ChangedElsewhereDetail), nameof(DocumentStatus))]
+    [NotifyPropertyChangedFor(nameof(IsChangedElsewhere), nameof(ChangedElsewhereDetail), nameof(DocumentStatus), nameof(ShowsChangedElsewhereBar))]
     public partial WorkingCopyRestore? ChangedElsewhere { get; private set; }
 
     public bool IsChangedElsewhere => ChangedElsewhere is not null;
+
+    /// <summary>
+    /// The older "restore or keep" bar, for a record that couldn't be matched to the file as it is now. FS-954 opens
+    /// such files as they are now instead (A8, A9), so it shows only when that couldn't be done.
+    /// </summary>
+    public bool ShowsChangedElsewhereBar => ChangedElsewhere is { Now: null };
 
     public string ChangedElsewhereDetail => ChangedElsewhere?.SavedAt is { } saved
         ? Text.Format(Strings.Editor_RestoringBringsBackFrom, FormatWhen(saved))
@@ -168,6 +174,22 @@ public sealed partial class EditorViewModel
         if (restore.Kind == RestoreKind.ChangedElsewhere)
         {
             ChangedElsewhere = restore;
+            if (restore.Now is { } now)
+            {
+                // FS-954 (A8, A9): as it is now, with Chainpen's annotations its items again.
+                State = now.Document;
+                _savedState = State;
+                _isRestored = true;
+                WorkingCopyPath = Source.Path;
+                LastSavedAt = restore.SavedAt;
+                IsSavedAsNewFile = !restore.CanGoBack;
+                RebuildPages();
+                ItemsChanged?.Invoke();
+                OnPropertyChanged(nameof(HasUnsavedChanges));
+                OnPropertyChanged(nameof(DocumentStatus));
+                UndoCommand.NotifyCanExecuteChanged();
+            }
+
             return;
         }
 
@@ -471,6 +493,14 @@ public sealed partial class EditorViewModel
         _savedState = saving;
         WorkingCopyPath = path;
         LastSavedAt = DateTimeOffset.Now;
+
+        // FS-954 (A8): saved over, the earlier save is gone, so undo no longer brings it back.
+        if (ChangedElsewhere is { Now: not null })
+        {
+            ChangedElsewhere = null;
+            IsSavedAsNewFile = false;
+            UndoCommand.NotifyCanExecuteChanged();
+        }
         if (!HasUnsavedChanges)
         {
             // Saved to the file, so there's nothing left to recover.

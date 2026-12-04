@@ -58,7 +58,9 @@ public static partial class DocumentWriter
         {
             try
             {
-                return Import.CommentReader.Read(pdf, index).Count > 0 || pdf.GetAnnotations(index).Any(annotation => annotation.Subtype == PdfiumNative.FPDF_ANNOT_POPUP);
+                // Every comment, Chainpen's own included: a working copy opened as other readers see it still has them.
+                return pdf.GetAnnotations(index).Any(annotation =>
+                    Import.CommentReader.IsCommentSubtype(annotation.Subtype) || annotation.Subtype == PdfiumNative.FPDF_ANNOT_POPUP);
             }
             catch (PdfPageException)
             {

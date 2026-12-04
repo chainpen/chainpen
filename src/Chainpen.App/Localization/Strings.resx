@@ -781,4 +781,25 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>{0} comment or mark from another app is drawn into the page, so it can’t be changed.</value></data>
   <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>{0} comments and marks from other apps are drawn into the page, so they can’t be changed.</value></data>
   <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>A sticky note’s words only show when it’s opened, so in the final copy it’s just a note icon and its words aren’t kept.</value></data>
+  <data name="RoundTrip_Title" xml:space="preserve"><value>{0} was changed in another app</value></data>
+  <data name="RoundTrip_Intro" xml:space="preserve"><value>Since you saved it at {0}, someone changed your edits in another PDF app. Chainpen has opened it as it is now:</value></data>
+  <data name="RoundTrip_IntroNoTime" xml:space="preserve"><value>Since you saved it, someone changed your edits in another PDF app. Chainpen has opened it as it is now:</value></data>
+  <data name="RoundTrip_Changed" xml:space="preserve"><value>Changed</value></data>
+  <data name="RoundTrip_Moved" xml:space="preserve"><value>Moved</value></data>
+  <data name="RoundTrip_Deleted" xml:space="preserve"><value>Deleted</value></data>
+  <data name="RoundTrip_Added" xml:space="preserve"><value>Added</value></data>
+  <data name="RoundTrip_TextNowSays" xml:space="preserve"><value>The text now says “{0}”</value></data>
+  <data name="RoundTrip_TextThatSaid" xml:space="preserve"><value>Text “{0}”</value></data>
+  <data name="RoundTrip_FromAnotherApp" xml:space="preserve"><value>{0} from another app: {1}</value></data>
+  <data name="RoundTrip_Page" xml:space="preserve"><value>Page {0}</value></data>
+  <data name="RoundTrip_WhiteoutPartOfPage" xml:space="preserve"><value>Your whiteout is now part of the page. What it covers is still removed when you export a final copy.</value></data>
+  <data name="RoundTrip_UndoBringsBack" xml:space="preserve"><value>Changed your mind? Undo (Mod+Z) brings back your {0} save.</value></data>
+  <data name="RoundTrip_UndoBringsBackNoTime" xml:space="preserve"><value>Changed your mind? Undo (Mod+Z) brings back your earlier save.</value></data>
+  <data name="RoundTrip_ShowChanges" xml:space="preserve"><value>Show changes on the page</value></data>
+  <data name="RoundTrip_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="RoundTrip_SavedAsNewFile" xml:space="preserve"><value>Another app saved {0} as a new file.</value></data>
+  <data name="RoundTrip_SavedAsNewFileDetail" xml:space="preserve"><value>Chainpen can’t bring back your earlier save, but your ticks, text, shapes and signature can still be changed. Your whiteout is now part of the page; what it covers is still removed when you export a final copy.</value></data>
+  <data name="Item_Signature" xml:space="preserve"><value>Signature</value></data>
+  <data name="Item_Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Editor_WorkingCopyChangedElsewhere" xml:space="preserve"><value>Working copy · changed in another app</value></data>
 </root>

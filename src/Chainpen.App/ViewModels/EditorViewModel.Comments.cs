@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Chainpen.App.Localization;
 using Chainpen.Core.Editing;
 using Chainpen.Core.Geometry;
@@ -154,6 +155,112 @@ public partial class EditorViewModel
 
         Changed();
     }
+
+    // ----- Changed in another app (A8, A9) -----
+
+    /// <summary>A9: another app saved the whole file anew, so the earlier save can't come back. Until dismissed.</summary>
+    [ObservableProperty]
+    public partial bool IsSavedAsNewFile { get; private set; }
+
+    public string SavedAsNewFileText => Text.Format(Strings.RoundTrip_SavedAsNewFile, Source.Name);
+
+    [RelayCommand]
+    private void DismissSavedAsNewFile() => IsSavedAsNewFile = false;
+
+    /// <summary>Whether undo can bring back the save from before another app changed the file (A8).</summary>
+    private bool CanGoBackToSave => ChangedElsewhere is { CanGoBack: true, Now: not null } && !IsViewOnly;
+
+    private async Task GoBackToSaveAsync()
+    {
+        if (ChangedElsewhere is { } restore)
+        {
+            await _host.RestoreEditsAsync(restore).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>
+    /// A8: once the window shows the document, the list of what another app changed, opened as it is now. "Show changes
+    /// on the page" selects the items it changed or moved.
+    /// </summary>
+    public async Task ShowRoundTripAsync()
+    {
+        if (ChangedElsewhere is not { Now: { } now, CanGoBack: true } restore)
+        {
+            return;
+        }
+
+        string? when = restore.SavedAt is { } saved ? FormatWhen(saved) : null;
+        string time = restore.SavedAt is { } at ? at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
+        var rows = now.Changes.Select(change => (Label(change.Kind), What(change), Text.Format(Strings.RoundTrip_Page, change.PageIndex + 1))).ToList();
+        List<string> after = [];
+        if (now.HadWhiteout)
+        {
+            after.Add(Strings.RoundTrip_WhiteoutPartOfPage);
+        }
+
+        after.Add(Controls.KeysExtension.ForThisComputer(
+            when is null ? Strings.RoundTrip_UndoBringsBackNoTime : Text.Format(Strings.RoundTrip_UndoBringsBack, time),
+            OperatingSystem.IsMacOS()));
+        bool show = await _host.ShowRoundTripAsync(
+            Text.Format(Strings.RoundTrip_Title, Source.Name),
+            [when is null ? Strings.RoundTrip_IntroNoTime : Text.Format(Strings.RoundTrip_Intro, when)],
+            rows,
+            after).ConfigureAwait(true);
+        if (show)
+        {
+            ImmutableHashSet<ItemId> changed = [.. now.Changes
+                .Where(change => change.Kind is Pdf.Import.RoundTripChangeKind.Changed or Pdf.Import.RoundTripChangeKind.Moved && change.Item is not null)
+                .Select(change => change.Item!.Id)
+                .Where(id => State.FindItem(id) is not null)];
+            if (!changed.IsEmpty)
+            {
+                SwitchTool(EditorTool.Select);
+                Selection = new Core.Editing.ItemSelection(changed);
+                Item first = State.FindItem(changed.First())!;
+                ScrollToAreaRequested?.Invoke(State.IndexOf(first.Page), ItemGeometry.Bounds(first, Measurer));
+                Changed();
+            }
+        }
+
+        static string Label(Pdf.Import.RoundTripChangeKind kind) => kind switch
+        {
+            Pdf.Import.RoundTripChangeKind.Changed => Strings.RoundTrip_Changed,
+            Pdf.Import.RoundTripChangeKind.Moved => Strings.RoundTrip_Moved,
+            Pdf.Import.RoundTripChangeKind.Deleted => Strings.RoundTrip_Deleted,
+            _ => Strings.RoundTrip_Added,
+        };
+    }
+
+    private static string What(Pdf.Import.RoundTripChange change) => change switch
+    {
+        { NewText: { } text } => Text.Format(Strings.RoundTrip_TextNowSays, Shorten(text)),
+        { Item: TextItem text } => Text.Format(Strings.RoundTrip_TextThatSaid, Shorten(text.Text)),
+        { Item: { } item } => ItemName(item),
+        { AddedKind: { } kind } => Text.Format(Strings.RoundTrip_FromAnotherApp, change.Count, CommentWords.KindName(kind)),
+        _ => string.Empty,
+    };
+
+    private static string Shorten(string text)
+    {
+        string line = text.Replace('\n', ' ');
+        return line.Length <= 40 ? line : string.Concat(line.AsSpan(0, 39), "…");
+    }
+
+    private static string ItemName(Item item) => item switch
+    {
+        TextItem => Strings.Editor_Text,
+        MarkItem { Kind: MarkKind.Tick } => Strings.Editor_Tick,
+        MarkItem => Strings.Editor_Cross,
+        SignatureItem { Kind: SignatureKind.Initials } => Strings.Editor_Initials,
+        SignatureItem => Strings.Item_Signature,
+        PictureItem => Strings.Item_Picture,
+        ShapeItem shape => ShapeName(shape.Kind),
+        InkItem => Strings.Comment_Drawing,
+        CommentItem comment => CommentWords.KindName(comment.Comment.Kind),
+    };
+
+    /// <summary>Adds items as one change that undo takes back; tests use it to set a document up.</summary>
+    internal void AddItems(IEnumerable<Item> items) => Change(State.WithItems(State.Items.AddRange(items)));
 
     /// <summary>The one comment selected, if that's all that is.</summary>
     public CommentItem? SelectedComment => SelectedItems().ToList() is [CommentItem only] ? only : null;

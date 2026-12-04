@@ -781,4 +781,25 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>{0} Kommentar oder Markierung aus einer anderen App wird in die Seite gezeichnet und lässt sich dann nicht mehr ändern.</value></data>
   <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>{0} Kommentare und Markierungen aus anderen Apps werden in die Seite gezeichnet und lassen sich dann nicht mehr ändern.</value></data>
   <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>Der Text einer Notiz erscheint erst, wenn sie geöffnet wird. In der Endfassung ist sie daher nur ein Notizsymbol, und ihr Text bleibt nicht erhalten.</value></data>
+  <data name="RoundTrip_Title" xml:space="preserve"><value>{0} wurde in einer anderen App geändert</value></data>
+  <data name="RoundTrip_Intro" xml:space="preserve"><value>Seit Sie die Datei um {0} gespeichert haben, wurden Ihre Änderungen in einer anderen PDF-App geändert. Chainpen hat sie so geöffnet, wie sie jetzt ist:</value></data>
+  <data name="RoundTrip_IntroNoTime" xml:space="preserve"><value>Seit Sie die Datei gespeichert haben, wurden Ihre Änderungen in einer anderen PDF-App geändert. Chainpen hat sie so geöffnet, wie sie jetzt ist:</value></data>
+  <data name="RoundTrip_Changed" xml:space="preserve"><value>Geändert</value></data>
+  <data name="RoundTrip_Moved" xml:space="preserve"><value>Verschoben</value></data>
+  <data name="RoundTrip_Deleted" xml:space="preserve"><value>Gelöscht</value></data>
+  <data name="RoundTrip_Added" xml:space="preserve"><value>Hinzugefügt</value></data>
+  <data name="RoundTrip_TextNowSays" xml:space="preserve"><value>Der Text lautet jetzt „{0}“</value></data>
+  <data name="RoundTrip_TextThatSaid" xml:space="preserve"><value>Text „{0}“</value></data>
+  <data name="RoundTrip_FromAnotherApp" xml:space="preserve"><value>{0} aus einer anderen App: {1}</value></data>
+  <data name="RoundTrip_Page" xml:space="preserve"><value>Seite {0}</value></data>
+  <data name="RoundTrip_WhiteoutPartOfPage" xml:space="preserve"><value>Ihre Abdeckung ist jetzt Teil der Seite. Was sie verdeckt, wird beim Export einer Endfassung trotzdem entfernt.</value></data>
+  <data name="RoundTrip_UndoBringsBack" xml:space="preserve"><value>Doch anders entschieden? Rückgängig (Mod+Z) holt Ihren Stand von {0} zurück.</value></data>
+  <data name="RoundTrip_UndoBringsBackNoTime" xml:space="preserve"><value>Doch anders entschieden? Rückgängig (Mod+Z) holt Ihren früheren Stand zurück.</value></data>
+  <data name="RoundTrip_ShowChanges" xml:space="preserve"><value>Änderungen auf der Seite zeigen</value></data>
+  <data name="RoundTrip_Continue" xml:space="preserve"><value>Weiter</value></data>
+  <data name="RoundTrip_SavedAsNewFile" xml:space="preserve"><value>Eine andere App hat {0} als neue Datei gespeichert.</value></data>
+  <data name="RoundTrip_SavedAsNewFileDetail" xml:space="preserve"><value>Chainpen kann Ihren früheren Stand nicht zurückholen, aber Häkchen, Text, Formen und Unterschrift lassen sich weiterhin ändern. Ihre Abdeckung ist jetzt Teil der Seite; was sie verdeckt, wird beim Export einer Endfassung trotzdem entfernt.</value></data>
+  <data name="Item_Signature" xml:space="preserve"><value>Unterschrift</value></data>
+  <data name="Item_Picture" xml:space="preserve"><value>Bild</value></data>
+  <data name="Editor_WorkingCopyChangedElsewhere" xml:space="preserve"><value>Arbeitskopie · in einer anderen App geändert</value></data>
 </root>

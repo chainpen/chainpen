@@ -67,6 +67,14 @@ public static class DocumentLoader
                 return new OpenResult(new SourceDocument(only.File.Name, only.File.Path, clean, only.NeedsPassword), [.. problems], restore) { RestrictedFiles = restricted };
             }
 
+            if (restore is { Kind: RestoreKind.ChangedElsewhere, Now: { } now })
+            {
+                // FS-954 (A8, A9): as it is now, with Chainpen's annotations its items again.
+                only.Pdf.Dispose();
+                PdfiumDocument current = await Task.Run(() => PdfiumDocument.Open(now.Source), cancellationToken).ConfigureAwait(false);
+                return new OpenResult(new SourceDocument(only.File.Name, only.File.Path, current, only.NeedsPassword), [.. problems], restore) { RestrictedFiles = restricted };
+            }
+
             return new OpenResult(new SourceDocument(only.File.Name, only.File.Path, only.Pdf, only.NeedsPassword), [.. problems], restore) { RestrictedFiles = restricted };
         }
 
@@ -113,7 +121,11 @@ public static class DocumentLoader
         }
 
         Core.Session.SessionLookup lookup = Core.Session.SessionStore.Find(bytes);
-        if (lookup is not { Record: { } record, IsOriginalAvailable: true } || lookup.Status is not (Core.Session.SessionStatus.Intact or Core.Session.SessionStatus.ChangedElsewhere))
+        // FS-954 (A9): a file another app saved anew no longer starts with the clean original, but its record still
+        // says what Chainpen's annotations were.
+        bool isChanged = lookup.Status == Core.Session.SessionStatus.ChangedElsewhere;
+        if (lookup is not { Record: { } record } || !(lookup.IsOriginalAvailable || isChanged)
+            || lookup.Status is not (Core.Session.SessionStatus.Intact or Core.Session.SessionStatus.ChangedElsewhere))
         {
             if (lookup.Problem is not null)
             {
@@ -123,25 +135,42 @@ public static class DocumentLoader
             return null;
         }
 
-        byte[] clean = bytes[..(int)record.Base.Length];
-        try
+        byte[] clean = lookup.IsOriginalAvailable ? bytes[..(int)record.Base.Length] : [];
+        if (clean.Length > 0)
         {
-            using PdfiumDocument check = PdfiumDocument.Open(clean);
-            if (check.PageCount != record.SourcePageCount)
+            try
             {
-                System.Diagnostics.Trace.TraceWarning($"{part.File.Name}: the Chainpen record doesn't match its original's pages, so it was ignored.");
+                using PdfiumDocument check = PdfiumDocument.Open(clean);
+                if (check.PageCount != record.SourcePageCount)
+                {
+                    System.Diagnostics.Trace.TraceWarning($"{part.File.Name}: the Chainpen record doesn't match its original's pages, so it was ignored.");
+                    return null;
+                }
+            }
+            catch (PdfOpenException ex)
+            {
+                System.Diagnostics.Trace.TraceWarning($"{part.File.Name}: the clean original in the working copy can't be opened, so the record was ignored. {ex.Message}");
                 return null;
             }
         }
-        catch (PdfOpenException ex)
+
+        RoundTrip? now = null;
+        if (isChanged)
         {
-            System.Diagnostics.Trace.TraceWarning($"{part.File.Name}: the clean original in the working copy can't be opened, so the record was ignored. {ex.Message}");
-            return null;
+            try
+            {
+                now = RoundTrip.From(bytes, record);
+            }
+            catch (Exception ex) when (ex is PdfOpenException or PdfPageException or InvalidOperationException)
+            {
+                System.Diagnostics.Trace.TraceWarning($"{part.File.Name}: the changes made elsewhere couldn't be matched to Chainpen's edits. {ex.Message}");
+                return null;
+            }
         }
 
         DateTimeOffset? savedAt = part.File.Path is { } path && File.Exists(path) ? File.GetLastWriteTime(path) : null;
         RestoreKind kind = lookup.Status == Core.Session.SessionStatus.Intact ? RestoreKind.Restored : RestoreKind.ChangedElsewhere;
-        return new WorkingCopyRestore(kind, record.Document, clean, savedAt);
+        return new WorkingCopyRestore(kind, record.Document, clean, savedAt) { Now = now };
     }
 
     /// <summary>Whether the bytes start like a PDF ("%PDF" in the first KB, as readers accept).</summary>

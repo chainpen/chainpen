@@ -45,8 +45,9 @@ New keys since the translations were drafted, to check with the rest:
 - FS-954 (editable in other PDF apps): `Editor_SavedForOtherApps`, `Editor_OtherAppsCanChangeEdits`,
   `Editor_ToSendACopyNoOneCanChange`, `Editor_LockedInOtherApps`, `Editor_SignatureLockedInOtherAppsDetail`,
   `Comment_*` (kinds of comment and what can be done with them), `Export_CommentsDrawnIn_One`,
-  `Export_CommentsDrawnIn_Other`, `Export_StickyNoteWordsNotKept`, `Export_SeeWhatTheyAre`,
-  `Export_HideTheList`, `Editor_PdfHasCommentsFromAnotherApp_One`, `Editor_PdfHasCommentsFromAnotherApp_Other`,
+  `Export_CommentsDrawnIn_Other`, `Export_StickyNoteWordsNotKept`, `Export_SeeWhatTheyAre`, `Export_HideTheList`,
+  `Editor_PdfHasCommentsFromAnotherApp_One`, `Editor_PdfHasCommentsFromAnotherApp_Other`,
   `Editor_SelectOneToSeeWhatYouCanDo`, `Editor_WhatCanIChange`, `Editor_CommentDeleted`, `Editor_SeveralComments`,
   `Editor_FormFieldsAreLocked`, `Editor_FormFieldsAreLockedDetail`, `Comment_TextBoxDetail`,
-  `Comment_CanChangeDetail`, `Editor_ItsOwnColour`, `Editor_YouCanChangeMostOfThem`.
+  `Comment_CanChangeDetail`, `Editor_ItsOwnColour`, `Editor_YouCanChangeMostOfThem`, `RoundTrip_*` (reopening after
+  changes in another app), `Item_Signature`, `Item_Picture`, `Editor_WorkingCopyChangedElsewhere`.

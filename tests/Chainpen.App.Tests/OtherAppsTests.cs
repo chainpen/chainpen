@@ -366,6 +366,87 @@ public sealed class OtherAppsTests : IDisposable
         Assert.True(pixels[edge] > pixels[edge + 2] + 40 && pixels[edge] > pixels[edge + 1] + 20, $"blue: {pixels[edge + 2]},{pixels[edge + 1]},{pixels[edge]}");
     }
 
+    /// <summary>A working copy with a date, a tick, a cross and whiteout, saved, then changed as another app would change it.</summary>
+    private static async Task<(string Path, TextItem Date, MarkItem Tick)> SavedThenChangedElsewhereAsync(bool wholeFile)
+    {
+        TextItem date;
+        MarkItem tick;
+        string path;
+        using (var s = await Session.OpenAsync(TestFiles.Sample("sample-form.pdf")))
+        {
+            PageId page = s.Editor.State.Pages[0].Id;
+            date = new TextItem(ItemId.New(), page, 300, 560, "17/11/2026", 12, InkColor.Blue);
+            tick = new MarkItem(ItemId.New(), page, 60, 130, MarkKind.Tick, 14, InkColor.Blue);
+            var cross = new MarkItem(ItemId.New(), page, 60, 170, MarkKind.Cross, 14, InkColor.Blue);
+            var whiteout = new ShapeItem(ItemId.New(), page, 300, 40, ShapeKind.Whiteout, 80, 20, InkColor.Black, 1, false, false);
+            s.Editor.AddItems([date, tick, cross, whiteout]);
+            Assert.True(await s.Editor.SaveAsync());
+            path = s.Editor.WorkingCopyPath!;
+        }
+
+        using Pdf.Pdfium.PdfiumDocument other = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(path));
+        var annotations = other.GetAnnotations(0).ToList();
+        int Index(string name) => annotations.FindIndex(annotation => annotation.Name == name);
+        other.MoveAnnotation(0, Index(Core.Session.SavedAnnotation.NameFor(tick.Id)), 0, -20);
+        other.SetAnnotationString(0, Index(Core.Session.SavedAnnotation.NameFor(date.Id)), "Contents", "18/11/2026");
+        other.RemoveAnnotations(0, [annotations.FindIndex(annotation => annotation.Subtype == 13 && annotation.Name != Core.Session.SavedAnnotation.NameFor(tick.Id))]);
+        other.EditPage(0, editor => editor.AddAnnotation(new Pdf.Pdfium.AnnotationSpec("their-stamp", new PdfBox(400, 700, 500, 740)), inside =>
+            inside.AddPath(400, 700, builder => builder.LineTo(500, 740), stroke: (200, 0, 0, 255), strokeWidth: 3)));
+        File.WriteAllBytes(path, wholeFile ? other.SaveCopy(removeSecurity: false) : other.SaveIncremental());
+        return (path, date, tick);
+    }
+
+    [AvaloniaFact]
+    public async Task Reopened_after_changes_in_another_app_it_lists_them_and_opens_as_it_is_now()
+    {
+        (string path, TextItem date, MarkItem tick) = await SavedThenChangedElsewhereAsync(wholeFile: false);
+        using var s = await Session.OpenAsync(path);
+        await Pump(() => s.Dialog<MessageDialog>() is not null);
+        string listed = TextIn(s.Dialog<MessageDialog>()!);
+        Assert.Contains("Changed | The text now says “18/11/2026” | Page 1", listed, StringComparison.Ordinal);
+        Assert.Contains("Moved | Tick | Page 1", listed, StringComparison.Ordinal);
+        Assert.Contains("Deleted | Cross | Page 1", listed, StringComparison.Ordinal);
+        Assert.Contains("Added | 1 from another app: Stamp | Page 1", listed, StringComparison.Ordinal);
+        Assert.Contains("Your whiteout is now part of the page.", listed, StringComparison.Ordinal);
+        Assert.Contains("brings back your", listed, StringComparison.Ordinal);
+        Save(s.Window, "fs954-a8-round-trip");
+
+        // "Show changes on the page" from the keyboard selects what changed.
+        Button show = s.Dialog<MessageDialog>()!.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Show changes on the page"));
+        show.Focus(NavigationMethod.Tab);
+        s.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await Pump(() => s.Dialog<MessageDialog>() is null);
+        Assert.Equal(new HashSet<ItemId> { date.Id, tick.Id }, s.Editor.SelectedIds.ToHashSet());
+        Assert.Equal("18/11/2026", Assert.IsType<TextItem>(s.Editor.State.FindItem(date.Id)).Text);
+        Assert.Equal(tick.Y + 20, s.Editor.State.FindItem(tick.Id)!.Y, 1);
+        await Pump(() => s.Editor.State.Items.OfType<CommentItem>().Any(item => item.Comment.Name == "their-stamp"));
+
+        // Saved again, nothing is doubled: Chainpen's annotations are its items, written once.
+        Assert.True(await s.Editor.SaveAsync());
+        using Pdf.Pdfium.PdfiumDocument pdf = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(path));
+        Assert.Equal(1, pdf.GetAnnotations(0).Count(annotation => annotation.Name == Core.Session.SavedAnnotation.NameFor(date.Id)));
+        Assert.Equal(1, pdf.GetAnnotations(0).Count(annotation => annotation.Name == "their-stamp"));
+        Assert.False(s.Editor.UndoCommand.CanExecute(null), "saved over, the earlier save is gone");
+    }
+
+    [AvaloniaFact]
+    public async Task Reopened_after_another_app_saved_the_whole_file_it_says_so_and_items_still_change()
+    {
+        (string path, TextItem date, _) = await SavedThenChangedElsewhereAsync(wholeFile: true);
+        using var s = await Session.OpenAsync(path);
+        await Pump(() => !s.Editor.IsLoading);
+        Assert.Null(s.Dialog<MessageDialog>());
+        Assert.True(s.Editor.IsSavedAsNewFile);
+        Assert.Equal("Another app saved sample-form.pdf as a new file.", s.Editor.SavedAsNewFileText);
+        Assert.Equal("18/11/2026", Assert.IsType<TextItem>(s.Editor.State.FindItem(date.Id)).Text);
+        Assert.False(s.Editor.UndoCommand.CanExecute(null), "there's no earlier save to bring back");
+        await Pump(() => true);
+        Save(s.Window, "fs954-a9-resaved-elsewhere");
+        s.Editor.DismissSavedAsNewFileCommand.Execute(null);
+        Assert.False(s.Editor.IsSavedAsNewFile);
+    }
+
     [AvaloniaFact]
     public async Task Tab_reaches_other_apps_comments_like_any_item()
     {

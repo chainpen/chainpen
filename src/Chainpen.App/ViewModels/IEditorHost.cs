@@ -80,6 +80,12 @@ public interface IEditorHost
     /// </summary>
     Task ShowCommentKindsAsync(IReadOnlyList<(CommentKind Kind, CommentAccess Access, int Count)> kinds);
 
+    /// <summary>
+    /// A8: what another app changed since the working copy was saved, opened as it is now. True when the person asks
+    /// to see the changes on the page.
+    /// </summary>
+    Task<bool> ShowRoundTripAsync(string title, IReadOnlyList<string> before, IReadOnlyList<(string Label, string What, string Page)> rows, IReadOnlyList<string> after);
+
     /// <summary>Opens files in a separate window, leaving this document unchanged (FR-1.5).</summary>
     void OpenInNewWindow(IReadOnlyList<string> paths);
 }

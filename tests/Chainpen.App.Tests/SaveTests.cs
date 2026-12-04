@@ -138,7 +138,7 @@ public sealed class SaveTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Restoring_Chainpen_edits_asks_about_changes_made_since_opening()
+    public async Task Going_back_to_the_earlier_save_asks_about_changes_made_since_opening()
     {
         string saved = Path.Combine(_folder, "sample-form.pdf");
         using (var first = await Session.OpenAsync(TestFiles.Sample("sample-form.pdf")))
@@ -154,22 +154,24 @@ public sealed class SaveTests : IDisposable
         }
 
         using var s = await Session.OpenAsync(saved);
+        await Pump(() => s.Dialog<MessageDialog>() is not null);
+        Click(s.Dialog<MessageDialog>()!, "Continue");
         s.AddTick(200);
         Task restoring = s.Editor.RestoreChangedEditsCommand.ExecuteAsync(null);
         await Pump(() => s.Dialog<ChoiceDialog>() is not null);
         Click(s.Dialog<ChoiceDialog>()!, "Restore edits");
 
-        // A second question, about the tick added since: Cancel keeps it, and the offer to restore.
+        // A second question, about the tick added since: Cancel keeps it, and the way back.
         await Pump(() => s.Dialog<ChoiceDialog>() is { } dialog && dialog.FindControl<TextBlock>("Heading")!.Text!.StartsWith("Save changes", StringComparison.Ordinal));
         Click(s.Dialog<ChoiceDialog>()!, "Cancel");
         await restoring;
         Assert.Same(s.Editor, Editor(s.Window));
-        Assert.Single(s.Editor.State.Items);
+        Assert.Equal(2, s.Editor.State.Items.Count);
         Assert.True(s.Editor.IsChangedElsewhere);
     }
 
     [AvaloniaFact]
-    public async Task A_working_copy_changed_in_another_app_opens_as_it_is_and_restoring_is_a_choice()
+    public async Task A_working_copy_changed_in_another_app_opens_as_it_is_now_and_undo_brings_back_the_save()
     {
         string saved = Path.Combine(_folder, "sample-form.pdf");
         using (var first = await Session.OpenAsync(TestFiles.Sample("sample-form.pdf")))
@@ -186,23 +188,30 @@ public sealed class SaveTests : IDisposable
         }
 
         using var s = await Session.OpenAsync(saved);
+        await Pump(() => s.Dialog<MessageDialog>() is not null);
+        Assert.Contains("sample-form.pdf was changed in another app", TextIn(s.Dialog<MessageDialog>()!), StringComparison.Ordinal);
+        Click(s.Dialog<MessageDialog>()!, "Continue");
+
+        // As it is now: the tick is an item again, on the page the other app turned.
         Assert.True(s.Editor.IsChangedElsewhere);
-        Assert.Empty(s.Editor.State.Items);
-        Assert.Equal("Opened as it is now · Chainpen edits not restored", s.Editor.DocumentStatus);
+        Assert.IsType<MarkItem>(Assert.Single(s.Editor.State.Items));
+        Assert.Equal("Working copy · changed in another app", s.Editor.DocumentStatus);
+        Assert.False(s.Editor.HasUnsavedChanges);
         await Pump(() => true);
         Save(s.Window, "phase6-D8-changed-elsewhere");
 
-        Task restoring = s.Editor.RestoreChangedEditsCommand.ExecuteAsync(null);
-        await Pump(() => s.Dialog<ChoiceDialog>() is not null);
-        Click(s.Dialog<ChoiceDialog>()!, "Restore edits");
-        await restoring;
+        // Undo brings back the earlier save, as Chainpen saved it.
+        Assert.True(s.Editor.UndoCommand.CanExecute(null));
+        s.Editor.UndoCommand.Execute(null);
         await Pump(() => !ReferenceEquals(Editor(s.Window), s.Editor));
-
         EditorViewModel restored = Editor(s.Window);
         Assert.Single(restored.State.Items);
         Assert.True(restored.HasUnsavedChanges);
         Assert.Equal(saved, restored.WorkingCopyPath);
     }
+
+    private static string TextIn(Control root) =>
+        string.Join(" | ", root.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text));
 
     [AvaloniaFact]
     public async Task Exporting_makes_a_final_copy_with_no_record_and_offers_to_show_it()

@@ -230,6 +230,10 @@ public sealed partial class PdfiumDocument
             }
         }));
 
+    /// <summary>Sets a string entry of an annotation, such as its /Contents.</summary>
+    public void SetAnnotationString(int pageIndex, int annotationIndex, string key, string value) =>
+        WithPage(pageIndex, page => WithAnnotation(page, annotationIndex, annotation => PdfiumPageEditor.SetString(annotation, key, value)));
+
     /// <summary>Removes annotations by index, with the pop-up windows that showed their words.</summary>
     public void RemoveAnnotations(int pageIndex, IReadOnlyCollection<int> indexes)
     {

@@ -60,7 +60,9 @@ PDFium and some other writers keep unknown trailer keys when they resave a file,
 2. Chainpen's update is the only one after those bytes, and
 3. `base.sha256` matches the first `base.length` bytes (the clean original, needed to restore clean pages).
 
-All three → **Intact**: restore. Otherwise → **ChangedElsewhere**: open the file as it is now and offer restoring only as a deliberate choice. If the record can't be read → **Damaged**: open as a normal PDF.
+All three → **Intact**: restore. Otherwise → **ChangedElsewhere** (FS-954): open the file as it is now. Chainpen's annotations (found by `/NM`) become its items again, moved and with new words where the other app changed them, and are taken out of the file shown and saved from; items whose annotation is gone are deleted; other apps' comments, new ones included, are read again; whiteout stays an item over the whiteout now drawn into the page, so a final copy still removes what it covers. When the clean original is still at the start of the file (check 3), undo brings back the earlier save; when it isn't (another app saved the whole file anew), it can't. If the record can't be read → **Damaged**: open as a normal PDF.
+
+macOS PDFKit (Preview) drops both the record's trailer key and every `/NM` when it saves, so a working copy saved in Preview opens as a normal PDF whose annotations are all other apps' comments.
 
 ## The JSON record
 

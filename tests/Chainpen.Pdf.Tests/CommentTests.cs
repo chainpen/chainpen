@@ -127,6 +127,18 @@ public sealed class CommentTests
     }
 
     [Fact]
+    public void A_final_copy_of_a_working_copy_opened_as_others_see_it_draws_Chainpens_annotations_in()
+    {
+        (byte[] source, SourcePage[] pages) = Source("four-pages.pdf");
+        (DocumentState document, _) = WorkingCopyAnnotationTests.OneOfEach(DocumentState.ForSourcePages(4), withWhiteout: false);
+        byte[] working = PdfCompactor.Compact(PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, document).Pdf).SaveCopy(removeSecurity: true));
+
+        using PdfiumDocument final = PdfiumDocument.Open(DocumentWriter.FinalCopy(working, pages, DocumentState.ForSourcePages(4)).Pdf);
+        Assert.Empty(final.GetAnnotations(0));
+        Assert.Contains("Jordan Lee", final.GetText(0), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Drawing_comments_into_a_final_copy_leaves_the_forms_fields_working()
     {
         // form-fields.pdf with a stamp another app added over it.

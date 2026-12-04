@@ -563,7 +563,23 @@
                     </Grid>
                 </DockPanel>
             </Border>
-            <Border Classes="notice warning" IsVisible="{Binding IsChangedElsewhere}" AutomationProperties.LiveSetting="Assertive">
+            <!-- FS-954 (A9): another app saved the whole file anew. -->
+            <Border x:Name="SavedAsNewFileNotice" Classes="notice warning" IsVisible="{Binding IsSavedAsNewFile}" AutomationProperties.LiveSetting="Polite">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon small" BorderThickness="0" Background="Transparent"
+                            Command="{Binding DismissSavedAsNewFileCommand}" AutomationProperties.Name="{x:Static l:Strings.Common_Dismiss}">
+                        <c:StrokeIcon Data="{StaticResource IconCross}" Size="16" />
+                    </Button>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalAlignment="Center">
+                        <c:StrokeIcon Data="{StaticResource IconWarning}" Foreground="{DynamicResource Warning}" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap">
+                            <Run FontWeight="SemiBold" Text="{Binding SavedAsNewFileText}" />
+                            <Run Text="{x:Static l:Strings.RoundTrip_SavedAsNewFileDetail}" />
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+            </Border>
+            <Border Classes="notice warning" IsVisible="{Binding ShowsChangedElsewhereBar}" AutomationProperties.LiveSetting="Assertive">
                 <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
                     <c:StrokeIcon Data="{StaticResource IconWarning}" Foreground="{DynamicResource Warning}" />
                     <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap">

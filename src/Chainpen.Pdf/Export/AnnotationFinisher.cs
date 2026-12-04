@@ -32,7 +32,9 @@ internal static partial class AnnotationFinisher
             Finish(result, text, baseLength, spec);
         }
 
-        if (Encoding.Latin1.GetString(result, baseLength, result.Length - baseLength).Contains(AnnotationSpec.PendingKey, StringComparison.Ordinal))
+        // Only Chainpen's own: a file can bring a placeholder of its own along, which is none of this save's business.
+        string update = Encoding.Latin1.GetString(result, baseLength, result.Length - baseLength);
+        if (specs.Any(spec => update.Contains($"({spec.Name}x", StringComparison.Ordinal)))
         {
             throw new InvalidOperationException("An annotation in the working copy wasn't finished.");
         }
