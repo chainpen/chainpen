@@ -55,7 +55,7 @@ public sealed partial class EditorViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ContextMode), nameof(SelectionLabel), nameof(SelectionHint), nameof(OptionsHaveColour), nameof(OptionsHaveSize))]
-    [NotifyPropertyChangedFor(nameof(SizeLabel), nameof(SizeTip), nameof(CurrentColour), nameof(SelectedIds))]
+    [NotifyPropertyChangedFor(nameof(SizeLabel), nameof(SizeTip), nameof(CurrentColour), nameof(SelectedIds), nameof(IsLockedInOtherApps))]
     [NotifyCanExecuteChangedFor(nameof(DeleteSelectionCommand), nameof(DuplicateSelectionCommand))]
     public partial Selection Selection { get; private set; } = Selection.None;
 
@@ -192,6 +192,7 @@ public sealed partial class EditorViewModel
             var items = SelectedItems().ToList();
             return items switch
             {
+                _ when items.Count > 0 && items.All(item => item is SignatureItem) => Strings.Editor_SignatureLockedInOtherAppsDetail,
                 [TextItem] => Strings.Editor_SelectionHintText,
                 [SignatureItem or InkItem or PictureItem] => Strings.Editor_SelectionHintKeepsShape,
                 [_] => Strings.Editor_SelectionHintOne,
@@ -199,6 +200,12 @@ public sealed partial class EditorViewModel
             };
         }
     }
+
+    /// <summary>
+    /// FS-954 (A3): signatures and initials are saved as locked stamps, so other apps won't let them be moved or
+    /// changed. Said while only signatures are selected.
+    /// </summary>
+    public bool IsLockedInOtherApps => ContextMode == ContextMode.Selection && SelectedItems().ToList() is { Count: > 0 } items && items.All(item => item is SignatureItem);
 
     /// <summary>Whether the options show colour swatches (not for signatures, highlight or whiteout).</summary>
     public bool OptionsHaveColour => TypingItem is not null || (Selection.IsEmpty
@@ -1290,7 +1297,7 @@ public sealed partial class EditorViewModel
     private static readonly string[] s_contextDependents =
     [
         nameof(ShowsHint), nameof(ShowsOptions), nameof(ShowsSelectionActions), nameof(ShowsDone), nameof(ShowsPlacing),
-        nameof(ShowsBoxSelecting), nameof(OptionsTitle), nameof(OptionsHint),
+        nameof(ShowsBoxSelecting), nameof(OptionsTitle), nameof(OptionsHint), nameof(IsLockedInOtherApps),
     ];
 
     private static readonly string[] s_toolDependents =

@@ -733,4 +733,9 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Shortcuts_NextPreviousMatch" xml:space="preserve"><value>Next, previous match (Return and Shift+Return in the find box)</value></data>
   <data name="Editor_NoRoomForAnotherPicture" xml:space="preserve"><value>This document has as many pictures as its working copy can hold. Remove one to add another.</value></data>
   <data name="Export_ThatNameIsThisDocumentsOwnFile" xml:space="preserve"><value>That name is this document’s own file. Choose another name for the final copy, so it isn’t replaced.</value></data>
+  <data name="Editor_SavedForOtherApps" xml:space="preserve"><value>Saved.</value></data>
+  <data name="Editor_OtherAppsCanChangeEdits" xml:space="preserve"><value>Your text, shapes and drawings can now be changed in other PDF apps too, and ticks moved or deleted. Your signature is locked there, and whiteout is part of the page. Here, everything stays as editable as before.</value></data>
+  <data name="Editor_ToSendACopyNoOneCanChange" xml:space="preserve"><value>To send a copy no one can change, export a final copy.</value></data>
+  <data name="Editor_LockedInOtherApps" xml:space="preserve"><value>Locked in other PDF apps</value></data>
+  <data name="Editor_SignatureLockedInOtherAppsDetail" xml:space="preserve"><value>In Acrobat, Preview or Edge it can’t be moved or changed, though some apps still let it be deleted. You can still change it here.</value></data>
 </root>

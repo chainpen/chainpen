@@ -123,6 +123,16 @@ public sealed partial class EditorViewModel
     [ObservableProperty]
     public partial bool IsSaving { get; private set; }
 
+    /// <summary>
+    /// FS-954 (A1): shown once, after the first save with something in it, to say what other PDF apps can change now
+    /// that edits are saved as annotations.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool HasOtherAppsNotice { get; private set; }
+
+    [RelayCommand]
+    private void DismissOtherAppsNotice() => HasOtherAppsNotice = false;
+
     /// <summary>The Save menu's reminder (FS-610, 🎨 5): the working copy can be edited by anyone with Chainpen.</summary>
     public bool ShowsSignatureReminder => State.ContainsSignature;
 
@@ -434,7 +444,12 @@ public sealed partial class EditorViewModel
             DiscardRecoveryCopy();
         }
 
-        AppSettings.Update(settings => settings.WithRecent(path, DateTimeOffset.Now));
+        bool firstWithEdits = !saving.Items.IsEmpty && !AppSettings.Load().HasSeenOtherAppsNotice;
+        AppSettings.Update(settings => settings.WithRecent(path, DateTimeOffset.Now) with
+        {
+            HasSeenOtherAppsNotice = settings.HasSeenOtherAppsNotice || firstWithEdits,
+        });
+        HasOtherAppsNotice |= firstWithEdits;
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(DocumentStatus));
         if (written.HaveFormsMoved)

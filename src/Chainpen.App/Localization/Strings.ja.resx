@@ -733,4 +733,9 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Shortcuts_NextPreviousMatch" xml:space="preserve"><value>次・前の一致 (検索欄ではReturnとShift+Return)</value></data>
   <data name="Editor_NoRoomForAnotherPicture" xml:space="preserve"><value>この文書には、作業用コピーに保存できる上限まで画像があります。別の画像を追加するには、1 つ削除してください。</value></data>
   <data name="Export_ThatNameIsThisDocumentsOwnFile" xml:space="preserve"><value>その名前はこの文書自体のファイルです。上書きされないよう、最終版には別の名前を付けてください。</value></data>
+  <data name="Editor_SavedForOtherApps" xml:space="preserve"><value>保存しました。</value></data>
+  <data name="Editor_OtherAppsCanChangeEdits" xml:space="preserve"><value>テキスト、図形、手書きは他の PDF アプリでも変更でき、チェックは移動や削除ができるようになりました。署名はそこではロックされ、白塗りはページの一部になります。Chainpen では、これまでどおりすべて編集できます。</value></data>
+  <data name="Editor_ToSendACopyNoOneCanChange" xml:space="preserve"><value>誰にも変更できないコピーを送るには、最終版を書き出してください。</value></data>
+  <data name="Editor_LockedInOtherApps" xml:space="preserve"><value>他の PDF アプリではロック</value></data>
+  <data name="Editor_SignatureLockedInOtherAppsDetail" xml:space="preserve"><value>Acrobat、プレビュー、Edge では移動や変更ができません（削除できるアプリもあります）。Chainpen では引き続き変更できます。</value></data>
 </root>

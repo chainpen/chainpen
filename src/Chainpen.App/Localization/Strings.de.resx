@@ -733,4 +733,9 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Shortcuts_NextPreviousMatch" xml:space="preserve"><value>Nächster, vorheriger Treffer (Eingabe und Umschalt+Eingabe im Suchfeld)</value></data>
   <data name="Editor_NoRoomForAnotherPicture" xml:space="preserve"><value>Dieses Dokument enthält so viele Bilder, wie seine Arbeitskopie aufnehmen kann. Entfernen Sie eines, um ein weiteres hinzuzufügen.</value></data>
   <data name="Export_ThatNameIsThisDocumentsOwnFile" xml:space="preserve"><value>Dieser Name gehört zur Datei dieses Dokuments. Wählen Sie für die Endfassung einen anderen Namen, damit sie nicht ersetzt wird.</value></data>
+  <data name="Editor_SavedForOtherApps" xml:space="preserve"><value>Gespeichert.</value></data>
+  <data name="Editor_OtherAppsCanChangeEdits" xml:space="preserve"><value>Ihre Texte, Formen und Zeichnungen lassen sich jetzt auch in anderen PDF-Apps ändern, Häkchen dort verschieben oder löschen. Ihre Unterschrift ist dort gesperrt, und Abdeckungen sind Teil der Seite. Hier bleibt alles so bearbeitbar wie bisher.</value></data>
+  <data name="Editor_ToSendACopyNoOneCanChange" xml:space="preserve"><value>Für eine Kopie, die niemand ändern kann, exportieren Sie eine Endfassung.</value></data>
+  <data name="Editor_LockedInOtherApps" xml:space="preserve"><value>In anderen PDF-Apps gesperrt</value></data>
+  <data name="Editor_SignatureLockedInOtherAppsDetail" xml:space="preserve"><value>In Acrobat, Vorschau oder Edge lässt sie sich nicht verschieben oder ändern, manche Apps erlauben aber das Löschen. Hier können Sie sie weiterhin ändern.</value></data>
 </root>

@@ -37,3 +37,10 @@ Japanese glossary: 作業用コピー (working copy), 最終版 (final copy), �
 - Crash reports stay in English, as they go into a GitHub issue.
 - Labels Chainpen makes for an open document's form fields ("Deceased, part 2") are made when it opens, so they keep
   the language they were made in until the document is opened again.
+
+## Waiting for review
+
+New keys since the translations were drafted, to check with the rest:
+
+- FS-954 (editable in other PDF apps): `Editor_SavedForOtherApps`, `Editor_OtherAppsCanChangeEdits`,
+  `Editor_ToSendACopyNoOneCanChange`, `Editor_LockedInOtherApps`, `Editor_SignatureLockedInOtherAppsDetail`.

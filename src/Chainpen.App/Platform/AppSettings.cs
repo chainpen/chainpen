@@ -22,7 +22,7 @@ public sealed record RecentFile(string Path, DateTimeOffset LastOpened, bool IsF
 /// <summary>
 /// App preferences kept in the OS app data folder (FR-10.1): the launch count (first-launch screen, FR-1.8), the
 /// appearance, how long recovery copies are kept, the crash-report choice and the
-/// Recent list, the last ink colour chosen (#rrggbb), the date format (null until the first start stores the system's), the interface language (null follows the system), and whether single letters pick tools (FS-951; off unless turned on, as most people filling a form won't know the letters). Unreadable settings fall back to defaults. Changes take effect immediately and are saved straight away.
+/// Recent list, the last ink colour chosen (#rrggbb), the date format (null until the first start stores the system's), the interface language (null follows the system), whether single letters pick tools (FS-951; off unless turned on, as most people filling a form won't know the letters), and whether the first save has said what other PDF apps can change (FS-954). Unreadable settings fall back to defaults. Changes take effect immediately and are saved straight away.
 /// </summary>
 public sealed record AppSettings(
     int LaunchCount = 0,
@@ -35,7 +35,8 @@ public sealed record AppSettings(
     double PagesPanelWidth = AppSettings.DefaultPagesPanelWidth,
     WindowPlacement? Window = null,
     DateFormatChoice? DateFormat = null,
-    string? Language = null)
+    string? Language = null,
+    bool HasSeenOtherAppsNotice = false)
 {
     public const int DefaultRecoveryDays = 30;
 
