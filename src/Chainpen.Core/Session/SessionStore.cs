@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
@@ -46,7 +47,13 @@ public static class SessionStore
     /// Appends the record to <paramref name="pdf"/> as an incremental update. The record's content fingerprint covers
     /// every byte of <paramref name="pdf"/>.
     /// </summary>
-    public static byte[] Append(ReadOnlySpan<byte> pdf, ByteStamp original, int sourcePageCount, DocumentState document)
+    /// <param name="annotations">The annotation each item was saved as in <paramref name="pdf"/> (FS-954).</param>
+    public static byte[] Append(
+        ReadOnlySpan<byte> pdf,
+        ByteStamp original,
+        int sourcePageCount,
+        DocumentState document,
+        IReadOnlyDictionary<ItemId, SavedAnnotation>? annotations = null)
     {
         int startXref = FindStartXref(pdf) ?? throw new SessionFormatException("The PDF has no startxref.");
         Section previous = ReadSection(pdf, startXref);
@@ -61,7 +68,10 @@ public static class SessionStore
             throw new SessionFormatException("The trailer has no /Root.");
         }
 
-        var record = new SessionRecord(original, ByteStamp.Of(pdf), sourcePageCount, document);
+        var record = new SessionRecord(original, ByteStamp.Of(pdf), sourcePageCount, document)
+        {
+            Annotations = annotations?.ToImmutableDictionary() ?? ImmutableDictionary<ItemId, SavedAnnotation>.Empty,
+        };
         byte[] compressed = Compress(SessionJson.Write(record));
 
         using var output = new MemoryStream(pdf.Length + compressed.Length + 512);

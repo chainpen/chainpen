@@ -1,4 +1,4 @@
-# Chainpen working-copy format (version 1)
+# Chainpen working-copy format (version 2)
 
 A Chainpen **working copy** is an ordinary PDF that other readers display normally. Each added item is a standard PDF annotation, so other apps (Acrobat, Preview, Edge) can change it too. Chainpen also stores an **editable record** inside it, so it can restore every added item exactly when the file is reopened. Final copies never contain the record, and draw every item into the page instead.
 
@@ -35,7 +35,7 @@ X
 
 ## Items as annotations
 
-Every item except whiteout is saved as a standard annotation with its own appearance stream, drawn exactly as a final copy would draw it into the page (the same paths, Noto subset and images). Each has `/F 4` (Print) and a `/NM` of `chainpen-` followed by the item's `id`.
+Every item except whiteout is saved as a standard annotation with its own appearance stream, drawn exactly as a final copy would draw it into the page (the same paths, Noto subset and images). Each has `/F 4` (Print) and a `/NM` of `chainpen-` followed by the item's `id`, which the record refers to.
 
 | Item | Annotation | Entries other apps use |
 |---|---|---|
@@ -48,7 +48,7 @@ Every item except whiteout is saved as a standard annotation with its own appear
 | `shape` highlight | Highlight | `/C`, `/QuadPoints` (one area) |
 | `ink` | Ink | `/C`, `/BS` width, `/InkList` |
 
-- **Whiteout** is drawn into the page content, never an annotation. So is anything a later whiteout on the same page overlaps, so other apps hide it under the whiteout as Chainpen does.
+- **Whiteout** is drawn into the page content, never an annotation. So is anything a later whiteout on the same page overlaps, so other apps hide it under the whiteout as Chainpen does; neither has an annotation in the record.
 - Annotations are added to the page's `/Annots` in the items' order, so they stack as in Chainpen, above any the page already had.
 - PDFium only builds appearances from page objects for stamps and ink, so each annotation is made as one of those with a private `/ChainpenPending` placeholder, then given its real subtype and the entries above in the same update (`src/Chainpen.Pdf/Export/AnnotationFinisher.cs`). No placeholder is left in a saved file.
 
@@ -69,7 +69,7 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 ```json
 {
   "format": "chainpen-session",
-  "version": 1,
+  "version": 2,
   "base": { "length": 12345, "sha256": "<64 lowercase hex>" },
   "content": { "length": 23456, "sha256": "<64 lowercase hex>" },
   "sourcePageCount": 4,
@@ -83,19 +83,27 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 - `pages` is the page list in display order. `source` is a 0-based page index in the clean original. `rotation` is the extra clockwise rotation added in Chainpen (0, 90, 180 or 270).
 - `fields` (optional) holds values typed into the PDF's own form fields, by full field name: the text, the chosen option (a multi-select list's chosen options one per line, separated by `\n`), or for check boxes and radio buttons their on-value or `Off`. Only fields changed in Chainpen are listed; it's left out when there are none. Names are up to 1,000 characters and unique.
 - Every item has `type`, `id`, `page` (a page `id`), and `x`, `y`. Coordinates are PDF points from the top-left of the page as displayed, with y pointing down.
+- An item saved as an annotation also has `annotation`: `{ "name": "chainpen-<id>", "rect": [left, bottom, right, top] }`, the annotation's `/NM` and its `/Rect` when saved, in PDF user space of the saved page, to a hundredth of a point. Names are up to 128 characters and unique; whiteout never has one. Other apps may drop private keys when they rewrite an annotation, so the match is by `/NM`, and the saved `rect` tells a moved annotation from one that's unchanged.
 
 | `type` | Other properties |
 |---|---|
 | `text` | `text` (lines separated by `\n`), `fontSize` (6–72), `color` (`#rrggbb`); optional `bold` (`true`) and `align` (`centre` or `right`), left out for regular, left-aligned text. `x`, `y` is the top-left of the first line; each line is `1.2 × fontSize` tall with its baseline at the line's top plus the Noto Sans ascent, unkerned. Aligned lines start where a shorter line leaves space within the longest line's width. Bold is the same glyphs outlined with a stroke `0.05 × fontSize` wide, so it measures like regular text |
 | `mark` | `kind` (`tick` or `cross`), `size` (6–72), `color` |
 | `signature` | `kind` (`signature` or `initials`), `image` (an `images` id), `width`, `height` |
-| `picture` | `image` (an `images` id), `width`, `height`. A picture pasted from another app; readers that predate it reject the record as unknown |
+| `picture` | `image` (an `images` id), `width`, `height`. A picture pasted from another app. It was added to version 1 without a version change (FS-977), so Chainpen versions before it reject such records as unknown |
 | `shape` | `shape` (`rectangle`, `ellipse`, `line`, `arrow`, `highlight`, `whiteout`), `width`, `height`, `color`, `strokeWidth` (0.5–20), `flipX`, `flipY` |
 | `ink` | `width`, `height`, `color`, `strokeWidth`, `strokes`: arrays of flat `[x0, y0, x1, y1, …]` fractions (0–1) of `width` and `height` |
 
 ## Versioning
 
 `version` changes whenever a reader of the previous version would misread a record. Readers reject versions they don't know, and the file then opens as a normal PDF.
+
+| Version | What changed |
+|---|---|
+| 1 | The first. Items were drawn into the page content. Later version 1 records can also hold `picture` items. |
+| 2 | Items are saved as annotations (FS-954), and items have `annotation`. |
+
+Chainpen reads versions 1 and 2 and writes version 2. A version 1 record opens with no annotations; `annotation` in a version 1 record rejects it. The next save writes version 2.
 
 ---
 

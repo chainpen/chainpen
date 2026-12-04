@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json.Nodes;
 using Chainpen.Core.Editing;
@@ -85,6 +86,96 @@ public sealed class SessionJsonTests
             back.Document.Items.OfType<PictureItem>().Single().Image.Png);
     }
 
+    /// <summary>The sample with an annotation for every item but the first (FS-954).</summary>
+    private static SessionRecord SampleWithAnnotations()
+    {
+        SessionRecord record = Sample();
+        var annotations = record.Document.Items.Skip(1).Select((item, i) =>
+            KeyValuePair.Create(item.Id, new SavedAnnotation(SavedAnnotation.NameFor(item.Id), new PdfBox(10 + i, 20.25, 110.5 + i, 60))));
+        return record with { Annotations = annotations.ToImmutableDictionary() };
+    }
+
+    [Fact]
+    public void Round_trips_the_annotation_each_item_was_saved_as()
+    {
+        SessionRecord record = SampleWithAnnotations();
+        SessionRecord back = SessionJson.Read(SessionJson.Write(record));
+        Assert.Equal(record.Document, back.Document);
+        Assert.Equal(record.Annotations.OrderBy(pair => pair.Value.Name), back.Annotations.OrderBy(pair => pair.Value.Name));
+        Assert.False(back.Annotations.ContainsKey(record.Document.Items[0].Id));
+
+        JsonNode json = JsonNode.Parse(SessionJson.Write(record))!;
+        Assert.Equal(2, json["version"]!.GetValue<int>());
+        Assert.Null(json["items"]![0]!["annotation"]);
+    }
+
+    [Fact]
+    public void A_version_1_record_still_opens_with_no_annotations()
+    {
+        JsonObject json = JsonNode.Parse(SessionJson.Write(Sample()))!.AsObject();
+        json["version"] = 1;
+        SessionRecord back = SessionJson.Read(Encoding.UTF8.GetBytes(json.ToJsonString()));
+        Assert.Equal(Sample().Document.Items.Count, back.Document.Items.Count);
+        Assert.Contains(back.Document.Items, item => item is PictureItem); // FS-977: version 1 files may hold pictures.
+        Assert.Empty(back.Annotations);
+
+        // Version 1 had no annotations, so one there is a damaged or tampered record.
+        JsonObject withAnnotation = JsonNode.Parse(SessionJson.Write(SampleWithAnnotations()))!.AsObject();
+        withAnnotation["version"] = 1;
+        Assert.Throws<SessionFormatException>(() => SessionJson.Read(Encoding.UTF8.GetBytes(withAnnotation.ToJsonString())));
+    }
+
+    public static TheoryData<string, Action<JsonObject>> BadAnnotations() => new()
+    {
+        { "rect of three numbers", annotation => annotation["rect"] = JsonNode.Parse("[1, 2, 3]") },
+        { "rect turned inside out", annotation => annotation["rect"] = JsonNode.Parse("[100, 2, 3, 40]") },
+        { "rect far off the page", annotation => annotation["rect"] = JsonNode.Parse("[1, 2, 3, 1e9]") },
+        { "rect of text", annotation => annotation["rect"] = JsonNode.Parse("""["a", 2, 3, 4]""") },
+        { "no name", annotation => annotation["name"] = "" },
+        { "huge name", annotation => annotation["name"] = new string('n', 1000) },
+        { "missing rect", annotation => annotation.Remove("rect") },
+        { "extra property", annotation => annotation["subtype"] = "Stamp" },
+    };
+
+    [Theory]
+    [MemberData(nameof(BadAnnotations))]
+    public void Rejects_bad_annotations(string why, Action<JsonObject> spoil)
+    {
+        JsonObject json = JsonNode.Parse(SessionJson.Write(SampleWithAnnotations()))!.AsObject();
+        spoil(json["items"]![1]!["annotation"]!.AsObject());
+        Assert.Throws<SessionFormatException>(() => SessionJson.Read(Encoding.UTF8.GetBytes(json.ToJsonString())));
+        Assert.NotEmpty(why);
+    }
+
+    [Fact]
+    public void Rejects_two_items_with_one_annotation_and_an_annotated_whiteout()
+    {
+        JsonObject json = JsonNode.Parse(SessionJson.Write(SampleWithAnnotations()))!.AsObject();
+        JsonArray items = json["items"]!.AsArray();
+        var shared = (JsonObject)json.DeepClone();
+        shared["items"]![2]!["annotation"]!["name"] = items[1]!["annotation"]!["name"]!.GetValue<string>();
+        Assert.Throws<SessionFormatException>(() => SessionJson.Read(Encoding.UTF8.GetBytes(shared.ToJsonString())));
+
+        var whiteout = (JsonObject)json.DeepClone();
+        JsonObject item = whiteout["items"]![1]!.AsObject();
+        item["type"] = "shape";
+        foreach (string key in item.Select(pair => pair.Key).Except(["type", "id", "page", "x", "y", "annotation"]).ToList())
+        {
+            item.Remove(key);
+        }
+
+        item["shape"] = "whiteout";
+        item["width"] = 10;
+        item["height"] = 10;
+        item["color"] = "#ffffff";
+        item["strokeWidth"] = 1;
+        item["flipX"] = false;
+        item["flipY"] = false;
+        Assert.Throws<SessionFormatException>(() => SessionJson.Read(Encoding.UTF8.GetBytes(whiteout.ToJsonString())));
+        item.Remove("annotation");
+        Assert.NotNull(SessionJson.Read(Encoding.UTF8.GetBytes(whiteout.ToJsonString())));
+    }
+
     [Fact]
     public void Plain_text_leaves_out_bold_and_alignment_so_older_records_read_the_same()
     {
@@ -111,7 +202,8 @@ public sealed class SessionJsonTests
     {
         { "unknown property", """{"surprise":1}""" },
         { "wrong format", """{"format":"something-else"}""" },
-        { "future version", """{"version":2}""" },
+        { "future version", """{"version":3}""" },
+        { "version before the first", """{"version":0}""" },
         { "page count out of range", """{"sourcePageCount":0}""" },
         { "bad fingerprint", """{"base":{"length":8,"sha256":"XYZ"}}""" },
         { "original longer than content", """{"base":{"length":99999,"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}""" },

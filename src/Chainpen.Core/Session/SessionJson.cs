@@ -132,7 +132,7 @@ public static class SessionJson
             json.WriteStartArray("items");
             foreach (Item item in record.Document.Items)
             {
-                WriteItem(json, item);
+                WriteItem(json, item, record.Annotations.TryGetValue(item.Id, out SavedAnnotation annotation) ? annotation : null);
             }
 
             json.WriteEndArray();
@@ -202,7 +202,7 @@ public static class SessionJson
         json.WriteEndObject();
     }
 
-    private static void WriteItem(Utf8JsonWriter json, Item item)
+    private static void WriteItem(Utf8JsonWriter json, Item item, SavedAnnotation? annotation)
     {
         json.WriteStartObject();
         json.WriteString("type", item switch
@@ -288,6 +288,19 @@ public static class SessionJson
                 break;
         }
 
+        if (annotation is { } saved)
+        {
+            json.WriteStartObject("annotation");
+            json.WriteString("name", saved.Name);
+            json.WriteStartArray("rect");
+            json.WriteNumberValue(saved.Rect.Left);
+            json.WriteNumberValue(saved.Rect.Bottom);
+            json.WriteNumberValue(saved.Rect.Right);
+            json.WriteNumberValue(saved.Rect.Top);
+            json.WriteEndArray();
+            json.WriteEndObject();
+        }
+
         json.WriteEndObject();
     }
 
@@ -311,7 +324,7 @@ public static class SessionJson
         }
 
         int version = record.Int("version", 1, int.MaxValue);
-        if (version != SessionRecord.CurrentVersion)
+        if (version is < SessionRecord.OldestReadVersion or > SessionRecord.CurrentVersion)
         {
             throw new SessionFormatException($"Record version {version} isn't supported.");
         }
@@ -371,12 +384,25 @@ public static class SessionJson
 
         var items = ImmutableList.CreateBuilder<Item>();
         var itemIds = new HashSet<ItemId>();
+        var annotations = ImmutableDictionary.CreateBuilder<ItemId, SavedAnnotation>();
+        var annotationNames = new HashSet<string>(StringComparer.Ordinal);
         foreach (JsonElement element in record.Array("items", 0, MaxItems))
         {
-            Item item = ReadItem(new StrictObject(element, "item"), pageIds, images);
+            var properties = new StrictObject(element, "item");
+            Item item = ReadItem(properties, pageIds, images, version, out SavedAnnotation? annotation);
             if (!itemIds.Add(item.Id))
             {
                 throw new SessionFormatException("Two items share an id.");
+            }
+
+            if (annotation is { } saved)
+            {
+                if (!annotationNames.Add(saved.Name))
+                {
+                    throw new SessionFormatException("Two items share an annotation.");
+                }
+
+                annotations.Add(item.Id, saved);
             }
 
             items.Add(item);
@@ -399,7 +425,10 @@ public static class SessionJson
         }
 
         record.EnsureNoOtherProperties();
-        return new SessionRecord(baseStamp, content, sourcePageCount, new DocumentState(pages.ToImmutable(), items.ToImmutable()) { Fields = fields.ToImmutable() });
+        return new SessionRecord(baseStamp, content, sourcePageCount, new DocumentState(pages.ToImmutable(), items.ToImmutable()) { Fields = fields.ToImmutable() })
+        {
+            Annotations = annotations.ToImmutable(),
+        };
     }
 
     private static ByteStamp ReadStamp(StrictObject stamp)
@@ -415,7 +444,12 @@ public static class SessionJson
         return new ByteStamp(length, sha);
     }
 
-    private static Item ReadItem(StrictObject item, HashSet<PageId> pages, Dictionary<Guid, SignatureImage> images)
+    private static Item ReadItem(
+        StrictObject item,
+        HashSet<PageId> pages,
+        Dictionary<Guid, SignatureImage> images,
+        int version,
+        out SavedAnnotation? annotation)
     {
         string type = item.String("type", 16);
         var id = new ItemId(item.Guid("id"));
@@ -506,9 +540,38 @@ public static class SessionJson
             "ink" => ReadInk(item, id, page, x, y),
             _ => throw new SessionFormatException($"Unknown item type '{type}'."),
         };
+
+        // Version 2 (FS-954): the annotation the item was saved as, if any. Whiteout never is one.
+        annotation = null;
+        if (version >= 2 && item.Has("annotation"))
+        {
+            if (result is ShapeItem { Kind: ShapeKind.Whiteout })
+            {
+                throw new SessionFormatException("Whiteout isn't saved as an annotation.");
+            }
+
+            annotation = ReadAnnotation(item.Object("annotation"));
+        }
+
         item.EnsureNoOtherProperties();
         return result;
     }
+
+    private static SavedAnnotation ReadAnnotation(StrictObject annotation)
+    {
+        string name = annotation.String("name", MaxAnnotationName);
+        double[] rect = annotation.Numbers("rect", 4, -MaxCoordinate, MaxCoordinate);
+        annotation.EnsureNoOtherProperties();
+        if (name.Length == 0 || rect[0] > rect[2] || rect[1] > rect[3])
+        {
+            throw new SessionFormatException("An annotation is badly formed.");
+        }
+
+        return new SavedAnnotation(name, new PdfBox(rect[0], rect[1], rect[2], rect[3]));
+    }
+
+    // Chainpen's own names are 41 characters; there's room for more without letting one be huge.
+    private const int MaxAnnotationName = 128;
 
     private static InkItem ReadInk(StrictObject item, ItemId id, PageId page, double x, double y)
     {
@@ -618,6 +681,21 @@ public static class SessionJson
         }
 
         public bool Bool(string name) => Get(name).GetBoolean();
+
+        /// <summary>An array of exactly <paramref name="count"/> finite numbers, each in range.</summary>
+        public double[] Numbers(string name, int count, double min, double max)
+        {
+            JsonElement value = Get(name);
+            if (value.GetArrayLength() != count)
+            {
+                throw new SessionFormatException($"'{name}' should have {count} numbers.");
+            }
+
+            double[] numbers = [.. value.EnumerateArray().Select(number => number.GetDouble())];
+            return numbers.All(number => double.IsFinite(number) && number >= min && number <= max)
+                ? numbers
+                : throw new SessionFormatException($"'{name}' is out of range.");
+        }
 
         /// <summary>Whether an optional property is there (FS-952: "bold" and "align" are left out when not used).</summary>
         public bool Has(string name) => _element.TryGetProperty(name, out _);

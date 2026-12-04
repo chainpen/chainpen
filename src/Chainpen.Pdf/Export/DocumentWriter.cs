@@ -115,7 +115,7 @@ public static partial class DocumentWriter
             throw new InvalidOperationException("PDFium didn't keep the clean original at the start of the working copy.");
         }
 
-        byte[] withRecord = SessionStore.Append(finished, ByteStamp.Of(cleanSource), sourcePages.Count, document);
+        byte[] withRecord = SessionStore.Append(finished, ByteStamp.Of(cleanSource), sourcePages.Count, document, annotations.Saved);
         return new WrittenDocument(withRecord, haveFormsMoved);
     }
 

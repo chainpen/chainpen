@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Security.Cryptography;
 using Chainpen.Core.Model;
 
@@ -12,7 +13,20 @@ namespace Chainpen.Core.Session;
 /// <param name="SourcePageCount">Pages in the clean original, so page references can be checked before use.</param>
 public sealed record SessionRecord(ByteStamp Base, ByteStamp Content, int SourcePageCount, DocumentState Document)
 {
-    public const int CurrentVersion = 1;
+    /// <summary>
+    /// Version 2 (FS-954, FS-977) adds each item's annotation. Version 1, from before items were saved as annotations,
+    /// still opens; its pictures, added without a version change, are read too.
+    /// </summary>
+    public const int CurrentVersion = 2;
+
+    /// <summary>The oldest version still read.</summary>
+    public const int OldestReadVersion = 1;
+
+    /// <summary>
+    /// The standard annotation each item was saved as (FS-954), by item. Whiteout, items under a whiteout, and every
+    /// item in a version 1 record have none.
+    /// </summary>
+    public ImmutableDictionary<ItemId, SavedAnnotation> Annotations { get; init; } = ImmutableDictionary<ItemId, SavedAnnotation>.Empty;
 }
 
 /// <summary>The length and SHA-256 of a prefix of a file.</summary>

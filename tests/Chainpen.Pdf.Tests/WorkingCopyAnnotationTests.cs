@@ -142,6 +142,21 @@ public sealed class WorkingCopyAnnotationTests
         Assert.Equal(SessionStatus.Intact, lookup.Status);
         Assert.Equal(document.Items, lookup.Record!.Document.Items);
 
+        // The record names each item's annotation and where it was (FS-954), so changes made elsewhere can be matched.
+        using (PdfiumDocument asSaved = PdfiumDocument.Open(working))
+        {
+            IReadOnlyList<PdfAnnotation> annotations = asSaved.GetAnnotations(0);
+            Assert.Equal(annotations.Count, lookup.Record.Annotations.Count);
+            foreach (PdfAnnotation annotation in annotations)
+            {
+                SavedAnnotation saved = Assert.Single(lookup.Record.Annotations.Values, saved => saved.Name == annotation.Name);
+                Assert.Equal(saved.Rect.Left, annotation.Rect.Left, 0.01);
+                Assert.Equal(saved.Rect.Bottom, annotation.Rect.Bottom, 0.01);
+                Assert.Equal(saved.Rect.Right, annotation.Rect.Right, 0.01);
+                Assert.Equal(saved.Rect.Top, annotation.Rect.Top, 0.01);
+            }
+        }
+
         // The clean original has none of them: Chainpen restores from it, so nothing is drawn twice.
         using (PdfiumDocument clean = PdfiumDocument.Open(working.AsSpan(0, (int)lookup.Record.Base.Length)))
         {
