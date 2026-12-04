@@ -230,6 +230,14 @@ public sealed partial class PdfiumDocument
             }
         }));
 
+    /// <summary>Whether an annotation's dictionary has an entry, such as /C.</summary>
+    public bool AnnotationHasKey(int pageIndex, int annotationIndex, string key)
+    {
+        bool has = false;
+        WithPage(pageIndex, page => WithAnnotation(page, annotationIndex, annotation => has = FPDFAnnot_HasKey(annotation, key)));
+        return has;
+    }
+
     /// <summary>Sets a string entry of an annotation, such as its /Contents.</summary>
     public void SetAnnotationString(int pageIndex, int annotationIndex, string key, string value) =>
         WithPage(pageIndex, page => WithAnnotation(page, annotationIndex, annotation => PdfiumPageEditor.SetString(annotation, key, value)));

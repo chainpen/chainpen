@@ -69,6 +69,22 @@ public sealed class WorkingCopyAnnotationTests
     }
 
     [Fact]
+    public void A_text_box_has_no_background_colour_so_apps_that_redraw_it_keep_its_words_readable()
+    {
+        // To other apps a text box's /C is its background: Preview, redrawing a retyped one, filled it in the text's
+        // colour and drew the words on top in the same colour. Its colour is in /DA.
+        (byte[] source, SourcePage[] pages) = Source("four-pages.pdf");
+        (DocumentState document, Dictionary<string, Item> items) = OneOfEach(DocumentState.ForSourcePages(4));
+        using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, document).Pdf);
+        var annotations = pdf.GetAnnotations(0).ToList();
+        int Index(string key) => annotations.FindIndex(annotation => annotation.Name == SavedAnnotation.NameFor(items[key].Id));
+
+        Assert.False(pdf.AnnotationHasKey(0, Index("text"), "C"));
+        Assert.True(pdf.AnnotationHasKey(0, Index("text"), "DA"));
+        Assert.True(pdf.AnnotationHasKey(0, Index("tick"), "C"), "other kinds keep their colour in /C");
+    }
+
+    [Fact]
     public void Annotations_carry_the_entries_other_apps_need_to_change_them()
     {
         (byte[] source, SourcePage[] pages) = Source("four-pages.pdf");

@@ -145,8 +145,9 @@ public static partial class DocumentWriter
         switch (item)
         {
             case TextItem text:
-                // Other apps redraw the text with /DA when it's changed there; until then it keeps Chainpen's look.
-                return new AnnotationSpec(name, rect, Contents: text.Text, Color: Rgb(text.Color), Subtype: "FreeText", ExtraKeys: Invariant(
+                // Other apps redraw the text with /DA when it's changed there; until then it keeps Chainpen's look. No /C:
+                // on a text box that's its background, so apps that redraw it (Preview) would fill it in the text's colour.
+                return new AnnotationSpec(name, rect, Contents: text.Text, Subtype: "FreeText", ExtraKeys: Invariant(
                     $"/DA({Colour(text.Color)} rg /Helv {Number(text.FontSize)} Tf)/IT/FreeTextTypeWriter/BS<</W 0>>/Q {Quadding(text.Align)}"));
 
             case MarkItem mark:
