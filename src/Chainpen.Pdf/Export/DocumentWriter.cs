@@ -21,7 +21,7 @@ public sealed record WrittenDocument(byte[] Pdf, bool HaveFormsMoved);
 /// so it can be searched and copied; marks, shapes and drawings are vector paths; signatures are images with a soft
 /// mask. Item positions go through <see cref="PageTransform"/>, the same conversion the screen uses (FR-8.8).
 /// </summary>
-public static class DocumentWriter
+public static partial class DocumentWriter
 {
     /// <summary>
     /// The final copy to send (FR-8.2): a fresh, compact file with no editable record (FR-9.4) and none of the
@@ -104,9 +104,12 @@ public static class DocumentWriter
         bool haveFormsMoved = Arrange(pdf, copySource, sourcePages, document);
         pdf.FillFormFields(document.Fields);
 
-        // The working copy keeps what's under whiteout, so the whiteout can still be moved or deleted (FR-9.2).
-        Draw(pdf, sourcePages, document, redactUnderWhiteout: false);
-        byte[] finished = PdfCompactor.CompactUpdate(pdf.SaveIncremental(), cleanSource.Length);
+        // The working copy keeps what's under whiteout, so the whiteout can still be moved or deleted (FR-9.2). Every
+        // other item is a standard annotation other apps can change (FS-954).
+        var annotations = new WorkingAnnotations();
+        Draw(pdf, sourcePages, document, redactUnderWhiteout: false, annotations);
+        byte[] saved = AnnotationFinisher.Finish(pdf.SaveIncremental(), cleanSource.Length, annotations.Specs);
+        byte[] finished = PdfCompactor.CompactUpdate(saved, cleanSource.Length);
         if (!ByteStamp.Of(cleanSource).MatchesPrefixOf(finished))
         {
             throw new InvalidOperationException("PDFium didn't keep the clean original at the start of the working copy.");
@@ -195,11 +198,20 @@ public static class DocumentWriter
     /// covers is then removed from the page (FS-614); where only part of something is covered and it can't be cut,
     /// that page becomes a picture instead.
     /// </summary>
-    private static void Draw(PdfiumDocument pdf, IReadOnlyList<SourcePage> sourcePages, DocumentState document, bool redactUnderWhiteout)
+    private static void Draw(
+        PdfiumDocument pdf,
+        IReadOnlyList<SourcePage> sourcePages,
+        DocumentState document,
+        bool redactUnderWhiteout,
+        WorkingAnnotations? annotations = null)
     {
         // Text a whiteout lands on is drawn as outlines, not with the embedded font: the font lists every character it
         // was made for, so typed-then-covered digits would otherwise stay in the file.
         HashSet<ItemId> covered = redactUnderWhiteout ? CoveredText(document) : [];
+
+        // In a working copy, anything a whiteout covers stays in the page under it, not an annotation above it, so other
+        // apps hide it as Chainpen does (FS-954).
+        HashSet<ItemId> underWhiteout = annotations is null ? [] : CoveredByWhiteout(document, _ => true);
         EmbeddedFonts fonts = EmbeddedFonts.For(pdf, document.Items.OfType<TextItem>()
             .Where(text => !covered.Contains(text.Id))
             .SelectMany(text => text.Lines));
@@ -237,6 +249,16 @@ public static class DocumentWriter
                 var whiteouts = new List<RedactionArea>();
                 foreach (Item item in items)
                 {
+                    if (annotations is not null && !IsWhiteout(item) && !underWhiteout.Contains(item.Id))
+                    {
+                        if (Annotate(pdf, page, transform, fonts, item, annotations.Specs) is { } annotation)
+                        {
+                            annotations.Saved[item.Id] = annotation;
+                        }
+
+                        continue;
+                    }
+
                     PdfiumObject? drawn = item is TextItem text && covered.Contains(text.Id)
                         ? DrawTextAsOutlines(page, transform.ItemToPdf(new PagePoint(item.X, item.Y)), text)
                         : DrawItem(pdf, page, transform, fonts, item);
@@ -257,7 +279,10 @@ public static class DocumentWriter
     private static bool IsWhiteout(Item item) => item is ShapeItem { Kind: ShapeKind.Whiteout };
 
     /// <summary>Text items a whiteout drawn after them touches, on the same page.</summary>
-    private static HashSet<ItemId> CoveredText(DocumentState document)
+    private static HashSet<ItemId> CoveredText(DocumentState document) => CoveredByWhiteout(document, item => item is TextItem);
+
+    /// <summary>Items of a kind that a whiteout drawn after them touches, on the same page.</summary>
+    private static HashSet<ItemId> CoveredByWhiteout(DocumentState document, Func<Item, bool> kind)
     {
         var covered = new HashSet<ItemId>();
         foreach (PageEntry entry in document.Pages)
@@ -265,15 +290,15 @@ public static class DocumentWriter
             Item[] items = [.. document.ItemsOn(entry.Id)];
             for (int i = 0; i < items.Length; i++)
             {
-                if (items[i] is not TextItem text)
+                if (IsWhiteout(items[i]) || !kind(items[i]))
                 {
                     continue;
                 }
 
-                PageRect bounds = ItemGeometry.Bounds(text, NotoTextMeasurer.Instance);
+                PageRect bounds = ItemGeometry.Bounds(items[i], NotoTextMeasurer.Instance);
                 if (items.Skip(i + 1).Any(later => IsWhiteout(later) && ItemGeometry.Bounds(later, NotoTextMeasurer.Instance).Intersects(bounds)))
                 {
-                    covered.Add(text.Id);
+                    covered.Add(items[i].Id);
                 }
             }
         }

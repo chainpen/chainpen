@@ -541,10 +541,14 @@ public sealed partial class PdfiumPageEditor
     private readonly nint _document;
     private readonly nint _page;
 
-    internal PdfiumPageEditor(nint document, nint page)
+    // When set, objects become part of this annotation's appearance instead of the page's content (FS-954).
+    private readonly nint _annotation;
+
+    internal PdfiumPageEditor(nint document, nint page, nint annotation = 0)
     {
         _document = document;
         _page = page;
+        _annotation = annotation;
     }
 
     /// <param name="x">Left edge of the text.</param>
@@ -702,6 +706,18 @@ public sealed partial class PdfiumPageEditor
         {
             FPDFPageObj_Destroy(obj);
             throw;
+        }
+
+        if (_annotation != 0)
+        {
+            // Unlike inserting into a page, a failed append leaves the object ours to free.
+            if (!FPDFAnnot_AppendObject(_annotation, obj))
+            {
+                FPDFPageObj_Destroy(obj);
+                throw new InvalidOperationException($"PDFium could not add the object to an annotation ({what}).");
+            }
+
+            return new PdfiumObject(obj);
         }
 
         Check(FPDFPage_InsertObject(_page, obj), "insert the object");

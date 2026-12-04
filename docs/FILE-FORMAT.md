@@ -1,16 +1,16 @@
 # Chainpen working-copy format (version 1)
 
-A Chainpen **working copy** is an ordinary PDF that other readers display normally. Chainpen also stores an **editable record** inside it, so it can restore every added item when the file is reopened. Final copies never contain the record.
+A Chainpen **working copy** is an ordinary PDF that other readers display normally. Each added item is a standard PDF annotation, so other apps (Acrobat, Preview, Edge) can change it too. Chainpen also stores an **editable record** inside it, so it can restore every added item exactly when the file is reopened. Final copies never contain the record, and draw every item into the page instead.
 
 Code: `src/Chainpen.Core/Session/` (`SessionStore`, `SessionJson`, `SessionRecord`).
 
 ## Where the record lives
 
-The record is the last **incremental update** in the file. Before it, the file holds the clean original and PDFium's incremental update with the finished pages, so other readers show every item drawn in:
+The record is the last **incremental update** in the file. Before it, the file holds the clean original and PDFium's incremental update with the finished pages, so other readers show every item:
 
 ```
 <the clean original>                    ← "base": every opened and added page, unencrypted, nothing drawn in
-<PDFium's incremental update>           ← pages reordered, rotated and duplicated; items drawn in as PDF content
+<PDFium's incremental update>           ← pages reordered, rotated and duplicated; items added as annotations
                                            (the two together are "content")
 N 0 obj
 <</Type/ChainpenSession/Filter/FlateDecode/Length L>>
@@ -32,6 +32,25 @@ X
 - `/Root`, `/Info`, `/ID` and `/Encrypt` are copied from the previous trailer. `/Prev` points at the previous cross-reference section (classic table or xref stream).
 - Saving again starts from the clean original, not from the last save, so the file doesn't keep growing.
 - Code that writes it: `src/Chainpen.Pdf/Export/DocumentWriter.cs`. A final copy (Export) is written by the same code as a full, compact file with no record and none of the original's unused pages.
+
+## Items as annotations
+
+Every item except whiteout is saved as a standard annotation with its own appearance stream, drawn exactly as a final copy would draw it into the page (the same paths, Noto subset and images). Each has `/F 4` (Print) and a `/NM` of `chainpen-` followed by the item's `id`.
+
+| Item | Annotation | Entries other apps use |
+|---|---|---|
+| `text` | FreeText | `/Contents` (the text), `/DA` (colour, `/Helv` at the item's size), `/IT /FreeTextTypeWriter`, `/Q` (alignment), `/BS` width 0 |
+| `mark` | Stamp | `/C` |
+| `signature` | Stamp | `/F` also has Locked (128), so other apps don't let it be moved or changed |
+| `picture` | Stamp | |
+| `shape` rectangle, ellipse | Square, Circle | `/C`, `/BS` width, `/RD` (how far inside `/Rect` the shape is drawn) |
+| `shape` line, arrow | Line | `/C`, `/BS` width, `/L` (start and end), `/LE [/None /None]` or `[/None /OpenArrow]` |
+| `shape` highlight | Highlight | `/C`, `/QuadPoints` (one area) |
+| `ink` | Ink | `/C`, `/BS` width, `/InkList` |
+
+- **Whiteout** is drawn into the page content, never an annotation. So is anything a later whiteout on the same page overlaps, so other apps hide it under the whiteout as Chainpen does.
+- Annotations are added to the page's `/Annots` in the items' order, so they stack as in Chainpen, above any the page already had.
+- PDFium only builds appearances from page objects for stamps and ink, so each annotation is made as one of those with a private `/ChainpenPending` placeholder, then given its real subtype and the entries above in the same update (`src/Chainpen.Pdf/Export/AnnotationFinisher.cs`). No placeholder is left in a saved file.
 
 ## Detecting changes by other apps
 

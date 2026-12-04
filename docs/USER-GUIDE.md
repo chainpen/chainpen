@@ -61,7 +61,7 @@ Switch to **Organise pages** at the top left. Click pages to select them (Shift-
 
 ## Save and send
 
-- **Save** (⌘S / Ctrl+S) keeps your **working copy**. Reopen it in Chainpen later and everything you added can still be changed. Other PDF readers show the finished pages.
+- **Save** (⌘S / Ctrl+S) keeps your **working copy**. Reopen it in Chainpen later and everything you added can still be changed. Other PDF readers show the finished pages, and in apps such as Acrobat, Preview and Edge your text, ticks, shapes, highlights, drawings and pictures are comments and marks that can be changed there too. Your signature and initials are locked there, and whiteout is part of the page.
 - **Export final copy…** (⌘E / Ctrl+E) makes the **file to send**. It looks the same in every PDF reader and can't be changed. This is the one to email or upload, especially when it contains your signature. It needs a name of its own: Chainpen won't let it replace the file you opened or your working copy.
 - After exporting on a Mac, **Share…** on the notice sends the final copy with Mail, Messages, AirDrop and more.
 - **Print…** (⌘P / Ctrl+P) prints the document as the final copy looks, through your computer's print dialog (on Linux it opens in your PDF viewer to print from there).
