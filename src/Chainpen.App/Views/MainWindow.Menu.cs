@@ -15,6 +15,11 @@ public partial class MainWindow
 {
     private void BuildMenu()
     {
+        // Once per window, however often the menu is built.
+        Platform.AppSettings.Changed -= OnSettingsChangedForMenu;
+        Platform.AppSettings.Changed += OnSettingsChangedForMenu;
+        Closed -= OnClosedForMenu;
+        Closed += OnClosedForMenu;
         _menuItemsNeedingDocument.Clear();
         NativeMenu.SetMenu(this, CreateMenu());
         _menuItemsNeedingDocument.ForEach(item => item.IsEnabled = false);
@@ -51,9 +56,13 @@ public partial class MainWindow
         KeyModifiers command = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
         KeyGesture Keys(Key key, KeyModifiers extra = KeyModifiers.None) => new(key, command | extra);
 
+        // Filled now and whenever Recent changes, not only on Opening: only the macOS menu bar raises Opening, and the
+        // in-window menu on Windows and Linux shows an empty submenu as an item that can't be opened.
         var recent = new NativeMenu();
         var recentItem = new NativeMenuItem(Strings.Menu_OpenRecent) { Menu = recent };
         recent.Opening += (_, _) => FillRecent(recent);
+        FillRecent(recent);
+        _recentMenu = recent;
 
         var file = Menu(Strings.Menu_File,
             Item(Strings.Start_Open, () => _ = ChooseAndOpenAsync(), Keys(Key.O)),
@@ -139,6 +148,8 @@ public partial class MainWindow
 
     private readonly List<NativeMenuItem> _menuItemsNeedingDocument = [];
 
+    private NativeMenu? _recentMenu;
+
     private EditorViewModel? Editor => _viewModel.Editor;
 
     /// <summary>Menu items that need an open document are greyed out on the start screen.</summary>
@@ -181,6 +192,17 @@ public partial class MainWindow
         return new NativeMenuItem(header) { Menu = menu };
     }
 
+    private void OnClosedForMenu(object? sender, EventArgs e) => Platform.AppSettings.Changed -= OnSettingsChangedForMenu;
+
+    private void OnSettingsChangedForMenu(Platform.AppSettings settings) =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            if (_recentMenu is { } recent)
+            {
+                FillRecent(recent);
+            }
+        });
+
     private void FillRecent(NativeMenu recent)
     {
         recent.Items.Clear();
@@ -194,7 +216,12 @@ public partial class MainWindow
         foreach (Platform.RecentFile file in files)
         {
             string path = file.Path;
-            recent.Items.Add(new NativeMenuItem(Path.GetFileName(path)) { Command = new RelayCommand(() => WhenNoDialog(() => _ = OpenPathsAsync([path]))) });
+            // The tooltip tells apart files of the same name in different folders.
+            recent.Items.Add(new NativeMenuItem(Path.GetFileName(path))
+            {
+                ToolTip = path,
+                Command = new RelayCommand(() => WhenNoDialog(() => _ = OpenPathsAsync([path]))),
+            });
         }
     }
 
