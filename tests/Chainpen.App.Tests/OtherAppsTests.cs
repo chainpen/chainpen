@@ -95,19 +95,21 @@ public sealed class OtherAppsTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Export_says_other_apps_comments_are_drawn_in_and_warns_about_a_sticky_notes_words()
+    public async Task Export_says_other_apps_comments_are_drawn_in_and_offers_a_choice_for_notes()
     {
-        using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
+        string path = Path.Combine(_folder, "comments.pdf");
+        File.Copy(TestFiles.Sample("comments-from-other-apps.pdf"), path);
+        using var s = await Session.OpenAsync(path);
         Assert.Equal(12, s.Editor.OtherAppsComments().Count);
 
         s.Editor.ExportCommand.Execute(null);
         await Pump(() => s.Dialog<ExportDialog>() is not null);
         ExportDialog dialog = s.Dialog<ExportDialog>()!;
+        dialog.UseFolder(_folder);
         await Pump(() => true);
         Control section = dialog.FindControl<Control>("CommentsSection")!;
         Assert.True(section.IsVisible);
-        Assert.Contains("12 comments and marks from other apps are drawn into the page, so they can’t be changed.", TextIn(section), StringComparison.Ordinal);
-        Assert.Contains("A sticky note’s words only show when it’s opened", TextIn(section), StringComparison.Ordinal);
+        Assert.Contains("11 comments and marks from other apps are drawn into the page, so they can’t be changed.", TextIn(section), StringComparison.Ordinal);
 
         // "See what they are" opens the list from the keyboard, and closes it again.
         Button toggle = dialog.FindControl<Button>("CommentsToggle")!;
@@ -118,24 +120,63 @@ public sealed class OtherAppsTests : IDisposable
         s.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         await Pump(() => rows.IsVisible);
         string listed = TextIn(rows);
-        foreach (string kind in (string[])["Text box", "Drawing", "Rectangle", "Highlight", "Stamp", "Sticky note", "Underline or strike-through", "Ellipse", "Line"])
+        foreach (string kind in (string[])["Text box", "Drawing", "Rectangle", "Highlight", "Stamp", "Underline or strike-through", "Ellipse", "Line"])
         {
             Assert.Contains(kind, listed, StringComparison.Ordinal);
         }
 
+        Assert.DoesNotContain("Sticky note", listed, StringComparison.Ordinal);
         Assert.Equal("Hide the list", toggle.Content);
-        Save(s.Window, "fs954-a10-export-comments");
         s.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         s.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         await Pump(() => !rows.IsVisible);
 
-        // "Show me" closes the dialog and selects the sticky note, so it can be read first.
-        Button show = dialog.FindControl<Button>("ShowStickyNote")!;
-        show.Focus(NavigationMethod.Tab);
+        // N8: the note's words go on a last page unless they're left out, chosen from the keyboard.
+        Control notes = dialog.FindControl<Control>("NotesSection")!;
+        Assert.True(notes.IsVisible);
+        Assert.Contains("Notes (1, including 1 from another app)", TextIn(notes), StringComparison.Ordinal);
+        RadioButton lastPage = dialog.FindControl<RadioButton>("NotesOnLastPage")!;
+        RadioButton leaveOut = dialog.FindControl<RadioButton>("NotesLeftOut")!;
+        Assert.True(lastPage.IsChecked);
+        Assert.False(dialog.FindControl<CheckBox>("IncludeResolved")!.IsVisible, "no note is resolved");
+        Assert.Equal("Leave them out", Avalonia.Automation.AutomationProperties.GetName(leaveOut));
+        Save(s.Window, "notes-n8-export");
+        lastPage.Focus(NavigationMethod.Tab);
+        Assert.True(lastPage.IsFocused);
+        s.Window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        s.Window.KeyRelease(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+        await Pump(() => leaveOut.IsChecked == true);
+        Assert.True(leaveOut.IsFocused);
+
+        dialog.FindControl<TextBox>("FileName")!.Text = "to-send.pdf";
+        dialog.FindControl<Button>("ExportButton")!.Focus(NavigationMethod.Tab);
         s.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        await Pump(() => s.Dialog<ExportDialog>() is null);
-        Assert.Equal("Note selected", s.Editor.OptionsTitle);
+        await Pump(() => s.Editor.HasExportedNotice);
+        using Pdf.Pdfium.PdfiumDocument final = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(Path.Combine(_folder, "to-send.pdf")));
+        Assert.Equal(2, final.PageCount);
+        Assert.DoesNotContain("Please also initial page 2", final.GetText(0), StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public async Task Export_lists_notes_on_a_last_page_by_default()
+    {
+        string path = Path.Combine(_folder, "comments.pdf");
+        File.Copy(TestFiles.Sample("comments-from-other-apps.pdf"), path);
+        using var s = await Session.OpenAsync(path);
+        s.Editor.ExportCommand.Execute(null);
+        await Pump(() => s.Dialog<ExportDialog>() is not null);
+        ExportDialog dialog = s.Dialog<ExportDialog>()!;
+        dialog.UseFolder(_folder);
+        dialog.FindControl<TextBox>("FileName")!.Text = "to-send.pdf";
+        dialog.FindControl<Button>("ExportButton")!.Focus(NavigationMethod.Tab);
+        s.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await Pump(() => s.Editor.HasExportedNotice);
+        using Pdf.Pdfium.PdfiumDocument final = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(Path.Combine(_folder, "to-send.pdf")));
+        Assert.Equal(3, final.PageCount);
+        Assert.Contains("Please also initial page 2", final.GetText(2), StringComparison.Ordinal);
+        Assert.Contains("Note 1", final.GetText(2), StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

@@ -45,7 +45,7 @@ New keys since the translations were drafted, to check with the rest:
 - FS-954 (editable in other PDF apps): `Editor_SavedForOtherApps`, `Editor_OtherAppsCanChangeEdits`,
   `Editor_ToSendACopyNoOneCanChange`, `Editor_LockedInOtherApps`, `Editor_SignatureLockedInOtherAppsDetail`,
   `Comment_*` (kinds of comment and what can be done with them), `Export_CommentsDrawnIn_One`,
-  `Export_CommentsDrawnIn_Other`, `Export_StickyNoteWordsNotKept`, `Export_SeeWhatTheyAre`, `Export_HideTheList`,
+  `Export_CommentsDrawnIn_Other`, `Export_SeeWhatTheyAre`, `Export_HideTheList`,
   `Editor_PdfHasCommentsFromAnotherApp_One`, `Editor_PdfHasCommentsFromAnotherApp_Other`,
   `Editor_SelectOneToSeeWhatYouCanDo`, `Editor_WhatCanIChange`, `Editor_CommentDeleted`, `Editor_SeveralComments`,
   `Editor_FormFieldsAreLocked`, `Editor_FormFieldsAreLockedDetail`, `Comment_TextBoxDetail`,
@@ -53,4 +53,7 @@ New keys since the translations were drafted, to check with the rest:
   changes in another app), `Item_Signature`, `Item_Picture`, `Editor_WorkingCopyChangedElsewhere`,
   `Editor_SavedByPreview`, `Editor_SavedByPreviewDetail`, `Editor_WhatCameBack`, `Editor_WorkingCopySavedByPreview`,
   `Editor_FoundAgainAfterPreview`, `Editor_WhiteoutFixedDetail`, `CameBack_*`.
-- Notes: `Item_Note`, `Editor_NoteSelected`, `Editor_NoteDeleted`, `Editor_SeveralNotes`.
+- Notes: `Item_Note`, `Editor_NoteSelected`, `Editor_NoteDeleted`, `Editor_SeveralNotes`, `Export_NotesCount`,
+  `Export_NotesCountFromOtherApps_One`, `Export_NotesCountFromOtherApps_Other`, `Export_AddTheirWordsOnALastPage`,
+  `Export_AddTheirWordsDetail`, `Export_LeaveThemOut`, `Export_LeaveThemOutDetail`, `Export_IncludeResolvedNotes`, and in
+  `Chainpen.Pdf` the final copy's notes page: `NotesPage_*`.

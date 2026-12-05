@@ -780,7 +780,6 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>ほとんどは、追加したものと同じようにここで変更できます。</value></data>
   <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件はページに描き込まれ、変更できなくなります。</value></data>
   <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>他のアプリのコメントやマーク {0} 件はページに描き込まれ、変更できなくなります。</value></data>
-  <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>付箋の内容は開いたときにだけ表示されるため、最終版ではアイコンだけになり、内容は残りません。</value></data>
   <data name="RoundTrip_Title" xml:space="preserve"><value>{0} は他のアプリで変更されました</value></data>
   <data name="RoundTrip_Intro" xml:space="preserve"><value>{0} に保存した後、他の PDF アプリであなたの編集が変更されました。Chainpen は現在の状態で開いています:</value></data>
   <data name="RoundTrip_IntroNoTime" xml:space="preserve"><value>保存した後、他の PDF アプリであなたの編集が変更されました。Chainpen は現在の状態で開いています:</value></data>
@@ -820,4 +819,12 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Editor_NoteSelected" xml:space="preserve"><value>メモを選択中</value></data>
   <data name="Editor_NoteDeleted" xml:space="preserve"><value>メモを削除しました</value></data>
   <data name="Editor_SeveralNotes" xml:space="preserve"><value>メモ{0}件</value></data>
+  <data name="Export_NotesCount" xml:space="preserve"><value>メモ（{0}件）</value></data>
+  <data name="Export_NotesCountFromOtherApps_One" xml:space="preserve"><value>メモ（{0}件、うち{1}件は別のアプリから）</value></data>
+  <data name="Export_NotesCountFromOtherApps_Other" xml:space="preserve"><value>メモ（{0}件、うち{1}件は別のアプリから）</value></data>
+  <data name="Export_AddTheirWordsOnALastPage" xml:space="preserve"><value>内容を最後のページに追加</value></data>
+  <data name="Export_AddTheirWordsDetail" xml:space="preserve"><value>各メモの位置に小さな番号が付き、最後のページにすべてのメモと返信が全文で載ります。</value></data>
+  <data name="Export_LeaveThemOut" xml:space="preserve"><value>含めない</value></data>
+  <data name="Export_LeaveThemOutDetail" xml:space="preserve"><value>最終版にはメモが入りません。作業用コピーには残ります。</value></data>
+  <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>解決済みのメモも含める</value></data>
 </root>

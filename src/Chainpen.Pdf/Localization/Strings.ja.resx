@@ -12,4 +12,8 @@
   <data name="Open_CantReadMessage" xml:space="preserve"><value>Chainpenに{0}を読み込む権限がないか、ファイルがもう存在しません。書類フォルダに移動して、もう一度お試しください。</value></data>
   <data name="Open_NothingOpened" xml:space="preserve"><value>何も開けませんでした。</value></data>
   <data name="Field_LabelPart" xml:space="preserve"><value>{0}、パート{1}</value></data>
+  <data name="NotesPage_Title" xml:space="preserve"><value>メモ</value></data>
+  <data name="NotesPage_NoteOnPage" xml:space="preserve"><value>メモ{0} · {1}ページ</value></data>
+  <data name="NotesPage_Resolved" xml:space="preserve"><value>解決済み</value></data>
+  <data name="NotesPage_Reply" xml:space="preserve"><value>返信</value></data>
 </root>

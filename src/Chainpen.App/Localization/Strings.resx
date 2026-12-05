@@ -780,7 +780,6 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>You can change most of them here, like anything you add.</value></data>
   <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>{0} comment or mark from another app is drawn into the page, so it can’t be changed.</value></data>
   <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>{0} comments and marks from other apps are drawn into the page, so they can’t be changed.</value></data>
-  <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>A sticky note’s words only show when it’s opened, so in the final copy it’s just a note icon and its words aren’t kept.</value></data>
   <data name="RoundTrip_Title" xml:space="preserve"><value>{0} was changed in another app</value></data>
   <data name="RoundTrip_Intro" xml:space="preserve"><value>Since you saved it at {0}, someone changed your edits in another PDF app. Chainpen has opened it as it is now:</value></data>
   <data name="RoundTrip_IntroNoTime" xml:space="preserve"><value>Since you saved it, someone changed your edits in another PDF app. Chainpen has opened it as it is now:</value></data>
@@ -820,4 +819,12 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Editor_NoteSelected" xml:space="preserve"><value>Note selected</value></data>
   <data name="Editor_NoteDeleted" xml:space="preserve"><value>Note deleted</value></data>
   <data name="Editor_SeveralNotes" xml:space="preserve"><value>{0} notes</value></data>
+  <data name="Export_NotesCount" xml:space="preserve"><value>Notes ({0})</value></data>
+  <data name="Export_NotesCountFromOtherApps_One" xml:space="preserve"><value>Notes ({0}, including {1} from another app)</value></data>
+  <data name="Export_NotesCountFromOtherApps_Other" xml:space="preserve"><value>Notes ({0}, including {1} from other apps)</value></data>
+  <data name="Export_AddTheirWordsOnALastPage" xml:space="preserve"><value>Add their words on a last page</value></data>
+  <data name="Export_AddTheirWordsDetail" xml:space="preserve"><value>Each note’s place gets a small number, and a page at the end lists every note and reply in full.</value></data>
+  <data name="Export_LeaveThemOut" xml:space="preserve"><value>Leave them out</value></data>
+  <data name="Export_LeaveThemOutDetail" xml:space="preserve"><value>The final copy shows the form without notes. Your working copy keeps them.</value></data>
+  <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>Include resolved notes</value></data>
 </root>

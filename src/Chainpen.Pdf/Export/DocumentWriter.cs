@@ -29,23 +29,60 @@ public static partial class DocumentWriter
     /// </summary>
     /// <param name="cleanSource">The source document as Chainpen holds it: all opened and added pages, unencrypted.</param>
     /// <param name="sourcePages">Crop box and /Rotate of each source page.</param>
-    public static WrittenDocument FinalCopy(byte[] cleanSource, IReadOnlyList<SourcePage> sourcePages, DocumentState document)
+    /// <param name="notes">What to do with notes (N8); by default their words go on a last page and resolved ones are left out.</param>
+    public static WrittenDocument FinalCopy(byte[] cleanSource, IReadOnlyList<SourcePage> sourcePages, DocumentState document, NotesInFinalCopy? notes = null)
     {
         ArgumentNullException.ThrowIfNull(cleanSource);
+        ArgumentNullException.ThrowIfNull(sourcePages);
+        notes ??= NotesInFinalCopy.Default;
         // Declared first so it's disposed last: copied pages link into it until the result is saved.
         using var copySource = new CopySource(cleanSource);
         using PdfiumDocument pdf = PdfiumDocument.Open(cleanSource);
+
+        // Other apps' notes on pages whose comments never became items (they hadn't loaded) are listed too.
+        document = WithEveryComment(pdf, sourcePages, document);
         bool haveFormsMoved = Arrange(pdf, copySource, sourcePages, document);
 
         // FS-954 (A10): comments and marks from other apps are drawn into the page where they are now, so they can't
-        // be changed, under the person's own edits.
+        // be changed, under the person's own edits. Notes aren't (N8): a note's icon says nothing without its words.
         MatchComments(pdf, sourcePages, document);
+        for (int i = 0; i < pdf.PageCount; i++)
+        {
+            pdf.RemoveNotes(i);
+        }
+
         DrawCommentsIn(pdf);
+
+        // Notes' words go on pages added at the end, with each note's number where its pin was.
+        Dictionary<ItemId, int> listed = ListedNotes(document, notes);
+        PageEntry last = document.Pages[^1];
+        PageSize notesSize = new PageTransform(sourcePages[last.SourceIndex], last.Rotation).DisplaySize;
+        List<List<NotesLine>> notesPages = NotesPages(document, listed, notes, notesSize);
 
         // Before drawing, so a whiteout's redaction also covers a filled field (FS-950).
         pdf.FillFormFields(document.Fields);
-        Draw(pdf, sourcePages, document, redactUnderWhiteout: true);
+        EmbeddedFonts fonts = Draw(pdf, sourcePages, document, redactUnderWhiteout: true, markers: listed,
+            extraText: [.. notesPages.SelectMany(page => page).Select(line => line.Text), .. listed.Values.Select(number => number.ToString(System.Globalization.CultureInfo.InvariantCulture))]);
+        AddNotesPages(pdf, fonts, notesPages, notesSize);
         return new WrittenDocument(Finished(pdf.SaveCopy(removeSecurity: true), document), haveFormsMoved);
+    }
+
+    /// <summary>The document with the comments of every page it uses as items, as the editor adds them when pages load.</summary>
+    private static DocumentState WithEveryComment(PdfiumDocument pdf, IReadOnlyList<SourcePage> sourcePages, DocumentState document)
+    {
+        foreach (int source in document.Pages.Select(entry => entry.SourceIndex).Distinct().Where(source => !document.CommentPages.Contains(source)).ToList())
+        {
+            try
+            {
+                document = document.WithCommentsOf(source, Import.CommentReader.Read(pdf, source), entry => new PageTransform(sourcePages[entry.SourceIndex], entry.Rotation));
+            }
+            catch (PdfPageException)
+            {
+                // A damaged page keeps its comments as they are, as it did before.
+            }
+        }
+
+        return document;
     }
 
     /// <summary>
@@ -241,12 +278,17 @@ public static partial class DocumentWriter
     /// covers is then removed from the page (FS-614); where only part of something is covered and it can't be cut,
     /// that page becomes a picture instead.
     /// </summary>
-    private static void Draw(
+    /// <param name="markers">In a final copy, the number to draw where each listed note's pin was (N8).</param>
+    /// <param name="extraText">Text drawn elsewhere with the same fonts, such as the notes pages.</param>
+    /// <returns>The fonts embedded for the text.</returns>
+    private static EmbeddedFonts Draw(
         PdfiumDocument pdf,
         IReadOnlyList<SourcePage> sourcePages,
         DocumentState document,
         bool redactUnderWhiteout,
-        WorkingAnnotations? annotations = null)
+        WorkingAnnotations? annotations = null,
+        Dictionary<ItemId, int>? markers = null,
+        IEnumerable<string>? extraText = null)
     {
         // Text a whiteout lands on is drawn as outlines, not with the embedded font: the font lists every character it
         // was made for, so typed-then-covered digits would otherwise stay in the file.
@@ -257,7 +299,8 @@ public static partial class DocumentWriter
         HashSet<ItemId> underWhiteout = annotations is null ? [] : CoveredByWhiteout(document, item => item is not NoteItem);
         EmbeddedFonts fonts = EmbeddedFonts.For(pdf, document.Items.OfType<TextItem>()
             .Where(text => !covered.Contains(text.Id))
-            .SelectMany(text => text.Lines));
+            .SelectMany(text => text.Lines)
+            .Concat(extraText ?? []));
 
         for (int i = 0; i < document.Pages.Length; i++)
         {
@@ -299,6 +342,10 @@ public static partial class DocumentWriter
                         {
                             AnnotateNote(page, transform, cropBox, note, annotations);
                         }
+                        else if (markers is not null && markers.TryGetValue(note.Id, out int number))
+                        {
+                            DrawMarker(page, fonts, transform, note, number);
+                        }
 
                         continue;
                     }
@@ -328,6 +375,8 @@ public static partial class DocumentWriter
                 }
             });
         }
+
+        return fonts;
     }
 
     private static bool IsWhiteout(Item item) => item is ShapeItem { Kind: ShapeKind.Whiteout };

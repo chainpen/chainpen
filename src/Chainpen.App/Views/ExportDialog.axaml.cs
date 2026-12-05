@@ -61,7 +61,8 @@ public partial class ExportDialog : UserControl
         FileName.TextChanged += (_, _) => UpdateNotes();
         UpdateNotes();
         ShowGaps(request.Gaps, request.PageCount);
-        ShowCommentsDrawnIn(request.CommentsDrawnIn, request.StickyNote);
+        ShowCommentsDrawnIn(request.CommentsDrawnIn);
+        ShowNotes(request);
         Loaded += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(
             () =>
             {
@@ -80,11 +81,8 @@ public partial class ExportDialog : UserControl
         };
     }
 
-    /// <summary>
-    /// FS-954 (A10): how many of other apps' comments and marks are drawn into the page, which ones on request, and
-    /// that a sticky note's words can't go with it.
-    /// </summary>
-    private void ShowCommentsDrawnIn(IReadOnlyList<Core.Model.Comment> comments, Core.Model.ItemId? stickyNote)
+    /// <summary>FS-954 (A10): how many of other apps' comments and marks are drawn into the page, and which ones on request.</summary>
+    private void ShowCommentsDrawnIn(IReadOnlyList<Core.Model.Comment> comments)
     {
         if (comments.Count == 0)
         {
@@ -93,7 +91,6 @@ public partial class ExportDialog : UserControl
 
         CommentsSection.IsVisible = true;
         CommentsHeading.Text = Text.Plural(comments.Count, Strings.Export_CommentsDrawnIn_One, Strings.Export_CommentsDrawnIn_Other);
-        StickyNoteWarning.IsVisible = stickyNote is not null;
         foreach ((Core.Model.CommentKind kind, _, int count) in CommentWords.Summary(comments)
             .GroupBy(row => row.Kind)
             .Select(group => (group.Key, group.First().Access, group.Sum(row => row.Count))))
@@ -107,13 +104,40 @@ public partial class ExportDialog : UserControl
         }
     }
 
-    private void OnShowStickyNote(object? sender, RoutedEventArgs e)
+    /// <summary>N8: how many notes there are, and whether their words go on a last page or are left out.</summary>
+    private void ShowNotes(ExportRequest request)
     {
-        if (_request.StickyNote is { } note)
+        if (request.NoteCount == 0)
         {
-            _result.TrySetResult(new ShowItemChoice(note));
+            return;
+        }
+
+        NotesSection.IsVisible = true;
+        NotesHeading.Text = request.NotesFromOtherApps == 0
+            ? Text.Format(Strings.Export_NotesCount, request.NoteCount)
+            : Text.Format(request.NotesFromOtherApps == 1 ? Strings.Export_NotesCountFromOtherApps_One : Strings.Export_NotesCountFromOtherApps_Other,
+                request.NoteCount, request.NotesFromOtherApps);
+        IncludeResolved.IsVisible = request.ResolvedNoteCount > 0;
+
+        // A pair of choices: the arrow keys move between them and choose, as in any radio group; Tab still stops at each.
+        foreach ((RadioButton from, RadioButton to) in new[] { (NotesOnLastPage, NotesLeftOut), (NotesLeftOut, NotesOnLastPage) })
+        {
+            from.KeyDown += (_, e) =>
+            {
+                if (e.Key is Key.Up or Key.Down or Key.Left or Key.Right)
+                {
+                    to.IsChecked = true;
+                    to.Focus(NavigationMethod.Directional);
+                    e.Handled = true;
+                }
+            };
         }
     }
+
+    /// <summary>What the final copy does with notes, as chosen.</summary>
+    private Pdf.Export.NotesInFinalCopy? NotesChoice => NotesSection.IsVisible
+        ? new Pdf.Export.NotesInFinalCopy(NotesLeftOut.IsChecked == true ? Pdf.Export.NotesChoice.LeaveOut : Pdf.Export.NotesChoice.LastPage, IncludeResolved.IsChecked == true)
+        : null;
 
     private void OnToggleComments(object? sender, RoutedEventArgs e)
     {
@@ -318,7 +342,10 @@ public partial class ExportDialog : UserControl
             return;
         }
 
-        _result.TrySetResult(new ExportChoice(path, AlsoSave.IsVisible && AlsoSave.IsChecked == true, LockFields.IsVisible && LockFields.IsChecked == true));
+        _result.TrySetResult(new ExportChoice(path, AlsoSave.IsVisible && AlsoSave.IsChecked == true, LockFields.IsVisible && LockFields.IsChecked == true)
+        {
+            Notes = NotesChoice,
+        });
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e) => _result.TrySetResult(null);

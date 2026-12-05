@@ -780,7 +780,6 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Editor_YouCanChangeMostOfThem" xml:space="preserve"><value>Die meisten können Sie hier ändern, wie alles, was Sie hinzufügen.</value></data>
   <data name="Export_CommentsDrawnIn_One" xml:space="preserve"><value>{0} Kommentar oder Markierung aus einer anderen App wird in die Seite gezeichnet und lässt sich dann nicht mehr ändern.</value></data>
   <data name="Export_CommentsDrawnIn_Other" xml:space="preserve"><value>{0} Kommentare und Markierungen aus anderen Apps werden in die Seite gezeichnet und lassen sich dann nicht mehr ändern.</value></data>
-  <data name="Export_StickyNoteWordsNotKept" xml:space="preserve"><value>Der Text einer Notiz erscheint erst, wenn sie geöffnet wird. In der Endfassung ist sie daher nur ein Notizsymbol, und ihr Text bleibt nicht erhalten.</value></data>
   <data name="RoundTrip_Title" xml:space="preserve"><value>{0} wurde in einer anderen App geändert</value></data>
   <data name="RoundTrip_Intro" xml:space="preserve"><value>Seit Sie die Datei um {0} gespeichert haben, wurden Ihre Änderungen in einer anderen PDF-App geändert. Chainpen hat sie so geöffnet, wie sie jetzt ist:</value></data>
   <data name="RoundTrip_IntroNoTime" xml:space="preserve"><value>Seit Sie die Datei gespeichert haben, wurden Ihre Änderungen in einer anderen PDF-App geändert. Chainpen hat sie so geöffnet, wie sie jetzt ist:</value></data>
@@ -820,4 +819,12 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Editor_NoteSelected" xml:space="preserve"><value>Notiz ausgewählt</value></data>
   <data name="Editor_NoteDeleted" xml:space="preserve"><value>Notiz gelöscht</value></data>
   <data name="Editor_SeveralNotes" xml:space="preserve"><value>{0} Notizen</value></data>
+  <data name="Export_NotesCount" xml:space="preserve"><value>Notizen ({0})</value></data>
+  <data name="Export_NotesCountFromOtherApps_One" xml:space="preserve"><value>Notizen ({0}, davon {1} aus einer anderen App)</value></data>
+  <data name="Export_NotesCountFromOtherApps_Other" xml:space="preserve"><value>Notizen ({0}, davon {1} aus anderen Apps)</value></data>
+  <data name="Export_AddTheirWordsOnALastPage" xml:space="preserve"><value>Ihren Text auf einer letzten Seite hinzufügen</value></data>
+  <data name="Export_AddTheirWordsDetail" xml:space="preserve"><value>Jede Notiz bekommt an ihrer Stelle eine kleine Nummer, und eine Seite am Ende führt jede Notiz und Antwort vollständig auf.</value></data>
+  <data name="Export_LeaveThemOut" xml:space="preserve"><value>Weglassen</value></data>
+  <data name="Export_LeaveThemOutDetail" xml:space="preserve"><value>Die Endfassung zeigt das Formular ohne Notizen. Ihre Arbeitskopie behält sie.</value></data>
+  <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>Erledigte Notizen einschließen</value></data>
 </root>

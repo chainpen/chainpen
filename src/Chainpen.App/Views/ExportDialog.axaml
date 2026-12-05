@@ -53,19 +53,38 @@
                             <c:StrokeIcon Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" VerticalAlignment="Top" Margin="0,2,0,0" />
                             <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBlock x:Name="CommentsHeading" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                <DockPanel x:Name="StickyNoteWarning" IsVisible="False">
-                                    <Button x:Name="ShowStickyNote" DockPanel.Dock="Right" Classes="small" VerticalAlignment="Center" Margin="12,0,0,0"
-                                            Content="{x:Static l:Strings.Export_ShowMe}" Click="OnShowStickyNote" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <c:StrokeIcon Data="{StaticResource IconWarning}" Size="16" Foreground="{DynamicResource Warning}" VerticalAlignment="Top" />
-                                        <TextBlock FontSize="13" TextWrapping="Wrap" MaxWidth="420" Text="{x:Static l:Strings.Export_StickyNoteWordsNotKept}" />
-                                    </StackPanel>
-                                </DockPanel>
                                 <Button x:Name="CommentsToggle" Classes="small" HorizontalAlignment="Left" Margin="0,6,0,0"
                                         Content="{x:Static l:Strings.Export_SeeWhatTheyAre}" Click="OnToggleComments" />
                                 <StackPanel x:Name="CommentRows" Spacing="4" Margin="0,6,0,0" IsVisible="False" />
                             </StackPanel>
                         </Grid>
+                    </Border>
+
+                    <!-- N8: notes' words on a last page, or left out; resolved ones only when asked for. -->
+                    <Border x:Name="NotesSection" Margin="0,18,0,0" IsVisible="False" CornerRadius="12" Padding="14,10,14,8"
+                            BorderThickness="1" BorderBrush="{DynamicResource BorderControl}">
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="NotesHeading" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <RadioButton x:Name="NotesOnLastPage" Classes="choice" GroupName="Notes" IsChecked="True"
+                                         AutomationProperties.Name="{x:Static l:Strings.Export_AddTheirWordsOnALastPage}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{x:Static l:Strings.Export_AddTheirWordsOnALastPage}" />
+                                    <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap" MaxWidth="520"
+                                               Text="{x:Static l:Strings.Export_AddTheirWordsDetail}" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NotesLeftOut" Classes="choice" GroupName="Notes" Margin="0,6,0,0"
+                                         AutomationProperties.Name="{x:Static l:Strings.Export_LeaveThemOut}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{x:Static l:Strings.Export_LeaveThemOut}" />
+                                    <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap" MaxWidth="520"
+                                               Text="{x:Static l:Strings.Export_LeaveThemOutDetail}" />
+                                </StackPanel>
+                            </RadioButton>
+                            <CheckBox x:Name="IncludeResolved" Margin="28,6,0,0" IsVisible="False"
+                                      IsEnabled="{Binding #NotesOnLastPage.IsChecked}"
+                                      Content="{x:Static l:Strings.Export_IncludeResolvedNotes}" />
+                        </StackPanel>
                     </Border>
 
                     <!-- FS-950: a filled form can be locked so whoever receives it can't change the answers. -->

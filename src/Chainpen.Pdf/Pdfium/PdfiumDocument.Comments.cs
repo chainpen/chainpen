@@ -242,6 +242,32 @@ public sealed partial class PdfiumDocument
     public void SetAnnotationString(int pageIndex, int annotationIndex, string key, string value) =>
         WithPage(pageIndex, page => WithAnnotation(page, annotationIndex, annotation => PdfiumPageEditor.SetString(annotation, key, value)));
 
+    /// <summary>
+    /// Removes every note from a page (N8): each Text annotation (notes, their replies and review states) with its
+    /// pop-up window. Returns how many went.
+    /// </summary>
+    public int RemoveNotes(int pageIndex)
+    {
+        int[] notes;
+        try
+        {
+            notes = [.. GetAnnotations(pageIndex).Select((annotation, index) => (annotation, index))
+                .Where(pair => pair.annotation.Subtype == FPDF_ANNOT_TEXT)
+                .Select(pair => pair.index)];
+        }
+        catch (PdfPageException)
+        {
+            return 0;
+        }
+
+        if (notes.Length > 0)
+        {
+            RemoveAnnotations(pageIndex, notes);
+        }
+
+        return notes.Length;
+    }
+
     /// <summary>Removes annotations by index, with the pop-up windows that showed their words.</summary>
     public void RemoveAnnotations(int pageIndex, IReadOnlyCollection<int> indexes)
     {

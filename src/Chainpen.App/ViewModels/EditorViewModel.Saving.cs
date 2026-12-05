@@ -26,8 +26,12 @@ public sealed record ExportRequest(string SuggestedName, string Folder, long Siz
     /// <summary>Other apps' comments and marks on the document's pages, which the final copy draws in (FS-954, A10).</summary>
     public IReadOnlyList<Chainpen.Core.Model.Comment> CommentsDrawnIn { get; init; } = [];
 
-    /// <summary>A sticky note among them, whose words a final copy can't keep: "Show me" selects it (A10).</summary>
-    public Chainpen.Core.Model.ItemId? StickyNote { get; init; }
+    /// <summary>Notes in the document (N8): all of them, those other apps wrote, and those resolved.</summary>
+    public int NoteCount { get; init; }
+
+    public int NotesFromOtherApps { get; init; }
+
+    public int ResolvedNoteCount { get; init; }
 
     /// <summary>
     /// The document's own files: the one it was opened from and its working copy. The final copy can't take either
@@ -50,13 +54,15 @@ public abstract record ExportDecision;
 
 /// <summary>Where the person chose to put the final copy, and whether to save the working copy too.</summary>
 /// <param name="LockFormFields">Make the form's fields read-only in the final copy, so the answers can't be changed.</param>
-public sealed record ExportChoice(string Path, bool AlsoSaveWorkingCopy, bool LockFormFields = false) : ExportDecision;
+public sealed record ExportChoice(string Path, bool AlsoSaveWorkingCopy, bool LockFormFields = false) : ExportDecision
+{
+    /// <summary>What to do with notes (N8); null when there are none.</summary>
+    public Pdf.Export.NotesInFinalCopy? Notes { get; init; }
+}
 
 /// <summary>Show me: look at this possible gap before exporting.</summary>
 public sealed record CheckGapChoice(int GapIndex) : ExportDecision;
 
-/// <summary>"Show me" on the sticky-note warning (FS-954, A10): close the dialog and select the note.</summary>
-public sealed record ShowItemChoice(Chainpen.Core.Model.ItemId Item) : ExportDecision;
 
 /// <summary>The green notice after exporting (🎨 8).</summary>
 public sealed record ExportedNotice(string FileName, string Folder, string Path, long Size)
@@ -163,6 +169,9 @@ public sealed partial class EditorViewModel
             .SelectMany(Source.Comments),
     ];
 
+    /// <summary>A final copy's notes as the Export dialog starts (N8), with times as this computer writes them.</summary>
+    private static NotesInFinalCopy s_notesByDefault => NotesInFinalCopy.Default with { FormatTime = Platform.DateFormats.FormatWithTime };
+
     /// <summary>Applies a working copy's record once the editor exists (FR-9.2, 9.3, 9.6).</summary>
     public void ApplyRestore(WorkingCopyRestore? restore)
     {
@@ -247,7 +256,7 @@ public sealed partial class EditorViewModel
         try
         {
             DocumentState state = State;
-            final = await Task.Run(() => DocumentWriter.FinalCopy(CleanSource(), SourcePages(), state)).ConfigureAwait(true);
+            final = await Task.Run(() => DocumentWriter.FinalCopy(CleanSource(), SourcePages(), state, s_notesByDefault)).ConfigureAwait(true);
         }
         catch (InvalidOperationException ex)
         {
@@ -346,7 +355,7 @@ public sealed partial class EditorViewModel
         try
         {
             DocumentState state = State;
-            (final, gaps) = await Task.Run(() => (DocumentWriter.FinalCopy(CleanSource(), SourcePages(), state), FindGaps(state))).ConfigureAwait(true);
+            (final, gaps) = await Task.Run(() => (DocumentWriter.FinalCopy(CleanSource(), SourcePages(), state, s_notesByDefault), FindGaps(state))).ConfigureAwait(true);
         }
         catch (InvalidOperationException ex)
         {
@@ -363,20 +372,17 @@ public sealed partial class EditorViewModel
             Gaps = gaps,
             PageCount = State.Pages.Length,
             HasFormFields = HasFormFields(),
-            CommentsDrawnIn = OtherAppsComments(),
-            StickyNote = State.Items.OfType<Chainpen.Core.Model.NoteItem>().FirstOrDefault(note => note.Source is not null)?.Id,
+            // Notes aren't drawn in (N8): they have their own choice.
+            CommentsDrawnIn = [.. OtherAppsComments().Where(comment => comment.Kind != Chainpen.Core.Model.CommentKind.StickyNote)],
+            NoteCount = State.Items.OfType<Chainpen.Core.Model.NoteItem>().Count(),
+            NotesFromOtherApps = State.Items.OfType<Chainpen.Core.Model.NoteItem>().Count(note => note.Source is not null),
+            ResolvedNoteCount = State.Items.OfType<Chainpen.Core.Model.NoteItem>().Count(note => note.IsResolved),
             OwnFiles = [.. new[] { Source.Path, WorkingCopyPath }.OfType<string>()],
         };
         ExportDecision? decision = await _host.AskExportAsync(request).ConfigureAwait(true);
         if (decision is CheckGapChoice check)
         {
             StartChecking(gaps, check.GapIndex);
-            return;
-        }
-
-        if (decision is ShowItemChoice show)
-        {
-            ShowItem(show.Item);
             return;
         }
 
@@ -390,6 +396,14 @@ public sealed partial class EditorViewModel
         {
             await _host.ShowMessageAsync(Strings.Editor_FinalCopyCouldntBeMade, Strings.Export_ThatNameIsThisDocumentsOwnFile).ConfigureAwait(true);
             return;
+        }
+
+        // The copy shown in the dialog has notes as they are by default; another choice needs one made that way.
+        if (choice.Notes is { } notes && (notes.Choice, notes.IncludeResolved) != (NotesInFinalCopy.Default.Choice, NotesInFinalCopy.Default.IncludeResolved))
+        {
+            DocumentState state = State;
+            NotesInFinalCopy chosen = notes with { FormatTime = Platform.DateFormats.FormatWithTime };
+            final = await Task.Run(() => DocumentWriter.FinalCopy(CleanSource(), SourcePages(), state, chosen)).ConfigureAwait(true);
         }
 
         byte[] finalPdf = final.Pdf;

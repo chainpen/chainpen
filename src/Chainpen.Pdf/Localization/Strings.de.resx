@@ -12,4 +12,8 @@
   <data name="Open_CantReadMessage" xml:space="preserve"><value>Chainpen darf {0} nicht lesen, oder die Datei ist nicht mehr da. Verschieben Sie sie in Ihren Ordner „Dokumente“ und versuchen Sie es noch einmal.</value></data>
   <data name="Open_NothingOpened" xml:space="preserve"><value>Es konnte nichts geöffnet werden.</value></data>
   <data name="Field_LabelPart" xml:space="preserve"><value>{0}, Teil {1}</value></data>
+  <data name="NotesPage_Title" xml:space="preserve"><value>Notizen</value></data>
+  <data name="NotesPage_NoteOnPage" xml:space="preserve"><value>Notiz {0} · Seite {1}</value></data>
+  <data name="NotesPage_Resolved" xml:space="preserve"><value>Erledigt</value></data>
+  <data name="NotesPage_Reply" xml:space="preserve"><value>Antwort</value></data>
 </root>

@@ -196,13 +196,92 @@ public sealed class NoteTests
     }
 
     [Fact]
-    public void A_final_copy_has_no_notes_yet()
+    public void A_final_copy_lists_notes_on_a_last_page_with_numbers_where_the_pins_were()
     {
         (byte[] source, SourcePage[] pages) = Source("four-pages.pdf");
-        (DocumentState document, _) = WithNote(DocumentState.ForSourcePages(4));
-        using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, document).Pdf);
-        Assert.Empty(pdf.GetAnnotations(0));
+        (DocumentState document, NoteItem resolved) = WithNote(DocumentState.ForSourcePages(4));
+        var open = new NoteItem(ItemId.New(), document.Pages[2].Id, 100, 300, "Sign here, not above.", "", s_when);
+        document = document.WithItems(document.Items.Add(open));
+
+        using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, document, new NotesInFinalCopy(FormatTime: Time)).Pdf);
+        Assert.Equal(5, pdf.PageCount);
+        Assert.All(Enumerable.Range(0, 5), page => Assert.Empty(pdf.GetAnnotations(page)));
+
+        // Resolved notes are left out by default, so the open one is note 1.
+        string last = Words(pdf, 4);
+        Assert.Contains("Notes", last, StringComparison.Ordinal);
+        Assert.Contains("Note 1 · page 3", last, StringComparison.Ordinal);
+        Assert.Contains("Sign here, not above.", last, StringComparison.Ordinal);
+        Assert.Contains("05/12 14:03", last, StringComparison.Ordinal);
+        Assert.DoesNotContain("landline", last, StringComparison.Ordinal);
+        Assert.Equal("1", Words(pdf, 2).Trim().Split('\n')[^1].Trim());
+        Assert.DoesNotContain("1", Words(pdf, 0), StringComparison.Ordinal);
+
+        // Asked for, the resolved note comes first with its reply and who resolved it.
+        using PdfiumDocument all = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, document, new NotesInFinalCopy(IncludeResolved: true, FormatTime: Time)).Pdf);
+        string listed = Words(all, 4);
+        Assert.Contains("Note 1 · page 1", listed, StringComparison.Ordinal);
+        Assert.Contains("Jordan Lee · 05/12 14:03", listed, StringComparison.Ordinal);
+        Assert.Contains("Resolved · Sam Ng · 05/12 16:03", listed, StringComparison.Ordinal);
+        Assert.Contains("Reply · Sam Ng · 05/12 15:03", listed, StringComparison.Ordinal);
+        Assert.Contains("Yes, they can.", listed, StringComparison.Ordinal);
+        Assert.Contains("Note 2 · page 3", listed, StringComparison.Ordinal);
+        Assert.True(listed.IndexOf("landline", StringComparison.Ordinal) < listed.IndexOf("Sign here", StringComparison.Ordinal));
+        Assert.Contains("1", Words(all, 0), StringComparison.Ordinal);
+        Assert.Equal(resolved.Id, NoteNumbers.InOrder(document)[0].Id);
     }
+
+    [Fact]
+    public void Left_out_a_final_copy_has_no_trace_of_notes()
+    {
+        (byte[] source, SourcePage[] pages) = Source(Sample);
+        (_, _, DocumentState state) = Adopted();
+        using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, state, new NotesInFinalCopy(NotesChoice.LeaveOut)).Pdf);
+        Assert.Equal(1, pdf.PageCount);
+        Assert.Empty(pdf.GetAnnotations(0));
+        Assert.DoesNotContain("landline", Words(pdf, 0), StringComparison.Ordinal);
+        Assert.Contains("Office copy", Words(pdf, 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Other_apps_notes_are_listed_too_even_on_pages_that_never_loaded()
+    {
+        (byte[] source, SourcePage[] pages) = Source(Sample);
+        using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, DocumentState.ForSourcePages(1), new NotesInFinalCopy(IncludeResolved: true, FormatTime: Time)).Pdf);
+        Assert.Equal(2, pdf.PageCount);
+        string listed = Words(pdf, 1);
+        Assert.Contains("Can the SMS reminders go to a landline?", listed, StringComparison.Ordinal);
+        Assert.Contains("Reply · Jordan Lee", listed, StringComparison.Ordinal);
+        Assert.Contains("Please initial page 2.", listed, StringComparison.Ordinal);
+
+        // The text box's reply is a note's word too far: it's removed with the rest; the text box is drawn in.
+        Assert.DoesNotContain("Is this needed?", listed, StringComparison.Ordinal);
+        Assert.Contains("Office copy", Words(pdf, 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Long_notes_run_on_to_more_pages_and_long_words_are_broken()
+    {
+        (byte[] source, SourcePage[] pages) = Source("four-pages.pdf");
+        DocumentState document = DocumentState.ForSourcePages(4);
+        string longWords = string.Join(' ', Enumerable.Repeat("The applicant should confirm the reminder number.", 40));
+        NoteItem[] notes =
+        [
+            .. Enumerable.Range(0, 6).Select(i => new NoteItem(ItemId.New(), document.Pages[0].Id, 50, 50 + (i * 30), longWords, "Jordan Lee", s_when)),
+            new NoteItem(ItemId.New(), document.Pages[1].Id, 50, 50, new string('x', 400), "Sam Ng", s_when),
+        ];
+        document = document.WithItems([.. notes]);
+
+        using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, document).Pdf);
+        Assert.True(pdf.PageCount > 5, "the notes need more than one page");
+        string all = string.Concat(Enumerable.Range(4, pdf.PageCount - 4).Select(page => Words(pdf, page)));
+        Assert.Contains("Note 7 · page 2", all, StringComparison.Ordinal);
+        Assert.Equal(400, all.Count(character => character == 'x'));
+    }
+
+    private static string Time(DateTimeOffset when) => when.ToOffset(TimeSpan.FromHours(11)).ToString("dd/MM HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Words(PdfiumDocument pdf, int page) => pdf.GetText(page).Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 
     private static (DocumentState Document, NoteItem Note) WithNote(DocumentState state)
     {
