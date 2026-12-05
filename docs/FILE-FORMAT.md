@@ -1,4 +1,4 @@
-# Chainpen working-copy format (version 2)
+# Chainpen working-copy format (version 3)
 
 A Chainpen **working copy** is an ordinary PDF that other readers display normally. Each added item is a standard PDF annotation, so other apps (Acrobat, Preview, Edge) can change it too. Chainpen also stores an **editable record** inside it, so it can restore every added item exactly when the file is reopened. Final copies never contain the record, and draw every item into the page instead.
 
@@ -47,10 +47,16 @@ Every item except whiteout is saved as a standard annotation with its own appear
 | `shape` line, arrow | Line | `/C`, `/BS` width, `/L` (start and end), `/LE [/None /None]` or `[/None /OpenArrow]` |
 | `shape` highlight | Highlight | `/C`, `/QuadPoints` (one area) |
 | `ink` | Ink | `/C`, `/BS` width, `/InkList` |
+| `note` | Text, `/Name /Comment`, with a Popup | `/Contents` (the words), `/T` (the name, left out when none was given), `/M`, `/CreationDate`, `/C` yellow, `/Popup`; flags Print, NoZoom, NoRotate (28). Its appearance is the pin without its number |
+| a note's reply | Text with `/IRT` (the note) and `/RT /R` | `/Contents`, `/T`, `/M`, `/CreationDate`, no appearance; flags 28 (not Hidden: apps that see Hidden hide the reply from their comment lists too) |
+| a note's review state | Text with `/IRT`, `/StateModel /Review`, `/State /Completed` (resolved) or `/None` (reopened) | `/T` (who), `/M` (when); flags 30 (Hidden as well) |
 
 - **Whiteout** is drawn into the page content, never an annotation. So is anything a later whiteout on the same page overlaps, so other apps hide it under the whiteout as Chainpen does; neither has an annotation in the record.
 - Annotations are added to the page's `/Annots` in the items' order, so they stack as in Chainpen, above any the page already had.
 - PDFium only builds appearances from page objects for stamps and ink, so each annotation is made as one of those with a private `/ChainpenPending` placeholder, then given its real subtype and the entries above in the same update (`src/Chainpen.Pdf/Export/AnnotationFinisher.cs`). No placeholder is left in a saved file.
+- References between annotations (a note's `/Popup`, the popup's `/Parent`, a reply's `/IRT`) are written the same way, once the update says which object each annotation is. A reply Chainpen adds to another app's note points at that app's Text annotation: while saving, the note carries a private `/ChainpenTarget` mark so its object can be found, and the mark is blanked out with spaces before the file is written.
+- A note's popup is named `chainpen-<id>-popup`, a reply `chainpen-<id>-r<reply id>` and a review state `chainpen-<id>-state`. Replies and states also carry `/ChainpenPart`, their own name, so they're still known as Chainpen's after an app drops `/NM` (A11).
+- Another app's note stays that app's annotation: the working copy moves it (with its popup), changes its `/Contents` (and `/M`) when its words were changed here, removes the replies deleted here, and adds Chainpen's own replies and state beside it. Deleting the note removes it with its popup and every annotation in its thread.
 
 ## Detecting changes by other apps
 
@@ -60,7 +66,7 @@ PDFium and some other writers keep unknown trailer keys when they resave a file,
 2. Chainpen's update is the only one after those bytes, and
 3. `base.sha256` matches the first `base.length` bytes (the clean original, needed to restore clean pages).
 
-All three → **Intact**: restore. Otherwise → **ChangedElsewhere** (FS-954): open the file as it is now. Chainpen's annotations (found by `/NM`) become its items again, with the other app's changes: a moved annotation moves its item; a resized one stretches it the same way (shapes, highlights, drawings, signatures and pictures take the new size; a tick or cross stays square, the size of its smaller side; text only moves, since resizing a text box changes the box, not its words); new words come from `/Contents`, and a text item's new size or colour from `/DA`. They are taken out of the file shown and saved from; items whose annotation is gone are deleted; other apps' comments, new ones included, are read again; whiteout stays an item over the whiteout now drawn into the page, so a final copy still removes what it covers. When the clean original is still at the start of the file (check 3), undo brings back the earlier save; when it isn't (another app saved the whole file anew), it can't. If the record can't be read → **Damaged**: open as a normal PDF.
+All three → **Intact**: restore. Otherwise → **ChangedElsewhere** (FS-954): open the file as it is now. Chainpen's annotations (found by `/NM`) become its items again, with the other app's changes: a moved annotation moves its item; a resized one stretches it the same way (shapes, highlights, drawings, signatures and pictures take the new size; a tick or cross stays square, the size of its smaller side; text and notes only move, since resizing a text box changes the box, not its words); new words come from `/Contents`; a note keeps its own replies that are still there (with any new words), and replies and review states another app added to it become part of it (the latest state wins) and leave the file; and a text item's new size or colour from `/DA`. They are taken out of the file shown and saved from; items whose annotation is gone are deleted; other apps' comments, new ones included, are read again; whiteout stays an item over the whiteout now drawn into the page, so a final copy still removes what it covers. When the clean original is still at the start of the file (check 3), undo brings back the earlier save; when it isn't (another app saved the whole file anew), it can't. If the record can't be read → **Damaged**: open as a normal PDF.
 
 Whiteout from a file opened this way is fixed in place (`"fixed": true`): it's drawn into the page by then, so it can't be moved, resized or deleted, and a final copy still removes what it covers.
 
@@ -77,7 +83,7 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 ```json
 {
   "format": "chainpen-session",
-  "version": 2,
+  "version": 3,
   "base": { "length": 12345, "sha256": "<64 lowercase hex>" },
   "content": { "length": 23456, "sha256": "<64 lowercase hex>" },
   "sourcePageCount": 4,
@@ -92,7 +98,7 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 - `pages` is the page list in display order. `source` is a 0-based page index in the clean original. `rotation` is the extra clockwise rotation added in Chainpen (0, 90, 180 or 270).
 - Any item may have `"fixed": true` (version 2): whiteout from a file another app saved anew, drawn into the page, so it can't be moved, resized or deleted.
 - Any item may have `origin` (version 2): `{ "author": "…", "modified": "…" }`, when it was another app's comment changed in Chainpen (its `/T` and `/M`; `modified` is optional). It's saved as Chainpen's annotation with that author, and drawn into a final copy like everything else.
-- `commentPages` (optional, version 2) lists the source pages whose comments from other apps are `comment` items (FS-954). Each comment on those pages that's still in the document is an item; a working copy moves each one to where its item is and removes the ones whose item was deleted. Comments on pages not listed (they hadn't loaded when the file was saved) are left exactly as the file has them, and become items when Chainpen next opens it. Left out when empty.
+- `commentPages` (optional, version 2) lists the source pages whose comments from other apps are `comment` items (FS-954), or notes with a `source` (version 3). Each comment on those pages that's still in the document is an item; a working copy moves each one to where its item is and removes the ones whose item was deleted. Comments on pages not listed (they hadn't loaded when the file was saved) are left exactly as the file has them, and become items when Chainpen next opens it. Left out when empty.
 - `fields` (optional) holds values typed into the PDF's own form fields, by full field name: the text, the chosen option (a multi-select list's chosen options one per line, separated by `\n`), or for check boxes and radio buttons their on-value or `Off`. Only fields changed in Chainpen are listed; it's left out when there are none. Names are up to 1,000 characters and unique.
 - Every item has `type`, `id`, `page` (a page `id`), and `x`, `y`. Coordinates are PDF points from the top-left of the page as displayed, with y pointing down.
 - An item saved as an annotation also has `annotation`: `{ "name": "chainpen-<id>", "rect": [left, bottom, right, top] }`, the annotation's `/NM` and its `/Rect` when saved, in PDF user space of the saved page, to a hundredth of a point. Names are up to 128 characters and unique; whiteout never has one. Other apps may drop private keys when they rewrite an annotation, so the match is by `/NM`, and the saved `rect` tells a moved annotation from one that's unchanged.
@@ -105,7 +111,8 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 | `picture` | `image` (an `images` id), `width`, `height`. A picture pasted from another app. It was added to version 1 without a version change (FS-977), so Chainpen versions before it reject such records as unknown |
 | `shape` | `shape` (`rectangle`, `ellipse`, `line`, `arrow`, `highlight`, `whiteout`), `width`, `height`, `color`, `strokeWidth` (0.5–20), `flipX`, `flipY` |
 | `ink` | `width`, `height`, `color`, `strokeWidth`, `strokes`: arrays of flat `[x0, y0, x1, y1, …]` fractions (0–1) of `width` and `height` |
-| `comment` | Version 2. Another app's comment or mark, kept as that app drew it: `width`, `height` (its box on the page as displayed) and `comment`: `sourcePage`, `index` (its place in that page's `/Annots` in the clean original), `name` (its `/NM`, or empty), `kind` (`textBox`, `drawing`, `rectangle`, `ellipse`, `line`, `highlight`, `stamp`, `stickyNote`, `textMarkup`, `polygon`, `other`), `rect` (its `/Rect` in the clean original), `author` (`/T`), `contents` (`/Contents`); optional `modified` (`/M`, ISO 8601), `locked` and `contentsLocked` (`true`), and for kinds that can be changed `style`: `strokeWidth`, `fontSize`, `points` (flat `[x0, y0, x1, y1, …]` runs in PDF user space: a line's two ends, each pen stroke, or each highlight area's four corners) and optional `color`, `filled` and `arrow`. It has no `annotation`: it stays the other app's annotation |
+| `note` | Version 3. A note: `text` (lines separated by `\n`, up to 10,000 characters), `author` (empty when no name was given); optional `created` and `modified` (ISO 8601; `created` is missing only for another app's note that didn't say), `replies`, `status` and `source`. `x`, `y` is the pin's top-left; the pin is 20 points square. Each reply: `id` (32 hex, unique in the note), `author`, `text`, optional `created`, and `source`, the index of another app's reply annotation it was read from. Up to 1,000 replies. `status`: `resolved` (`true` or `false`), `author`, optional `changed`, and `source` for another app's state annotation. `source` is another app's note (N6), as a `comment` object of kind `stickyNote`; it has no `annotation` |
+| `comment` | Version 2. Another app's comment or mark, kept as that app drew it: `width`, `height` (its box on the page as displayed) and `comment`: `sourcePage`, `index` (its place in that page's `/Annots` in the clean original), `name` (its `/NM`, or empty), `kind` (`textBox`, `drawing`, `rectangle`, `ellipse`, `line`, `highlight`, `stamp`, `stickyNote`, `textMarkup`, `polygon`, `other`), `rect` (its `/Rect` in the clean original), `author` (`/T`), `contents` (`/Contents`); optional `modified` (`/M`, ISO 8601), `locked` and `contentsLocked` (`true`), for a note (version 3) `thread`: its `replies` and `status` as the clean original has them (as for `note`), optional `created`, and `members`, the indexes of every reply and state annotation in its thread, and for kinds that can be changed `style`: `strokeWidth`, `fontSize`, `points` (flat `[x0, y0, x1, y1, …]` runs in PDF user space: a line's two ends, each pen stroke, or each highlight area's four corners) and optional `color`, `filled` and `arrow`. It has no `annotation`: it stays the other app's annotation |
 
 ## Versioning
 
@@ -115,8 +122,9 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 |---|---|
 | 1 | The first. Items were drawn into the page content. Later version 1 records can also hold `picture` items. |
 | 2 | Items are saved as annotations (FS-954): items have `annotation`, other apps' comments are `comment` items, and `commentPages` lists their pages. |
+| 3 | Notes: `note` items, and `thread` on another app's note. In version 2 another app's note was a `comment` of kind `stickyNote`, and it still reads as one. |
 
-Chainpen reads versions 1 and 2 and writes version 2. A version 1 record opens with no annotations; `annotation` in a version 1 record rejects it. The next save writes version 2.
+Chainpen reads versions 1, 2 and 3 and writes version 3. A version 1 record opens with no annotations; `annotation` in a version 1 record rejects it. The next save writes version 3.
 
 ---
 

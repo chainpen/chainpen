@@ -126,6 +126,10 @@ public static class ItemEdits
                 // Another app's comment keeps the size it has (FS-954).
                 return comment;
 
+            case NoteItem note:
+                // A pin is always the same size.
+                return note;
+
             default:
                 throw new ArgumentOutOfRangeException(nameof(item), item.GetType().Name, "Unknown item.");
         }

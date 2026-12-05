@@ -144,14 +144,14 @@ public static partial class DocumentWriter
         using PdfiumDocument pdf = PdfiumDocument.Open(cleanSource);
         bool haveFormsMoved = Arrange(pdf, copySource, sourcePages, document);
         pdf.FillFormFields(document.Fields);
-        MatchComments(pdf, sourcePages, document);
+        var annotations = new WorkingAnnotations();
+        MatchComments(pdf, sourcePages, document, annotations.Targets);
 
         // The working copy keeps what's under whiteout, so the whiteout can still be moved or deleted (FR-9.2). Every
         // other item is a standard annotation other apps can change (FS-954).
-        var annotations = new WorkingAnnotations();
         Draw(pdf, sourcePages, document, redactUnderWhiteout: false, annotations);
         AddRecordAnnotation(pdf, cleanSource, sourcePages, document, annotations);
-        byte[] saved = AnnotationFinisher.Finish(pdf.SaveIncremental(), cleanSource.Length, annotations.Specs);
+        byte[] saved = AnnotationFinisher.Finish(pdf.SaveIncremental(), cleanSource.Length, annotations.Specs, annotations.Targets);
         byte[] finished = PdfCompactor.CompactUpdate(saved, cleanSource.Length);
         if (!ByteStamp.Of(cleanSource).MatchesPrefixOf(finished))
         {
@@ -254,7 +254,7 @@ public static partial class DocumentWriter
 
         // In a working copy, anything a whiteout covers stays in the page under it, not an annotation above it, so other
         // apps hide it as Chainpen does (FS-954).
-        HashSet<ItemId> underWhiteout = annotations is null ? [] : CoveredByWhiteout(document, _ => true);
+        HashSet<ItemId> underWhiteout = annotations is null ? [] : CoveredByWhiteout(document, item => item is not NoteItem);
         EmbeddedFonts fonts = EmbeddedFonts.For(pdf, document.Items.OfType<TextItem>()
             .Where(text => !covered.Contains(text.Id))
             .SelectMany(text => text.Lines));
@@ -292,6 +292,16 @@ public static partial class DocumentWriter
                 var whiteouts = new List<RedactionArea>();
                 foreach (Item item in items)
                 {
+                    if (item is NoteItem note)
+                    {
+                        // A note is never part of the page: in a working copy it's a Text annotation with its thread.
+                        if (annotations is not null)
+                        {
+                            AnnotateNote(page, transform, cropBox, note, annotations);
+                        }
+
+                        continue;
+                    }
 
                     if (annotations is not null && !IsWhiteout(item) && !underWhiteout.Contains(item.Id))
                     {
@@ -473,6 +483,10 @@ public static partial class DocumentWriter
 
             case CommentItem:
                 // Another app's comment stays its own annotation: moved in a working copy, drawn in from it for a final copy (FS-954).
+                break;
+
+            case NoteItem:
+                // Never drawn into the page.
                 break;
         }
 

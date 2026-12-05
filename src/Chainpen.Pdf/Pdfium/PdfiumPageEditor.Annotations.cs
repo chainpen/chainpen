@@ -40,6 +40,13 @@ public sealed record AnnotationSpec(
     // starts with ("Ink"), with some to spare.
     private const int SubtypeRoom = 16;
 
+    /// <summary>
+    /// A reference to another annotation of the same save, by name, for <see cref="ExtraKeys"/> (a note's /Popup, a
+    /// reply's /IRT): the finisher replaces it with the object's "N 0 R". The name is either another spec's or a target
+    /// marked on an existing annotation.
+    /// </summary>
+    public static string Ref(string name) => "{ref:" + name + "}";
+
     /// <summary>The placeholder value: the name, then filler enough for the entries and the subtype.</summary>
     public string PendingValue => Name + new string('x', ExtraKeys.Length + SubtypeRoom);
 }

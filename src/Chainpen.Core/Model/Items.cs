@@ -216,7 +216,7 @@ public sealed record CommentItem(ItemId Id, PageId Page, double X, double Y, dou
     /// The same id every time for one comment on one page: the comments are added to every undo step separately, and
     /// each must name the same item.
     /// </summary>
-    private static ItemId IdFor(Comment comment, PageId page)
+    internal static ItemId IdFor(Comment comment, PageId page)
     {
         Span<byte> key = stackalloc byte[24];
         page.Value.TryWriteBytes(key);

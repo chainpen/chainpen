@@ -105,7 +105,7 @@ public sealed class SessionJsonTests
         Assert.False(back.Annotations.ContainsKey(record.Document.Items[0].Id));
 
         JsonNode json = JsonNode.Parse(SessionJson.Write(record))!;
-        Assert.Equal(2, json["version"]!.GetValue<int>());
+        Assert.Equal(3, json["version"]!.GetValue<int>());
         Assert.Null(json["items"]![0]!["annotation"]);
     }
 
@@ -273,7 +273,7 @@ public sealed class SessionJsonTests
     {
         { "unknown property", """{"surprise":1}""" },
         { "wrong format", """{"format":"something-else"}""" },
-        { "future version", """{"version":3}""" },
+        { "future version", """{"version":4}""" },
         { "version before the first", """{"version":0}""" },
         { "page count out of range", """{"sourcePageCount":0}""" },
         { "bad fingerprint", """{"base":{"length":8,"sha256":"XYZ"}}""" },

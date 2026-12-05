@@ -26,7 +26,7 @@ public static partial class DocumentWriter
         Item item,
         List<AnnotationSpec> specs)
     {
-        if (item is TextItem && fonts.IsEmpty || item is ShapeItem { Kind: ShapeKind.Whiteout } or CommentItem)
+        if (item is TextItem && fonts.IsEmpty || item is ShapeItem { Kind: ShapeKind.Whiteout } or CommentItem or NoteItem)
         {
             return null;
         }
@@ -48,10 +48,11 @@ public static partial class DocumentWriter
 
     /// <summary>
     /// Makes other apps' comments in a working copy match their items (FS-954): one whose item moved is moved, one
-    /// whose item was deleted is removed, and the rest are left exactly as they were. Pages whose comments were never
+    /// whose item was deleted is removed, and the rest are left exactly as they were. Notes are matched by
+    /// <see cref="MatchNote"/>; <paramref name="targets"/> collects the ones marked for Chainpen's replies. Pages whose comments were never
     /// made items (they hadn't loaded) keep theirs untouched.
     /// </summary>
-    private static void MatchComments(PdfiumDocument pdf, IReadOnlyList<SourcePage> sourcePages, DocumentState document)
+    private static void MatchComments(PdfiumDocument pdf, IReadOnlyList<SourcePage> sourcePages, DocumentState document, List<string>? targets = null)
     {
         for (int i = 0; i < document.Pages.Length; i++)
         {
@@ -74,10 +75,20 @@ public static partial class DocumentWriter
             Dictionary<int, CommentItem> kept = document.ItemsOn(entry.Id).OfType<CommentItem>()
                 .GroupBy(item => item.Comment.Index)
                 .ToDictionary(group => group.Key, group => group.First());
+            Dictionary<int, NoteItem> notes = document.ItemsOn(entry.Id).OfType<NoteItem>()
+                .Where(note => note.Source is not null)
+                .GroupBy(note => note.Source!.Index)
+                .ToDictionary(group => group.Key, group => group.First());
             var transform = new PageTransform(sourcePages[entry.SourceIndex], entry.Rotation);
             var removed = new List<int>();
             foreach (Comment comment in comments)
             {
+                if (comment.Kind == CommentKind.StickyNote)
+                {
+                    MatchNote(pdf, i, transform, comment, notes.GetValueOrDefault(comment.Index), removed, targets);
+                    continue;
+                }
+
                 if (!kept.TryGetValue(comment.Index, out CommentItem? item))
                 {
                     removed.Add(comment.Index);
@@ -97,6 +108,160 @@ public static partial class DocumentWriter
                 pdf.RemoveAnnotations(i, removed);
             }
         }
+    }
+
+    /// <summary>
+    /// Makes another app's note match its item (N6): moved, reworded, and without the replies deleted here; or, with
+    /// no item, removed with its whole thread. When Chainpen adds replies or a state to it, the note is marked so they
+    /// can point at it.
+    /// </summary>
+    private static void MatchNote(PdfiumDocument pdf, int pageIndex, PageTransform transform, Comment comment, NoteItem? note, List<int> removed, List<string>? targets)
+    {
+        NoteThread thread = comment.Thread ?? NoteThread.Empty;
+        if (note is null)
+        {
+            removed.Add(comment.Index);
+            removed.AddRange(thread.Members);
+            return;
+        }
+
+        PageRect box = transform.ToDisplay(comment.Rect);
+        PdfBox now = transform.ToPdf(new PageRect(note.X, note.Y, box.Width, box.Height));
+        double dx = now.Left - comment.Rect.Left, dy = now.Bottom - comment.Rect.Bottom;
+        if (Math.Abs(dx) > 0.01 || Math.Abs(dy) > 0.01)
+        {
+            pdf.MoveAnnotation(pageIndex, comment.Index, dx, dy);
+        }
+
+        if (note.Text != comment.Contents)
+        {
+            pdf.SetAnnotationString(pageIndex, comment.Index, "Contents", note.Text);
+            if (note.Modified is { } modified)
+            {
+                pdf.SetAnnotationString(pageIndex, comment.Index, "M", PdfDate.Format(modified));
+            }
+        }
+
+        Dictionary<int, NoteReply> replies = note.Replies.Where(reply => reply.SourceIndex is not null).ToDictionary(reply => reply.SourceIndex!.Value);
+        foreach (NoteReply reply in thread.Replies)
+        {
+            if (reply.SourceIndex is not { } index)
+            {
+                continue;
+            }
+
+            if (!replies.TryGetValue(index, out NoteReply? kept))
+            {
+                removed.Add(index);
+            }
+            else if (kept.Text != reply.Text)
+            {
+                pdf.SetAnnotationString(pageIndex, index, "Contents", kept.Text);
+            }
+        }
+
+        // Only a working copy writes replies; a final copy has no use for the mark.
+        if (targets is not null && (note.Replies.Any(reply => reply.SourceIndex is null) || note.Status is { SourceIndex: null }))
+        {
+            string target = TargetName(note);
+            pdf.SetAnnotationString(pageIndex, comment.Index, AnnotationKeys.TargetKeyName, target);
+            targets.Add(target);
+        }
+    }
+
+    private static string TargetName(NoteItem note) => SavedAnnotation.NameFor(note.Id) + "-target";
+
+    // A note's yellow, as on its pin (N5).
+    private static readonly (byte R, byte G, byte B) s_noteYellow = (255, 214, 10);
+
+    // Print, NoZoom, NoRotate: an icon that stays its size, as PDF apps draw notes. A review state is also Hidden.
+    private const int NoteFlags = (1 << 2) | (1 << 3) | (1 << 4);
+    private const int StateFlags = NoteFlags | (1 << 1);
+
+    // The note's words open in a window this size beside its pin.
+    private const double PopupWidth = 200, PopupHeight = 120;
+
+    /// <summary>
+    /// A note as standard annotations (N0): a Text annotation with a Popup for its words; each reply written here a Text
+    /// annotation with /IRT and /RT /R; a review state set here a Text annotation with /IRT and /StateModel /Review.
+    /// For another app's note only the replies and state added here are written, pointing at its own annotation.
+    /// </summary>
+    private static void AnnotateNote(PdfiumPageEditor page, PageTransform transform, PdfBox cropBox, NoteItem note, WorkingAnnotations annotations)
+    {
+        PdfBox rect = SavedAnnotation.Rounded(ToPdf(transform, new PageRect(note.X, note.Y, NoteItem.PinSize, NoteItem.PinSize)));
+        string name = SavedAnnotation.NameFor(note.Id);
+        string root;
+        if (note.Source is null)
+        {
+            string popup = name + "-popup";
+            var spec = new AnnotationSpec(name, rect, Contents: note.Text, Color: s_noteYellow, Subtype: "Text", Author: note.Author, Flags: NoteFlags,
+                ExtraKeys: "/Name/Comment/Open false" + Dates(note.Modified ?? note.Created, note.Created) + "/Popup " + AnnotationSpec.Ref(popup)
+                    + $"/{AnnotationKeys.ItemKeyName}({AnnotationKeys.ItemKey(note)})");
+            page.AddAnnotation(spec, inside => DrawPin(inside, transform, note));
+            annotations.Specs.Add(spec);
+            annotations.Saved[note.Id] = new SavedAnnotation(name, rect);
+
+            // Beside the pin, on the side with room.
+            double left = rect.Right + PopupWidth <= cropBox.Right ? rect.Right : Math.Max(cropBox.Left, rect.Left - PopupWidth);
+            double top = Math.Clamp(rect.Top, cropBox.Bottom + PopupHeight, cropBox.Top);
+            var window = new AnnotationSpec(popup, SavedAnnotation.Rounded(new PdfBox(left, top - PopupHeight, left + PopupWidth, top)), Subtype: "Popup",
+                Flags: NoteFlags, ExtraKeys: "/Parent " + AnnotationSpec.Ref(name) + "/Open false");
+            page.AddAnnotation(window, _ => { });
+            annotations.Specs.Add(window);
+            root = AnnotationSpec.Ref(name);
+        }
+        else
+        {
+            root = AnnotationSpec.Ref(TargetName(note));
+        }
+
+        foreach (NoteReply reply in note.Replies.Where(reply => reply.SourceIndex is null))
+        {
+            string replyName = name + "-r" + reply.Id.ToString("N", CultureInfo.InvariantCulture);
+            var spec = new AnnotationSpec(replyName, rect, Contents: reply.Text, Subtype: "Text", Author: reply.Author, Flags: NoteFlags,
+                ExtraKeys: "/IRT " + root + "/RT/R/Name/Comment/Open false" + Dates(reply.Created, reply.Created) + $"/{AnnotationKeys.PartKeyName}({replyName})");
+            page.AddAnnotation(spec, _ => { });
+            annotations.Specs.Add(spec);
+        }
+
+        if (note.Status is { SourceIndex: null } status)
+        {
+            string stateName = name + "-state";
+            var spec = new AnnotationSpec(stateName, rect, Subtype: "Text", Author: status.Author, Flags: StateFlags,
+                ExtraKeys: "/IRT " + root + "/StateModel/Review/State/" + (status.IsResolved ? "Completed" : "None") + "/Name/Comment"
+                    + Dates(status.Changed, status.Changed) + $"/{AnnotationKeys.PartKeyName}({stateName})");
+            page.AddAnnotation(spec, _ => { });
+            annotations.Specs.Add(spec);
+        }
+    }
+
+    private static string Dates(DateTimeOffset? modified, DateTimeOffset? created) =>
+        (modified is { } m ? $"/M({PdfDate.Format(m)})" : "") + (created is { } c ? $"/CreationDate({PdfDate.Format(c)})" : "");
+
+    /// <summary>A note's pin, as Chainpen shows it closed (N5) without its number: numbers change as notes are added.</summary>
+    private static void DrawPin(PdfiumPageEditor page, PageTransform transform, NoteItem note)
+    {
+        Affine itemToPdf = transform.ItemToPdf(note.Position);
+        const double S = NoteItem.PinSize, R = 4, Inset = 1;
+        PathCommand[] body =
+        [
+            new MoveTo(new PagePoint(Inset, S - Inset)),
+            new LineTo(new PagePoint(Inset, Inset + R)),
+            new QuadTo(new PagePoint(Inset, Inset), new PagePoint(Inset + R, Inset)),
+            new LineTo(new PagePoint(S - Inset - R, Inset)),
+            new QuadTo(new PagePoint(S - Inset, Inset), new PagePoint(S - Inset, Inset + R)),
+            new LineTo(new PagePoint(S - Inset, S - Inset - R)),
+            new QuadTo(new PagePoint(S - Inset, S - Inset), new PagePoint(S - Inset - R, S - Inset)),
+            ClosePath.Instance,
+        ];
+        DrawPath(page, itemToPdf, body, (s_noteYellow.R, s_noteYellow.G, s_noteYellow.B, 255), (138, 109, 0, 255), 1);
+        PathCommand[] lines =
+        [
+            new MoveTo(new PagePoint(5, 7)), new LineTo(new PagePoint(15, 7)),
+            new MoveTo(new PagePoint(5, 10.5)), new LineTo(new PagePoint(15, 10.5)),
+            new MoveTo(new PagePoint(5, 14)), new LineTo(new PagePoint(11, 14)),
+        ];
+        DrawPath(page, itemToPdf, lines, fill: null, (61, 48, 0, 255), 1.2);
     }
 
     // Hidden, never printed, and not to be changed: only Chainpen reads it.
@@ -265,4 +430,7 @@ internal sealed class WorkingAnnotations
     public List<AnnotationSpec> Specs { get; } = [];
 
     public Dictionary<ItemId, SavedAnnotation> Saved { get; } = [];
+
+    /// <summary>Other apps' notes marked so Chainpen's replies can point at them.</summary>
+    public List<string> Targets { get; } = [];
 }

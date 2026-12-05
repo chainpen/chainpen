@@ -68,6 +68,7 @@ public static class ItemGeometry
         SignatureItem signature => new PageSize(signature.Width, signature.Height),
         PictureItem picture => new PageSize(picture.Width, picture.Height),
         CommentItem comment => new PageSize(comment.Width, comment.Height),
+        NoteItem => new PageSize(NoteItem.PinSize, NoteItem.PinSize),
         ShapeItem shape => new PageSize(shape.Width, shape.Height),
         InkItem ink => new PageSize(ink.Width, ink.Height),
     };

@@ -178,9 +178,10 @@ public sealed class CommentTests
     {
         (byte[] source, SourcePage[] pages, DocumentState state) = Adopted();
         CommentItem[] items = [.. state.Items.OfType<CommentItem>()];
-        Assert.Equal(12, items.Length);
+        Assert.Equal(11, items.Length);
         CommentItem stamp = items.Single(item => item.Comment.Name == "other-app-5");
-        CommentItem sticky = items.Single(item => item.Comment.Name == "other-app-6");
+        // The sticky note is a note now (N6).
+        NoteItem sticky = state.Items.OfType<NoteItem>().Single(item => item.Source?.Name == "other-app-6");
         CommentItem ink = items.Single(item => item.Comment.Name == "other-app-2");
         CommentItem highlight = items.Single(item => item.Comment.Name == "other-app-4");
         DocumentState changed = state.WithItems(state.Items

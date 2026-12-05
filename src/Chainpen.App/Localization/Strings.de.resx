@@ -816,4 +816,8 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="CameBack_AddedInPreview" xml:space="preserve"><value>{0}, in Vorschau hinzugefügt</value></data>
   <data name="CameBack_Footer" xml:space="preserve"><value>Alles andere ist wieder so, wie Sie es verlassen haben. Rückgängig geht nicht hinter diesen Punkt zurück, weil Vorschau Ihre früheren Stände nicht behalten hat.</value></data>
   <data name="RoundTrip_Resized" xml:space="preserve"><value>Größe geändert</value></data>
+  <data name="Item_Note" xml:space="preserve"><value>Notiz</value></data>
+  <data name="Editor_NoteSelected" xml:space="preserve"><value>Notiz ausgewählt</value></data>
+  <data name="Editor_NoteDeleted" xml:space="preserve"><value>Notiz gelöscht</value></data>
+  <data name="Editor_SeveralNotes" xml:space="preserve"><value>{0} Notizen</value></data>
 </root>

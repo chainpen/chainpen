@@ -238,6 +238,7 @@ public static class SessionJson
             ShapeItem => "shape",
             InkItem => "ink",
             CommentItem => "comment",
+            NoteItem => "note",
         });
         json.WriteString("id", item.Id.ToString());
         json.WriteString("page", item.Page.ToString());
@@ -317,6 +318,10 @@ public static class SessionJson
                 json.WriteNumber("height", comment.Height);
                 WriteComment(json, comment.Comment);
                 break;
+
+            case NoteItem note:
+                WriteNote(json, note);
+                break;
         }
 
         if (item.IsFixed)
@@ -354,9 +359,9 @@ public static class SessionJson
     }
 
     /// <summary>Another app's comment (FS-954): which annotation in the clean original it is, and what it is.</summary>
-    private static void WriteComment(Utf8JsonWriter json, Comment comment)
+    private static void WriteComment(Utf8JsonWriter json, Comment comment, string name = "comment")
     {
-        json.WriteStartObject("comment");
+        json.WriteStartObject(name);
         json.WriteNumber("sourcePage", comment.SourcePage);
         json.WriteNumber("index", comment.Index);
         json.WriteString("name", comment.Name);
@@ -382,6 +387,31 @@ public static class SessionJson
         if (comment.IsContentsLocked)
         {
             json.WriteBoolean("contentsLocked", true);
+        }
+
+        if (comment.Thread is { } thread)
+        {
+            // Version 3: another app's note, as its thread was in the clean original.
+            json.WriteStartObject("thread");
+            if (thread.Created is { } created)
+            {
+                json.WriteString("created", Time(created));
+            }
+
+            WriteReplies(json, thread.Replies);
+            if (thread.Status is { } status)
+            {
+                WriteStatus(json, status);
+            }
+
+            json.WriteStartArray("members");
+            foreach (int member in thread.Members)
+            {
+                json.WriteNumberValue(member);
+            }
+
+            json.WriteEndArray();
+            json.WriteEndObject();
         }
 
         if (comment.Style is { } style)
@@ -422,6 +452,161 @@ public static class SessionJson
         }
 
         json.WriteEndObject();
+    }
+
+    /// <summary>A note (version 3): its words, who wrote it and when, its replies and review state.</summary>
+    private static void WriteNote(Utf8JsonWriter json, NoteItem note)
+    {
+        json.WriteString("text", note.Text);
+        json.WriteString("author", note.Author);
+        if (note.Created is { } created)
+        {
+            json.WriteString("created", Time(created));
+        }
+
+        if (note.Modified is { } modified)
+        {
+            json.WriteString("modified", Time(modified));
+        }
+
+        if (!note.Replies.IsEmpty)
+        {
+            WriteReplies(json, note.Replies);
+        }
+
+        if (note.Status is { } status)
+        {
+            WriteStatus(json, status);
+        }
+
+        if (note.Source is { } source)
+        {
+            WriteComment(json, source, "source");
+        }
+    }
+
+    private static void WriteReplies(Utf8JsonWriter json, IEnumerable<NoteReply> replies)
+    {
+        json.WriteStartArray("replies");
+        foreach (NoteReply reply in replies)
+        {
+            json.WriteStartObject();
+            json.WriteString("id", reply.Id.ToString("N", CultureInfo.InvariantCulture));
+            json.WriteString("author", reply.Author);
+            if (reply.Created is { } created)
+            {
+                json.WriteString("created", Time(created));
+            }
+
+            json.WriteString("text", reply.Text);
+            if (reply.SourceIndex is { } index)
+            {
+                json.WriteNumber("source", index);
+            }
+
+            json.WriteEndObject();
+        }
+
+        json.WriteEndArray();
+    }
+
+    private static void WriteStatus(Utf8JsonWriter json, NoteStatus status)
+    {
+        json.WriteStartObject("status");
+        json.WriteBoolean("resolved", status.IsResolved);
+        json.WriteString("author", status.Author);
+        if (status.Changed is { } changed)
+        {
+            json.WriteString("changed", Time(changed));
+        }
+
+        if (status.SourceIndex is { } index)
+        {
+            json.WriteNumber("source", index);
+        }
+
+        json.WriteEndObject();
+    }
+
+    private static string Time(DateTimeOffset time) => time.ToString("o", CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset ReadTime(StrictObject properties, string name) =>
+        DateTimeOffset.TryParseExact(properties.String(name, 40), "o", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset when)
+            ? when
+            : throw new SessionFormatException($"'{name}' isn't a time.");
+
+    private static NoteItem ReadNote(StrictObject item, ItemId id, PageId page, double x, double y, int sourcePageCount)
+    {
+        string text = item.String("text", NoteItem.MaxLength);
+        string author = item.String("author", MaxCommentAuthor);
+        DateTimeOffset? created = item.Has("created") ? ReadTime(item, "created") : null;
+        DateTimeOffset? modified = item.Has("modified") ? ReadTime(item, "modified") : null;
+        ImmutableList<NoteReply> replies = item.Has("replies") ? ReadReplies(item) : [];
+        NoteStatus? status = item.Has("status") ? ReadStatus(item.Object("status")) : null;
+        Comment? source = item.Has("source") ? ReadComment(item.Object("source"), sourcePageCount, 3) : null;
+        if (source is { Kind: not CommentKind.StickyNote })
+        {
+            throw new SessionFormatException("A note's source isn't another app's note.");
+        }
+
+        return new NoteItem(id, page, x, y, text, author, created)
+        {
+            Modified = modified,
+            Replies = replies,
+            Status = status,
+            Source = source,
+        };
+    }
+
+    private static ImmutableList<NoteReply> ReadReplies(StrictObject owner)
+    {
+        var replies = ImmutableList.CreateBuilder<NoteReply>();
+        var ids = new HashSet<Guid>();
+        foreach (JsonElement element in owner.Array("replies", 0, NoteItem.MaxReplies))
+        {
+            var reply = new StrictObject(element, "reply");
+            Guid id = reply.Guid("id");
+            string author = reply.String("author", MaxCommentAuthor);
+            DateTimeOffset? created = reply.Has("created") ? ReadTime(reply, "created") : null;
+            string text = reply.String("text", NoteItem.MaxLength);
+            int? index = reply.Has("source") ? reply.Int("source", 0, MaxItems) : null;
+            reply.EnsureNoOtherProperties();
+            if (!ids.Add(id))
+            {
+                throw new SessionFormatException("Two replies share an id.");
+            }
+
+            replies.Add(new NoteReply(id, author, created, text) { SourceIndex = index });
+        }
+
+        return replies.ToImmutable();
+    }
+
+    private static NoteStatus ReadStatus(StrictObject status)
+    {
+        bool resolved = status.Bool("resolved");
+        string author = status.String("author", MaxCommentAuthor);
+        DateTimeOffset? changed = status.Has("changed") ? ReadTime(status, "changed") : null;
+        int? index = status.Has("source") ? status.Int("source", 0, MaxItems) : null;
+        status.EnsureNoOtherProperties();
+        return new NoteStatus(resolved, author, changed, index);
+    }
+
+    private static NoteThread ReadThread(StrictObject thread)
+    {
+        DateTimeOffset? created = thread.Has("created") ? ReadTime(thread, "created") : null;
+        ImmutableList<NoteReply> replies = ReadReplies(thread);
+        NoteStatus? status = thread.Has("status") ? ReadStatus(thread.Object("status")) : null;
+        var members = ImmutableArray.CreateBuilder<int>();
+        foreach (JsonElement element in thread.Array("members", 0, MaxItems))
+        {
+            members.Add(element.TryGetInt32(out int index) && index >= 0 && index <= MaxItems
+                ? index
+                : throw new SessionFormatException("A note's thread is badly formed."));
+        }
+
+        thread.EnsureNoOtherProperties();
+        return new NoteThread(replies, status, members.ToImmutable()) { Created = created };
     }
 
     private static CommentStyle ReadCommentStyle(StrictObject style)
@@ -470,7 +655,7 @@ public static class SessionJson
         _ => "other",
     };
 
-    private static Comment ReadComment(StrictObject comment, int sourcePageCount)
+    private static Comment ReadComment(StrictObject comment, int sourcePageCount, int version)
     {
         int sourcePage = comment.Int("sourcePage", 0, sourcePageCount - 1);
         int index = comment.Int("index", 0, MaxItems);
@@ -501,10 +686,12 @@ public static class SessionJson
         bool isLocked = comment.Has("locked") && comment.Bool("locked");
         bool isContentsLocked = comment.Has("contentsLocked") && comment.Bool("contentsLocked");
         CommentStyle? style = comment.Has("style") ? ReadCommentStyle(comment.Object("style")) : null;
+        NoteThread? thread = version >= 3 && comment.Has("thread") ? ReadThread(comment.Object("thread")) : null;
         comment.EnsureNoOtherProperties();
         return new Comment(sourcePage, index, name, kind, new PdfBox(rect[0], rect[1], rect[2], rect[3]), author, modified, contents, isLocked, isContentsLocked)
         {
             Style = style,
+            Thread = thread,
         };
     }
 
@@ -645,7 +832,8 @@ public static class SessionJson
             }
         }
 
-        if (items.OfType<CommentItem>().Any(comment => !commentPages.Contains(comment.Comment.SourcePage)))
+        if (items.OfType<CommentItem>().Any(comment => !commentPages.Contains(comment.Comment.SourcePage))
+            || items.OfType<NoteItem>().Any(note => note.Source is { } source && !commentPages.Contains(source.SourcePage)))
         {
             throw new SessionFormatException("A comment is on a page whose comments aren't listed.");
         }
@@ -773,7 +961,8 @@ public static class SessionJson
                 y,
                 item.Number("width", 0, MaxCoordinate),
                 item.Number("height", 0, MaxCoordinate),
-                ReadComment(item.Object("comment"), sourcePageCount)),
+                ReadComment(item.Object("comment"), sourcePageCount, version)),
+            "note" when version >= 3 => ReadNote(item, id, page, x, y, sourcePageCount),
             _ => throw new SessionFormatException($"Unknown item type '{type}'."),
         };
 
@@ -809,7 +998,7 @@ public static class SessionJson
         annotation = null;
         if (version >= 2 && item.Has("annotation"))
         {
-            if (result is ShapeItem { Kind: ShapeKind.Whiteout } or CommentItem)
+            if (result is ShapeItem { Kind: ShapeKind.Whiteout } or CommentItem or NoteItem { Source: not null })
             {
                 throw new SessionFormatException("Whiteout and other apps' comments aren't saved as Chainpen's annotations.");
             }

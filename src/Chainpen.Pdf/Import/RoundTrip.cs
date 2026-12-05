@@ -64,10 +64,12 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
         var annotations = new Dictionary<string, (int Page, PdfAnnotation Annotation)>(StringComparer.Ordinal);
         var byItem = new Dictionary<ItemId, (int Page, PdfAnnotation Annotation)>();
         var transforms = new PageTransform[pageCount];
+        var onPage = new IReadOnlyList<PdfAnnotation>[pageCount];
         for (int index = 0; index < pageCount; index++)
         {
             transforms[index] = new PageTransform(pdf.GetPageInfo(index).ToSourcePage(), Rotation.None);
-            foreach (PdfAnnotation annotation in pdf.GetAnnotations(index))
+            onPage[index] = pdf.GetAnnotations(index);
+            foreach (PdfAnnotation annotation in onPage[index])
             {
                 if (annotation.Name.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal))
                 {
@@ -84,6 +86,8 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
 
         var items = new List<Item>();
         var changes = new List<RoundTripChange>();
+        // Other apps' replies and states on Chainpen's notes: they become part of the note, so they leave the file.
+        var folded = new HashSet<(int Page, int Index)>();
         bool hadWhiteout = false;
         foreach (Item item in saved.Items)
         {
@@ -95,8 +99,8 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
 
             switch (item)
             {
-                case CommentItem:
-                    // Other apps' comments are read again from the file as it is now.
+                case CommentItem or NoteItem { Source: not null }:
+                    // Other apps' comments and notes are read again from the file as it is now.
                     continue;
 
                 case ShapeItem { Kind: ShapeKind.Whiteout }:
@@ -163,6 +167,21 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
                 }
             }
 
+            if (now is NoteItem note)
+            {
+                int at = IndexOf(onPage[found.Page], found.Annotation);
+                string contents = Lines(found.Annotation.Contents);
+                if (contents != note.Text && contents.Length <= NoteItem.MaxLength)
+                {
+                    note = note with { Text = contents, Modified = PdfDate.Parse(found.Annotation.Modified) ?? note.Modified };
+                    newText = contents;
+                }
+
+                NoteItem threaded = Thread(note, onPage[found.Page], at, found.Page, folded);
+                restyled = !threaded.Replies.SequenceEqual(note.Replies) || threaded.Status != note.Status;
+                now = threaded;
+            }
+
             if (newText is not null)
             {
                 changes.Add(new RoundTripChange(RoundTripChangeKind.Changed, found.Page, item, newText));
@@ -190,6 +209,8 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
                 .Select((annotation, at) => (annotation, at))
                 .Where(pair => pair.annotation.Name.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal)
                     || pair.annotation.HasRecordKey
+                    || pair.annotation.PartKey.Length > 0
+                    || folded.Contains((index, pair.at))
                     || AnnotationKeys.ItemIdFromKey(pair.annotation.ItemKey) is not null)
                 .Select(pair => pair.at)];
             if (own.Length > 0)
@@ -222,7 +243,7 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
         double x = after.X + ((item.X - before.X) * sx), y = after.Y + ((item.Y - before.Y) * sy);
         return item switch
         {
-            TextItem => ItemGeometry.MoveBy(item, after.X - before.X, after.Y - before.Y),
+            TextItem or NoteItem => ItemGeometry.MoveBy(item, after.X - before.X, after.Y - before.Y),
             MarkItem mark => mark with { X = x, Y = y, Size = Math.Clamp(Math.Round(mark.Size * Math.Min(sx, sy), 1), MarkItem.MinSize, MarkItem.MaxSize) },
             ShapeItem shape => shape with { X = x, Y = y, Width = shape.Width * sx, Height = shape.Height * sy },
             InkItem ink => ink with { X = x, Y = y, Width = ink.Width * sx, Height = ink.Height * sy },
@@ -232,13 +253,76 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
         };
     }
 
+    /// <summary>
+    /// A note of Chainpen's as its thread is in the file now (A8, N3): its own replies with any new words, without the
+    /// ones deleted elsewhere; replies another app added, at the end; and a review state another app set since.
+    /// Those other apps' annotations are added to <paramref name="folded"/>: they're part of the note now.
+    /// </summary>
+    private static NoteItem Thread(NoteItem note, IReadOnlyList<PdfAnnotation> annotations, int rootIndex, int page, HashSet<(int Page, int Index)> folded)
+    {
+        if (rootIndex < 0 || !CommentReader.Threads(annotations).TryGetValue(rootIndex, out List<int>? members))
+        {
+            members = [];
+        }
+
+        string prefix = SavedAnnotation.NameFor(note.Id) + "-r";
+        var ours = members.Select(index => annotations[index]).Where(annotation => annotation.NameOrPart.StartsWith(prefix, StringComparison.Ordinal))
+            .GroupBy(annotation => annotation.NameOrPart, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+        var replies = new List<NoteReply>();
+        foreach (NoteReply reply in note.Replies)
+        {
+            if (ours.TryGetValue(prefix + reply.Id.ToString("N", System.Globalization.CultureInfo.InvariantCulture), out PdfAnnotation? annotation))
+            {
+                string words = Lines(annotation.Contents);
+                replies.Add(words != reply.Text && words.Length <= NoteItem.MaxLength ? reply with { Text = words } : reply);
+            }
+        }
+
+        NoteStatus? status = note.Status;
+        foreach (int index in members.Where(index => !annotations[index].NameOrPart.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal)))
+        {
+            PdfAnnotation other = annotations[index];
+            folded.Add((page, index));
+            DateTimeOffset? when = PdfDate.Parse(other.Modified) ?? PdfDate.Parse(other.Created);
+            if (other.StateModel == "Review")
+            {
+                if (status?.Changed is not { } last || when is { } changed && changed > last)
+                {
+                    status = new NoteStatus(other.State == "Completed", other.Author, when);
+                }
+            }
+            else if (other.StateModel.Length == 0 && other.ReplyType != "Group" && replies.Count < NoteItem.MaxReplies)
+            {
+                replies.Add(new NoteReply(Guid.NewGuid(), other.Author, PdfDate.Parse(other.Created) ?? when, Lines(other.Contents)));
+            }
+        }
+
+        return note with { Replies = [.. replies], Status = status };
+    }
+
+    private static int IndexOf(IReadOnlyList<PdfAnnotation> annotations, PdfAnnotation annotation)
+    {
+        for (int index = 0; index < annotations.Count; index++)
+        {
+            if (ReferenceEquals(annotations[index], annotation))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private static string Lines(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+
     // /DA holds colours to three decimals, so Chainpen's own colour reads back a shade off.
     private static bool Near(InkColor a, InkColor b) => Math.Abs(a.R - b.R) <= 2 && Math.Abs(a.G - b.G) <= 2 && Math.Abs(a.B - b.B) <= 2;
 
     /// <summary>Comments in the file now that weren't there when Chainpen saved it, by page and kind.</summary>
     private static List<RoundTripChange> Added(byte[] source, DocumentState saved)
     {
-        Comment[] before = [.. saved.Items.OfType<CommentItem>().Select(item => item.Comment)];
+        Comment[] before = [.. saved.Items.OfType<CommentItem>().Select(item => item.Comment), .. saved.Items.OfType<NoteItem>().Select(note => note.Source).OfType<Comment>()];
         bool WasThere(Comment comment) => before.Any(old => comment.Name.Length > 0
             ? old.Name == comment.Name
             : old.Kind == comment.Kind && Math.Abs(old.Rect.Left - comment.Rect.Left) < 1 && Math.Abs(old.Rect.Bottom - comment.Rect.Bottom) < 1);

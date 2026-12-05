@@ -15,6 +15,18 @@ public static class AnnotationKeys
     /// <summary>The private key on each of Chainpen's annotations.</summary>
     public const string ItemKeyName = "ChainpenItem";
 
+    /// <summary>
+    /// The private key on each reply and review state Chainpen writes for a note: that annotation's own /NM, so it's still
+    /// known as Chainpen's after an app drops /NM.
+    /// </summary>
+    public const string PartKeyName = "ChainpenPart";
+
+    /// <summary>
+    /// A private key Chainpen puts on another app's note while it saves, so its replies can point at it; it's blanked
+    /// out before the file is written.
+    /// </summary>
+    public const string TargetKeyName = "ChainpenTarget";
+
     /// <summary>The private key on the hidden annotation that carries the record.</summary>
     public const string RecordKeyName = "ChainpenRecord";
 

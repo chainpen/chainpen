@@ -816,4 +816,8 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="CameBack_AddedInPreview" xml:space="preserve"><value>{0} added in Preview</value></data>
   <data name="CameBack_Footer" xml:space="preserve"><value>Everything else comes back as you left it. Undo can’t go back past this point, because Preview didn’t keep your earlier saves.</value></data>
   <data name="RoundTrip_Resized" xml:space="preserve"><value>Resized</value></data>
+  <data name="Item_Note" xml:space="preserve"><value>Note</value></data>
+  <data name="Editor_NoteSelected" xml:space="preserve"><value>Note selected</value></data>
+  <data name="Editor_NoteDeleted" xml:space="preserve"><value>Note deleted</value></data>
+  <data name="Editor_SeveralNotes" xml:space="preserve"><value>{0} notes</value></data>
 </root>

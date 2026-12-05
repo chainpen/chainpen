@@ -14,10 +14,10 @@ namespace Chainpen.Core.Session;
 public sealed record SessionRecord(ByteStamp Base, ByteStamp Content, int SourcePageCount, DocumentState Document)
 {
     /// <summary>
-    /// Version 2 (FS-954, FS-977) adds each item's annotation. Version 1, from before items were saved as annotations,
-    /// still opens; its pictures, added without a version change, are read too.
+    /// Version 3 adds notes and the threads of other apps' notes. Version 2 (FS-954, FS-977) added each item's
+    /// annotation. Versions 1 and 2 still open; version 1's pictures, added without a version change, are read too.
     /// </summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>The oldest version still read.</summary>
     public const int OldestReadVersion = 1;

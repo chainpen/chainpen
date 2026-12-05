@@ -53,3 +53,4 @@ New keys since the translations were drafted, to check with the rest:
   changes in another app), `Item_Signature`, `Item_Picture`, `Editor_WorkingCopyChangedElsewhere`,
   `Editor_SavedByPreview`, `Editor_SavedByPreviewDetail`, `Editor_WhatCameBack`, `Editor_WorkingCopySavedByPreview`,
   `Editor_FoundAgainAfterPreview`, `Editor_WhiteoutFixedDetail`, `CameBack_*`.
+- Notes: `Item_Note`, `Editor_NoteSelected`, `Editor_NoteDeleted`, `Editor_SeveralNotes`.

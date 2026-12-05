@@ -23,8 +23,8 @@ public sealed record DocumentState(ImmutableArray<PageEntry> Pages, ImmutableLis
 
     /// <summary>
     /// Source pages whose comments from other apps are items here (FS-954): each kept one is a
-    /// <see cref="CommentItem"/>, and a working copy removes the ones that aren't. Pages not listed keep their comments
-    /// as the file has them; they're added as their pages load.
+    /// <see cref="CommentItem"/> (a note is a <see cref="NoteItem"/> with a source), and a working copy removes the
+    /// ones that aren't. Pages not listed keep their comments as the file has them; they're added as their pages load.
     /// </summary>
     public ImmutableSortedSet<int> CommentPages { get; init; } = [];
 
@@ -80,11 +80,14 @@ public sealed record DocumentState(ImmutableArray<PageEntry> Pages, ImmutableLis
         foreach (PageEntry entry in Pages.Where(entry => entry.SourceIndex == sourceIndex))
         {
             Geometry.PageTransform toDisplay = transform(entry);
-            added.AddRange(comments.Select(comment => CommentItem.For(comment, entry.Id, toDisplay)));
+            // Other apps' notes join the notes (N6); every other comment or mark is shown as that app drew it.
+            added.AddRange(comments.Select(comment => comment.Kind == CommentKind.StickyNote
+                ? (Item)NoteItem.For(comment, entry.Id, toDisplay)
+                : CommentItem.For(comment, entry.Id, toDisplay)));
         }
 
         // After the comments already items, before Chainpen's own: in file order, and drawn under everything added here.
-        int at = Items.FindIndex(item => item is not CommentItem);
+        int at = Items.FindIndex(item => item is not (CommentItem or NoteItem { Source: not null }));
         return this with { Items = Items.InsertRange(at < 0 ? Items.Count : at, added), CommentPages = CommentPages.Add(sourceIndex) };
     }
 

@@ -135,7 +135,7 @@ public sealed class OtherAppsTests : IDisposable
         s.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         await Pump(() => s.Dialog<ExportDialog>() is null);
-        Assert.Equal("Sticky note", s.Editor.OptionsTitle);
+        Assert.Equal("Note selected", s.Editor.OptionsTitle);
     }
 
     [AvaloniaFact]
@@ -153,7 +153,7 @@ public sealed class OtherAppsTests : IDisposable
     {
         using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
         await Pump(() => s.Editor.State.CommentPages.Count == 2);
-        Assert.Equal(12, s.Editor.State.Items.OfType<CommentItem>().Count());
+        Assert.Equal(12, OtherAppsItems(s).Count());
         Assert.False(s.Editor.HasUnsavedChanges, "becoming items isn't a change");
         Assert.False(s.Editor.UndoCommand.CanExecute(null), "nor something to undo");
 
@@ -216,39 +216,35 @@ public sealed class OtherAppsTests : IDisposable
         // Reopened, it's an item where it was left, and nothing was added twice.
         using var again = await Session.OpenAsync(s.Editor.WorkingCopyPath!);
         await Pump(() => !again.Editor.IsLoading);
-        Assert.Equal(12, again.Editor.State.Items.OfType<CommentItem>().Count());
+        Assert.Equal(12, OtherAppsItems(again).Count());
         Assert.Equal(stamp.X - 30, Comment(again, "other-app-5").X, 2);
         Assert.False(again.Editor.HasCommentsNotice, "a working copy reopened says nothing new");
     }
 
     [AvaloniaFact]
-    public async Task A_sticky_note_shows_its_words_copies_them_and_is_deleted_with_undo()
+    public async Task Another_apps_note_is_a_note_whose_words_copy_and_which_is_deleted_with_undo()
     {
         using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
         await Pump(() => s.Editor.State.CommentPages.Count == 2);
-        CommentItem sticky = Comment(s, "other-app-6");
-        Select(s, new PagePoint(sticky.X + 5, sticky.Y + 5));
-        Assert.Equal("Sticky note", s.Editor.OptionsTitle);
-        Assert.Equal("You can move it or delete it here. To change its words, use the app it came from.", s.Editor.OptionsHint);
-        Assert.True(s.Editor.CanCopyCommentWords);
-        Assert.StartsWith("Please also initial page 2", s.Editor.SelectedCommentWords, StringComparison.Ordinal);
+        NoteItem note = s.Editor.State.Items.OfType<NoteItem>().Single(item => item.Source?.Name == "other-app-6");
+        Assert.StartsWith("Please also initial page 2", note.Text, StringComparison.Ordinal);
+        Assert.Equal("Reception", note.Author);
+        Select(s, new PagePoint(note.X + 5, note.Y + 5));
+        Assert.Equal("Note selected", s.Editor.OptionsTitle);
         Assert.StartsWith("Please also initial page 2", s.Editor.CopyToClipboard()!.Text, StringComparison.Ordinal);
-        await Pump(() => s.Window.GetVisualDescendants().OfType<Button>().Any(button => button.Name == "CopyCommentWords" && button.IsEffectivelyVisible));
-        Save(s.Window, "fs954-a6-sticky-note");
 
         s.Key(Key.Delete, RawInputModifiers.None);
-        Assert.DoesNotContain(s.Editor.State.Items, item => item.Id == sticky.Id);
-        Assert.Equal("Comment deleted", s.Editor.Notice);
+        Assert.DoesNotContain(s.Editor.State.Items, item => item.Id == note.Id);
+        Assert.Equal("Note deleted", s.Editor.Notice);
         s.Key(Key.Z, s_command);
-        Assert.Contains(s.Editor.State.Items, item => item.Id == sticky.Id);
+        Assert.Contains(s.Editor.State.Items, item => item.Id == note.Id);
         s.Editor.SelectToolCommand.Execute(EditorTool.Select);
-        Select(s, new PagePoint(sticky.X + 5, sticky.Y + 5));
+        Select(s, new PagePoint(note.X + 5, note.Y + 5));
         s.Key(Key.Delete, RawInputModifiers.None);
 
         Assert.True(await s.Editor.SaveAsync());
         using Pdf.Pdfium.PdfiumDocument pdf = Pdf.Pdfium.PdfiumDocument.Open(File.ReadAllBytes(s.Editor.WorkingCopyPath!));
         Assert.DoesNotContain(Pdf.Import.CommentReader.Read(pdf, 0), comment => comment.Name == "other-app-6");
-        Assert.DoesNotContain(pdf.GetAnnotations(0), annotation => annotation.Subtype == 16); // Its pop-up went too.
     }
 
     [AvaloniaFact]
@@ -528,8 +524,12 @@ public sealed class OtherAppsTests : IDisposable
         using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));
         await Pump(() => s.Editor.State.CommentPages.Count == 2);
         Assert.True(s.Editor.SelectNextItem(backwards: false));
-        Assert.IsType<CommentItem>(Assert.Single(s.Editor.SelectedItems()));
+        Assert.Contains(Assert.Single(s.Editor.SelectedItems()), OtherAppsItems(s));
     }
+
+    /// <summary>Other apps' comments and marks, their notes (N6) among them.</summary>
+    private static IEnumerable<Item> OtherAppsItems(Session s) =>
+        s.Editor.State.Items.Where(item => item is CommentItem or NoteItem { Source: not null });
 
     private static CommentItem Comment(Session s, string name) =>
         s.Editor.State.Items.OfType<CommentItem>().Single(item => item.Comment.Name == name);

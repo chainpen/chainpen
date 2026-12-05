@@ -17,6 +17,29 @@ namespace Chainpen.Pdf.Pdfium;
 /// <param name="DefaultAppearance">Its /DA, a text box's font, size and colour, or empty.</param>
 public sealed record PdfAnnotation(int Subtype, string Name, PdfBox Rect, int Flags, string Contents, string Author = "", string Modified = "", string ItemKey = "", bool HasRecordKey = false, string DefaultAppearance = "")
 {
+    /// <summary>For a reply or review state, the index on the same page of the annotation its /IRT points at; −1 for none.</summary>
+    public int InReplyTo { get; init; } = -1;
+
+    /// <summary>Its /RT: "R" (a reply, the default) or "Group".</summary>
+    public string ReplyType { get; init; } = "";
+
+    /// <summary>Its /StateModel ("Review" or "Marked") and /State ("Completed", "None" and so on), or empty.</summary>
+    public string StateModel { get; init; } = "";
+
+    public string State { get; init; } = "";
+
+    /// <summary>Its /CreationDate as written, or empty.</summary>
+    public string Created { get; init; } = "";
+
+    /// <summary>
+    /// Its /ChainpenPart: on a reply or review state Chainpen wrote for a note, that annotation's own name, kept where an
+    /// app that drops /NM (Preview) keeps private keys. Empty for everything else.
+    /// </summary>
+    public string PartKey { get; init; } = "";
+
+    /// <summary>Its /NM, or failing that the name Chainpen kept in /ChainpenPart.</summary>
+    public string NameOrPart => Name.Length > 0 ? Name : PartKey;
+
     public bool IsLocked => (Flags & FPDF_ANNOT_FLAG_LOCKED) != 0;
 
     public bool IsReadOnly => (Flags & FPDF_ANNOT_FLAG_READONLY) != 0;
@@ -50,7 +73,15 @@ public sealed partial class PdfiumDocument
                     GetString(annotation, "M"),
                     GetString(annotation, Core.Session.AnnotationKeys.ItemKeyName),
                     FPDFAnnot_HasKey(annotation, Core.Session.AnnotationKeys.RecordKeyName),
-                    GetString(annotation, "DA")));
+                    GetString(annotation, "DA"))
+                {
+                    InReplyTo = LinkedIndex(page, annotation, "IRT"),
+                    ReplyType = GetString(annotation, "RT"),
+                    StateModel = GetString(annotation, "StateModel"),
+                    State = GetString(annotation, "State"),
+                    Created = GetString(annotation, "CreationDate"),
+                    PartKey = GetString(annotation, Core.Session.AnnotationKeys.PartKeyName),
+                });
             }
             finally
             {
@@ -172,6 +203,25 @@ public sealed partial class PdfiumDocument
 
         return new string(buffer, 0, buffer.Length - 1);
     });
+
+    /// <summary>The index on the page of the annotation an entry such as /IRT points at, or −1.</summary>
+    private static int LinkedIndex(nint page, nint annotation, string key)
+    {
+        nint linked = FPDFAnnot_GetLinkedAnnot(annotation, key);
+        if (linked == 0)
+        {
+            return -1;
+        }
+
+        try
+        {
+            return FPDFPage_GetAnnotIndex(page, linked);
+        }
+        finally
+        {
+            FPDFPage_CloseAnnot(linked);
+        }
+    }
 
     private static unsafe string GetString(nint annotation, string key)
     {

@@ -24,7 +24,7 @@ public enum CommentKind
 
     Stamp,
 
-    /// <summary>Text: a note icon whose words show when it's opened.</summary>
+    /// <summary>Text: a note icon whose words show when it's opened. Chainpen reads it as a note (N6).</summary>
     StickyNote,
 
     /// <summary>Underline, StrikeOut and Squiggly.</summary>
@@ -81,6 +81,9 @@ public sealed record Comment(
     /// <summary>How it's drawn, for the kinds that can be changed; null when it couldn't be read.</summary>
     public CommentStyle? Style { get; init; }
 
+    /// <summary>For a note (<see cref="CommentKind.StickyNote"/>), its replies and review state; null for other kinds.</summary>
+    public NoteThread? Thread { get; init; }
+
     public CommentAccess Access => (IsLocked, IsContentsLocked, AccessFor(Kind)) switch
     {
         (true, _, _) => CommentAccess.Locked,
@@ -135,6 +138,15 @@ public readonly record struct PdfPoint(double X, double Y);
 /// <summary>Dates as PDF writes them (/M, /CreationDate): "D:YYYYMMDDHHmmSSOHH'mm'", every part after the year optional.</summary>
 public static class PdfDate
 {
+    /// <summary>A date as PDF writes it, with its offset from UTC: "D:20261205140300+11'00'".</summary>
+    public static string Format(DateTimeOffset when)
+    {
+        TimeSpan offset = when.Offset;
+        char sign = offset < TimeSpan.Zero ? '-' : '+';
+        offset = offset.Duration();
+        return string.Create(CultureInfo.InvariantCulture, $"D:{when:yyyyMMddHHmmss}{sign}{offset.Hours:00}'{offset.Minutes:00}'");
+    }
+
     public static DateTimeOffset? Parse(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))

@@ -97,6 +97,15 @@ public sealed class ItemPainter
                 DrawImage(context, picture.Image, new Rect(picture.X, picture.Y, picture.Width, picture.Height));
                 break;
 
+            case NoteItem note:
+            {
+                // A pin (N5): yellow while open, grey once resolved.
+                IBrush fill = note.IsResolved ? s_resolvedPin : s_openPin;
+                var box = new Rect(note.X, note.Y, NoteItem.PinSize, NoteItem.PinSize);
+                context.DrawRectangle(fill, s_pinBorder, box, 4, 4);
+                break;
+            }
+
             case CommentItem comment:
                 if (CommentLook(comment) is { } look)
                 {
@@ -109,6 +118,10 @@ public sealed class ItemPainter
                 break;
         }
     }
+
+    private static readonly IBrush s_openPin = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x0A));
+    private static readonly IBrush s_resolvedPin = new SolidColorBrush(Color.FromRgb(0xEE, 0xF0, 0xF3));
+    private static readonly Pen s_pinBorder = new(new SolidColorBrush(Color.FromRgb(0x8A, 0x6D, 0x00)), 1);
 
     private void DrawImage(DrawingContext context, SignatureImage image, Rect box)
     {

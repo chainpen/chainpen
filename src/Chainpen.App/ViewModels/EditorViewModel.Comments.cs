@@ -28,8 +28,8 @@ public partial class EditorViewModel
     {
         get
         {
-            var comments = State.Items.OfType<CommentItem>().ToList();
-            return comments.Count(item => item.Comment.Access == CommentAccess.CanChange) * 2 >= comments.Count && comments.Count > 0
+            var comments = ItemComments().ToList();
+            return comments.Count(comment => comment.Access == CommentAccess.CanChange) * 2 >= comments.Count && comments.Count > 0
                 ? Strings.Editor_YouCanChangeMostOfThem
                 : Strings.Editor_SelectOneToSeeWhatYouCanDo;
         }
@@ -55,7 +55,19 @@ public partial class EditorViewModel
     /// <summary>"What can I change?" (A4): each kind of comment in the document, how many, and what can be done with it.</summary>
     [RelayCommand]
     private Task ShowCommentKindsAsync() =>
-        _host.ShowCommentKindsAsync(CommentWords.Summary(State.Items.OfType<CommentItem>().Select(item => item.Comment)));
+        _host.ShowCommentKindsAsync(CommentWords.Summary(ItemComments()));
+
+    /// <summary>
+    /// Other apps' comments and marks that are items: comments, and the notes they wrote (N6), which are counted with
+    /// them as "comments and marks".
+    /// </summary>
+    private IEnumerable<Comment> ItemComments() =>
+        State.Items.Select(item => item switch
+        {
+            CommentItem comment => comment.Comment,
+            NoteItem { Source: { } source } => source,
+            _ => null,
+        }).OfType<Comment>();
 
     /// <summary>
     /// Makes the comments of every loaded page items, once per source page. It isn't an edit: every undo step gets
@@ -107,7 +119,7 @@ public partial class EditorViewModel
         AdoptLoadedComments();
         if (!_isRestored)
         {
-            CommentsNoticeCount = State.Items.OfType<CommentItem>().Count();
+            CommentsNoticeCount = ItemComments().Count();
         }
 
         var fields = State.Pages.Select(entry => entry.SourceIndex).Distinct()
@@ -181,7 +193,7 @@ public partial class EditorViewModel
     [RelayCommand]
     private async Task ShowWhatCameBackAsync()
     {
-        List<Item> items = [.. State.Items.Where(item => item is not CommentItem)];
+        List<Item> items = [.. State.Items.Where(item => item is not (CommentItem or NoteItem { Source: not null }))];
         int signatures = items.Count(item => item is SignatureItem);
         int whiteouts = items.Count(item => item.IsFixed);
         int others = items.Count - signatures - whiteouts;
@@ -302,6 +314,7 @@ public partial class EditorViewModel
         ShapeItem shape => ShapeName(shape.Kind),
         InkItem => Strings.Comment_Drawing,
         CommentItem comment => CommentWords.KindName(comment.Comment.Kind),
+        NoteItem => Strings.Item_Note,
     };
 
     /// <summary>Adds items as one change that undo takes back; tests use it to set a document up.</summary>

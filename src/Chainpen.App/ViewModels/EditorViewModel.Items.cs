@@ -1256,6 +1256,7 @@ public sealed partial class EditorViewModel
         InkItem => (Strings.Editor_DrawingSelected, Strings.Editor_DrawingDeleted, Strings.Editor_SeveralDrawings),
         PictureItem => (Strings.Editor_PictureSelected, Strings.Editor_PictureDeleted, Strings.Editor_SeveralPictures),
         CommentItem comment => (CommentWords.KindName(comment.Comment.Kind), Strings.Editor_CommentDeleted, Strings.Editor_SeveralComments),
+        NoteItem => (Strings.Editor_NoteSelected, Strings.Editor_NoteDeleted, Strings.Editor_SeveralNotes),
     };
 
     private static (string Selected, string Deleted, string Several) ShapeWords(ShapeKind kind) => kind switch

@@ -157,7 +157,7 @@ public sealed partial class EditorViewModel
     /// </summary>
     public IReadOnlyList<Chainpen.Core.Model.Comment> OtherAppsComments() =>
     [
-        .. State.Items.OfType<Chainpen.Core.Model.CommentItem>().Select(item => item.Comment),
+        .. ItemComments(),
         .. State.Pages.Select(page => page.SourceIndex).Distinct().Order()
             .Where(source => !State.CommentPages.Contains(source))
             .SelectMany(Source.Comments),
@@ -364,8 +364,7 @@ public sealed partial class EditorViewModel
             PageCount = State.Pages.Length,
             HasFormFields = HasFormFields(),
             CommentsDrawnIn = OtherAppsComments(),
-            StickyNote = State.Items.OfType<Chainpen.Core.Model.CommentItem>()
-                .FirstOrDefault(item => item.Comment.Kind == Chainpen.Core.Model.CommentKind.StickyNote)?.Id,
+            StickyNote = State.Items.OfType<Chainpen.Core.Model.NoteItem>().FirstOrDefault(note => note.Source is not null)?.Id,
             OwnFiles = [.. new[] { Source.Path, WorkingCopyPath }.OfType<string>()],
         };
         ExportDecision? decision = await _host.AskExportAsync(request).ConfigureAwait(true);
