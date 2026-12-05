@@ -68,7 +68,8 @@
                 </DockPanel>
             </StackPanel>
             <StackPanel x:Name="Replies" />
-            <DockPanel x:Name="ReplyRow" Margin="12,8,12,10">
+            <StackPanel x:Name="ReplyRow" Margin="12,8,12,10" Spacing="6">
+            <DockPanel>
                 <Button x:Name="ResolveButton" DockPanel.Dock="Right" Classes="small" Margin="8,0,0,0" VerticalAlignment="Top" Click="OnToggleResolved">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:StrokeIcon x:Name="ResolveIcon" Data="{StaticResource IconTick}" Size="16" />
@@ -78,6 +79,12 @@
                 <TextBox x:Name="ReplyBox" FontSize="13" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="140"
                          Watermark="{x:Static l:Strings.Notes_ReplyPlaceholder}" AutomationProperties.Name="{x:Static l:Strings.Notes_ReplyToThisNote}" />
             </DockPanel>
+            <!-- Shown once there's something to send: Return adds a line, so sending needs its own button. -->
+            <DockPanel x:Name="SendRow" IsVisible="False">
+                <Button x:Name="SendReplyButton" DockPanel.Dock="Right" Classes="small primary" Content="{x:Static l:Strings.Notes_SendReply}" Click="OnSendReply" />
+                <TextBlock x:Name="SendHint" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+            </DockPanel>
+            </StackPanel>
             <!-- The first note asks for a name, once (N2); Settings → Notes changes it later (N7). -->
             <Border x:Name="NameSection" Background="{DynamicResource SurfaceSubtle}" CornerRadius="0,0,7,7" Padding="12,10">
                 <StackPanel Spacing="4">

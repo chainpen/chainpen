@@ -59,5 +59,5 @@ New keys since the translations were drafted, to check with the rest:
   `Chainpen.Pdf` the final copy's notes page: `NotesPage_*`.
 - Notes in the editor: `Notes_*` (the Note tool, an open note, the Notes panel, what's announced), `Shortcuts_NoteTool`,
   `Shortcuts_ShowOrHideNotes`, `Shortcuts_NextPreviousNote`, `Shortcuts_FinishANoteOrReply`, `Shortcuts_CloseANote`,
-  `Notes_EnterToOpen`, `Notes_PreviewHeading`, `Settings_Notes`, `Settings_NameOnYourNotes`, `Settings_NameOnYourNotesDetail`, and the changed
+  `Notes_EnterToOpen`, `Notes_PreviewHeading`, `Notes_SendReply`, `Notes_ModEnterToSend`, `Settings_Notes`, `Settings_NameOnYourNotes`, `Settings_NameOnYourNotesDetail`, and the changed
   `Settings_ChooseToolsWithSingleLettersV` and `Shortcuts_DateSignShapesDraw` (N added).

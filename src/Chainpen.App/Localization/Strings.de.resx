@@ -892,4 +892,6 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Notes_CloseNote" xml:space="preserve"><value>Notiz schließen</value></data>
   <data name="Notes_EnterToOpen" xml:space="preserve"><value>Enter zum Öffnen</value></data>
   <data name="Notes_PreviewHeading" xml:space="preserve"><value>Notiz {0} · {1}</value></data>
+  <data name="Notes_SendReply" xml:space="preserve"><value>Antworten</value></data>
+  <data name="Notes_ModEnterToSend" xml:space="preserve"><value>Mod+Enter zum Senden</value></data>
 </root>

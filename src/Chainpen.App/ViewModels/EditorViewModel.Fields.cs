@@ -828,6 +828,8 @@ public sealed partial class EditorViewModel
     /// </summary>
     partial void OnStateChanged(DocumentState value)
     {
+        // Notes' counts and the panel follow every change, including other apps' notes arriving as pages load.
+        RefreshNotes();
         if (ReferenceEquals(_fieldsShown, value.Fields) || (_fieldsShown is null && value.Fields.IsEmpty))
         {
             return;

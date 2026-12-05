@@ -37,6 +37,8 @@ public partial class NoteBubble : UserControl
         WordsBox.AddHandler(KeyDownEvent, OnWordsKeyDown, RoutingStrategies.Tunnel);
         ReplyBox.AddHandler(KeyDownEvent, OnReplyKeyDown, RoutingStrategies.Tunnel);
         FinishHint.Text = Controls.KeysExtension.ForThisComputer(Strings.Notes_ModEnterToFinish, OperatingSystem.IsMacOS());
+        SendHint.Text = Controls.KeysExtension.ForThisComputer(Strings.Notes_ModEnterToSend, OperatingSystem.IsMacOS());
+        ReplyBox.TextChanged += (_, _) => SendRow.IsVisible = !string.IsNullOrWhiteSpace(ReplyBox.Text);
     }
 
     /// <summary>Whether a note opening takes keyboard focus (not when it's opened from the Notes panel's list).</summary>
@@ -166,6 +168,8 @@ public partial class NoteBubble : UserControl
     }
 
     private void OnFinishWords(object? sender, RoutedEventArgs e) => FinishWords();
+
+    private void OnSendReply(object? sender, RoutedEventArgs e) => SendReply();
 
     /// <summary>Done or Mod+Enter: a new note is kept and closed; changed words are saved.</summary>
     private void FinishWords()

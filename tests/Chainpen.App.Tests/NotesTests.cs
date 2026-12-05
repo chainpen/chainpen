@@ -106,13 +106,28 @@ public sealed class NotesTests : IDisposable
         Assert.Equal("Note 1 from Jordan Lee", Avalonia.Automation.AutomationProperties.GetName(bubble));
         Assert.Equal("Reply to this note", Avalonia.Automation.AutomationProperties.GetName(reply));
 
+        Button send = bubble.FindControl<Button>("SendReplyButton")!;
+        Assert.False(send.IsEffectivelyVisible, "nothing to send yet");
         s.Window.KeyTextInput("Done today.");
+        await Pump(() => send.IsEffectivelyVisible);
+        Assert.Contains("Enter to send", bubble.FindControl<TextBlock>("SendHint")!.Text, StringComparison.Ordinal);
         s.Key(Key.Enter, s_command);
         await Pump(() => ((NoteItem)s.Editor.State.FindItem(note.Id)!).Replies.Count == 1);
         NoteReply added = ((NoteItem)s.Editor.State.FindItem(note.Id)!).Replies[0];
         Assert.Equal(("Sam Ng", "Done today."), (added.Author, added.Text));
         Assert.Equal("Reply added to note 1", s.Editor.NoteAnnouncement);
         Assert.Equal("Note 1, Jordan Lee, open, 1 reply", s.Editor.PinName((NoteItem)s.Editor.State.FindItem(note.Id)!));
+
+        // The Reply button sends too, from the keyboard; Return on its own only adds a line.
+        s.Window.KeyTextInput("And signed.");
+        s.Key(Key.Enter, RawInputModifiers.None);
+        Assert.Single(((NoteItem)s.Editor.State.FindItem(note.Id)!).Replies);
+        await Pump(() => send.IsEffectivelyVisible);
+        send.Focus(NavigationMethod.Tab);
+        s.Key(Key.Space, RawInputModifiers.None);
+        await Pump(() => ((NoteItem)s.Editor.State.FindItem(note.Id)!).Replies.Count == 2);
+        Assert.Equal("And signed.", ((NoteItem)s.Editor.State.FindItem(note.Id)!).Replies[1].Text);
+        Assert.False(send.IsEffectivelyVisible);
 
         // Resolve, from the keyboard; the pin then says so. Reopen undoes it as a new step.
         Button resolve = bubble.FindControl<Button>("ResolveButton")!;
@@ -129,7 +144,7 @@ public sealed class NotesTests : IDisposable
         await Pump(() => !bubble.IsVisible);
         Assert.True(s.Scroller.IsKeyboardFocusWithin);
         Assert.Equal([note.Id], s.Editor.SelectedIds);
-        Assert.Equal("Note 1, Jordan Lee, resolved, 1 reply", s.Editor.SelectionLabel);
+        Assert.Equal("Note 1, Jordan Lee, resolved, 2 replies", s.Editor.SelectionLabel);
 
         // Deleting offers Undo.
         s.Key(Key.Delete, RawInputModifiers.None);
