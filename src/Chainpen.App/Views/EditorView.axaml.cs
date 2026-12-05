@@ -55,6 +55,7 @@ public partial class EditorView : UserControl
         {
             CollapseToolbar(args.NewSize.Width);
             _editor?.SetWindowNarrow(args.NewSize.Width < NarrowWidth);
+            PlaceNotesPanel(args.NewSize.Width);
             PlaceGuideArrow();
         };
     }
@@ -106,7 +107,7 @@ public partial class EditorView : UserControl
             Avalonia.Threading.DispatcherPriority.Background);
 
     /// <summary>The last stage of <see cref="ApplyCollapse"/>, with everything collapsed for the smallest window.</summary>
-    private const int MostCollapsed = 9;
+    private const int MostCollapsed = 10;
 
     /// <summary>Below this width the Pages panel hides, so the page keeps at least about 500 px beside a default panel.</summary>
     private const double NarrowWidth = 720;
@@ -174,7 +175,8 @@ public partial class EditorView : UserControl
     /// and Shapes and Draw move into More. 4: Date joins them in More, so Sign's arrow fits. 5: for the smallest windows
     /// in longer languages, Initials, More and Save become icons too (they keep their accessible names). 6: every label goes,
     /// Text, Tick, Sign and Export too. 7: the Edit content / Organise pages switch goes (it's in the View menu). 8: Undo
-    /// and Redo go (Edit menu, Mod+Z). 9: Save, Save as and Export final copy move into More. Narrower, it scrolls.
+    /// and Redo go (Edit menu, Mod+Z). 9: Save, Save as and Export final copy move into More. 10: Cross moves into More
+    /// too, so the Note tool still fits (N1). Narrower, it scrolls.
     /// </summary>
     private void ApplyCollapse(int stage)
     {
@@ -232,6 +234,12 @@ public partial class EditorView : UserControl
         UndoButton.IsVisible = stage < 8;
         RedoButton.IsVisible = stage < 8;
 
+        // N1: the Notes button joins More once the menus take over (the Note tool stays: it's a core tool).
+        bool areNotesInMore = stage >= 7;
+        NotesButton.IsVisible = !areNotesInMore;
+        MoreNotesItem.IsVisible = areNotesInMore;
+        MoreNotesSeparator.IsVisible = areNotesInMore;
+
         // Last, Save and Export move into More (they're in the File menu too, with Mod+S and Mod+E).
         bool isFileInMore = stage >= 9;
         SaveGroup.IsVisible = !isFileInMore;
@@ -241,6 +249,12 @@ public partial class EditorView : UserControl
         MoreSaveItem.IsVisible = isFileInMore;
         MoreSaveAsItem.IsVisible = isFileInMore;
         MoreExportItem.IsVisible = isFileInMore;
+
+        // N1: at the very narrowest, Cross joins More so the Note tool keeps its place beside Text, Tick and Sign.
+        bool isCrossInMore = stage >= 10;
+        CrossButton.IsVisible = !isCrossInMore;
+        MoreCrossItem.IsVisible = isCrossInMore;
+        MoreCrossSeparator.IsVisible = isCrossInMore;
     }
 
     private readonly Dictionary<Control, (string Plain, string Letter)> _toolTips = [];
@@ -281,6 +295,7 @@ public partial class EditorView : UserControl
             Tools.IsEffectivelyVisible ? Tools.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => button.IsEffectivelyVisible) : EditContentSwitch,
             OrganiseList.IsEffectivelyVisible ? OrganiseList : PagesPanel.IsEffectivelyVisible ? PageList : null,
             Scroller.IsEffectivelyVisible ? Scroller : null,
+            NotesPanel.IsEffectivelyVisible ? (NotesList.ItemCount > 0 ? NotesList : ShowOpenNotes) : null,
             PageBox.IsEffectivelyVisible ? PageBox : null,
         ];
         Control[] visible = [.. areas.OfType<Control>()];
@@ -296,7 +311,7 @@ public partial class EditorView : UserControl
         if (target is ListBox list)
         {
             // Land on the selected or current page, as arrow keys then move from there.
-            int index = list.SelectedIndex >= 0 ? list.SelectedIndex : _editor?.CurrentPageIndex ?? 0;
+            int index = list.SelectedIndex >= 0 ? list.SelectedIndex : ReferenceEquals(list, NotesList) ? 0 : _editor?.CurrentPageIndex ?? 0;
             if (list.ContainerFromIndex(index) is Control container)
             {
                 container.Focus(NavigationMethod.Tab);
@@ -322,6 +337,7 @@ public partial class EditorView : UserControl
         _editor = editor;
         Canvas.DamagedCardFactory = page => new DamagedPageCard(editor) { DataContext = page };
         Canvas.Attach(editor, Scroller);
+        AttachNotes(editor);
         editor.PropertyChanged += OnEditorPropertyChanged;
         editor.FindFocusRequested += OnFindFocusRequested;
         editor.FindClosed += OnFindClosed;
@@ -350,6 +366,7 @@ public partial class EditorView : UserControl
         editor.FindClosed -= OnFindClosed;
         editor.PageSelectionChanged -= SyncListSelection;
         editor.PagesChanged -= SyncListSelection;
+        Canvas.NoteBubbleChanged -= OnNoteBubbleChanged;
         Canvas.Detach();
         _toastTimer.Stop();
         _editor = null;
@@ -710,5 +727,76 @@ public partial class EditorView : UserControl
         var transfer = new Avalonia.Input.DataTransfer();
         transfer.Add(item);
         await clipboard.SetDataAsync(transfer).ConfigureAwait(true);
+    }
+
+    // ----- Notes (N2–N10) -----
+
+    private NoteBubble? _bubble;
+
+    private void AttachNotes(EditorViewModel editor)
+    {
+        _bubble ??= new NoteBubble { IsVisible = false };
+        _bubble.FinishedWriting -= OnNoteFinished;
+        _bubble.FinishedWriting += OnNoteFinished;
+        Canvas.NoteBubble = _bubble;
+        Canvas.NoteBubbleChanged -= OnNoteBubbleChanged;
+        Canvas.NoteBubbleChanged += OnNoteBubbleChanged;
+        NotesList.RemoveHandler(KeyDownEvent, OnNotesListKey);
+        NotesList.AddHandler(KeyDownEvent, OnNotesListKey, RoutingStrategies.Tunnel);
+        NotesList.Tapped -= OnNotesListTapped;
+        NotesList.Tapped += OnNotesListTapped;
+        OnNoteBubbleChanged();
+    }
+
+    private void OnNoteBubbleChanged()
+    {
+        if (_editor is not { } editor || _bubble is null)
+        {
+            return;
+        }
+
+        bool hadFocus = _bubble.IsKeyboardFocusWithin;
+        bool wasOpen = _bubble.Note is not null;
+        // Opened from the Notes panel, focus stays in the list, so the arrow keys keep moving through it.
+        _bubble.TakesFocus = editor.FocusesOpenNote && !NotesPanel.IsKeyboardFocusWithin;
+        _bubble.Show(editor);
+        Canvas.InvalidateMeasure();
+        if (wasOpen && editor.OpenNote is null && hadFocus)
+        {
+            // Esc or a click elsewhere: back to the page, the pin selected (N0).
+            Scroller.Focus(NavigationMethod.Tab);
+        }
+    }
+
+    private void OnNoteFinished() => Scroller.Focus(NavigationMethod.Tab);
+
+    /// <summary>Enter or Space on an entry opens its note; the page scrolls to it (N4).</summary>
+    private void OnNotesListKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Space && NotesList.SelectedItem is NoteEntry entry)
+        {
+            _editor?.OpenNoteItem(entry.Id);
+            e.Handled = true;
+        }
+    }
+
+    private void OnNotesListTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if (NotesList.SelectedItem is NoteEntry entry)
+        {
+            _editor?.OpenNoteItem(entry.Id);
+        }
+    }
+
+    /// <summary>
+    /// N10: when the window is too narrow for the page and the panel side by side, the panel covers the page.
+    /// </summary>
+    private void PlaceNotesPanel(double width)
+    {
+        bool covers = width < NarrowWidth;
+        Grid.SetColumn(NotesPanel, covers ? 0 : 2);
+        Grid.SetColumnSpan(NotesPanel, covers ? 3 : 1);
+        NotesPanel.Width = covers ? double.NaN : 320;
+        NotesPanel.BorderThickness = covers ? new Thickness(0) : new Thickness(1, 0, 0, 0);
     }
 }

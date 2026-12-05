@@ -16,7 +16,7 @@ public sealed partial class EditorViewModel
 {
     /// <summary>Organise pages (FR-6.2) instead of editing content.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsEditingContent), nameof(ShowsPagesPanel))]
+    [NotifyPropertyChangedFor(nameof(IsEditingContent), nameof(ShowsPagesPanel), nameof(ShowsNotesPanel))]
     public partial bool IsOrganising { get; set; }
 
     /// <summary>The Pages panel shows while editing content, unless hidden; Organise pages has its own grid.</summary>

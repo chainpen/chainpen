@@ -57,3 +57,7 @@ New keys since the translations were drafted, to check with the rest:
   `Export_NotesCountFromOtherApps_One`, `Export_NotesCountFromOtherApps_Other`, `Export_AddTheirWordsOnALastPage`,
   `Export_AddTheirWordsDetail`, `Export_LeaveThemOut`, `Export_LeaveThemOutDetail`, `Export_IncludeResolvedNotes`, and in
   `Chainpen.Pdf` the final copy's notes page: `NotesPage_*`.
+- Notes in the editor: `Notes_*` (the Note tool, an open note, the Notes panel, what's announced), `Shortcuts_NoteTool`,
+  `Shortcuts_ShowOrHideNotes`, `Shortcuts_NextPreviousNote`, `Shortcuts_FinishANoteOrReply`, `Shortcuts_CloseANote`,
+  `Settings_Notes`, `Settings_NameOnYourNotes`, `Settings_NameOnYourNotesDetail`, and the changed
+  `Settings_ChooseToolsWithSingleLettersV` and `Shortcuts_DateSignShapesDraw` (N added).

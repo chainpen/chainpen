@@ -187,7 +187,7 @@
   <data name="Settings_YYYYMMDD" xml:space="preserve"><value>YYYY-MM-DD</value></data>
   <data name="Settings_DDMMYYYYDots" xml:space="preserve"><value>DD.MM.YYYY</value></data>
   <data name="Settings_Keyboard" xml:space="preserve"><value>Keyboard</value></data>
-  <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>Choose tools with single letters (V, T, C, X, D, S, R, P)</value></data>
+  <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>Choose tools with single letters (V, T, C, X, D, S, R, P, N)</value></data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve"><value>Off unless you turn it on. Leave it off if you use speech input, or would press letters by accident.</value></data>
   <data name="Settings_CrashReports" xml:space="preserve"><value>Crash reports</value></data>
   <data name="Settings_IfSomethingGoesWrongAShort" xml:space="preserve"><value>If something goes wrong, a short report is kept on this computer: the app version, your system and the code that failed. It never includes your documents, signatures or file names. Next time you start Chainpen, you can review it and send it as a GitHub issue.</value></data>
@@ -599,7 +599,7 @@
   <data name="Shortcuts_NudgeHoldShiftForBiggerSteps" xml:space="preserve"><value>Nudge (hold Shift for bigger steps)</value></data>
   <data name="Shortcuts_ClearTheSelectionOrStop" xml:space="preserve"><value>Clear the selection, or stop what you’re doing</value></data>
   <data name="Shortcuts_SelectTextTickCross" xml:space="preserve"><value>Select, text, tick (C for check), cross</value></data>
-  <data name="Shortcuts_DateSignShapesDraw" xml:space="preserve"><value>Date, sign, shapes, draw. All eight are off until turned on in Settings → Keyboard</value></data>
+  <data name="Shortcuts_DateSignShapesDraw" xml:space="preserve"><value>Date, sign, shapes, draw, note. All nine are off until turned on in Settings → Keyboard</value></data>
   <data name="Shortcuts_SaveWorkingCopySaveAs" xml:space="preserve"><value>Save working copy, save as</value></data>
   <data name="Shortcuts_ZoomInOutFitWidth" xml:space="preserve"><value>Zoom in, out, fit width</value></data>
   <data name="Keys_PageUp" xml:space="preserve"><value>Page Up</value></data>
@@ -827,4 +827,67 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Export_LeaveThemOut" xml:space="preserve"><value>Leave them out</value></data>
   <data name="Export_LeaveThemOutDetail" xml:space="preserve"><value>The final copy shows the form without notes. Your working copy keeps them.</value></data>
   <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>Include resolved notes</value></data>
+  <data name="Notes_Title" xml:space="preserve"><value>Notes</value></data>
+  <data name="Notes_AddANoteModShiftN" xml:space="preserve"><value>Add a note (Mod+Shift+N)</value></data>
+  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>Show or hide notes (Mod+Shift+L)</value></data>
+  <data name="Notes_ShowOrHideNotes" xml:space="preserve"><value>Show or hide notes</value></data>
+  <data name="Notes_ToolHint" xml:space="preserve"><value>Click where the note should go, then write it</value></data>
+  <data name="Notes_Added" xml:space="preserve"><value>Note {0} added</value></data>
+  <data name="Notes_CloseNotes" xml:space="preserve"><value>Close notes</value></data>
+  <data name="Notes_DeleteNote" xml:space="preserve"><value>Delete note</value></data>
+  <data name="Notes_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Notes_EditWords" xml:space="preserve"><value>Edit words</value></data>
+  <data name="Notes_EntryHeading" xml:space="preserve"><value>{0} · page {1}</value></data>
+  <data name="Notes_EntryNameOpen" xml:space="preserve"><value>Note {0}, {1}, page {2}, {3}, open: {4}</value></data>
+  <data name="Notes_EntryNameResolved" xml:space="preserve"><value>Note {0}, {1}, page {2}, {3}, resolved: {4}</value></data>
+  <data name="Notes_FilterOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="Notes_FilterResolved" xml:space="preserve"><value>Resolved</value></data>
+  <data name="Notes_FilterAll" xml:space="preserve"><value>All</value></data>
+  <data name="Notes_FromAnotherApp" xml:space="preserve"><value>From another app</value></data>
+  <data name="Notes_ModEnterToFinish" xml:space="preserve"><value>Mod+Enter to finish</value></data>
+  <data name="Notes_NameShownOnYourNotes" xml:space="preserve"><value>Name shown on your notes (optional)</value></data>
+  <data name="Notes_NameDetail" xml:space="preserve"><value>Other PDF apps show it beside your notes. Kept on this computer; change it in Settings.</value></data>
+  <data name="Notes_NewNote" xml:space="preserve"><value>New note</value></data>
+  <data name="Notes_NextNote" xml:space="preserve"><value>Next note</value></data>
+  <data name="Notes_PreviousNote" xml:space="preserve"><value>Previous note</value></data>
+  <data name="Notes_NextNoteModShiftDown" xml:space="preserve"><value>Next note (Mod+Shift+↓)</value></data>
+  <data name="Notes_PreviousNoteModShiftUp" xml:space="preserve"><value>Previous note (Mod+Shift+↑)</value></data>
+  <data name="Notes_NoMoreNotesAfter" xml:space="preserve"><value>That was the last note</value></data>
+  <data name="Notes_NoMoreNotesBefore" xml:space="preserve"><value>That was the first note</value></data>
+  <data name="Notes_NoName" xml:space="preserve"><value>No name</value></data>
+  <data name="Notes_NoNotesYet" xml:space="preserve"><value>There are no notes yet. Add one with the Note tool.</value></data>
+  <data name="Notes_NoneToShow" xml:space="preserve"><value>No notes to show here.</value></data>
+  <data name="Notes_NoteActions" xml:space="preserve"><value>Note actions</value></data>
+  <data name="Notes_NoteDeleted" xml:space="preserve"><value>Note {0} deleted</value></data>
+  <data name="Notes_NoteFrom" xml:space="preserve"><value>Note {0} from {1}</value></data>
+  <data name="Notes_NoteResolved" xml:space="preserve"><value>Note {0} resolved</value></data>
+  <data name="Notes_NoteReopened" xml:space="preserve"><value>Note {0} reopened</value></data>
+  <data name="Notes_NotesCount" xml:space="preserve"><value>Notes ({0})</value></data>
+  <data name="Notes_Now" xml:space="preserve"><value>now</value></data>
+  <data name="Notes_Open" xml:space="preserve"><value>open</value></data>
+  <data name="Notes_Resolved" xml:space="preserve"><value>resolved</value></data>
+  <data name="Notes_ResolvedLabel" xml:space="preserve"><value>Resolved</value></data>
+  <data name="Notes_OpenAndResolved" xml:space="preserve"><value>{0} open · {1} resolved</value></data>
+  <data name="Notes_PinName" xml:space="preserve"><value>Note {0}, {1}, {2}</value></data>
+  <data name="Notes_PinNameWithReplies" xml:space="preserve"><value>Note {0}, {1}, {2}, {3}</value></data>
+  <data name="Notes_Position" xml:space="preserve"><value>Note {0} of {1} · Mod+Shift+↓ for the next note</value></data>
+  <data name="Notes_Reopen" xml:space="preserve"><value>Reopen</value></data>
+  <data name="Notes_Resolve" xml:space="preserve"><value>Resolve</value></data>
+  <data name="Notes_Replies_One" xml:space="preserve"><value>{0} reply</value></data>
+  <data name="Notes_Replies_Other" xml:space="preserve"><value>{0} replies</value></data>
+  <data name="Notes_ReplyAdded" xml:space="preserve"><value>Reply added to note {0}</value></data>
+  <data name="Notes_ReplyFrom" xml:space="preserve"><value>Reply from {0}, {1}: {2}</value></data>
+  <data name="Notes_ReplyPlaceholder" xml:space="preserve"><value>Reply…</value></data>
+  <data name="Notes_ReplyToThisNote" xml:space="preserve"><value>Reply to this note</value></data>
+  <data name="Notes_Show" xml:space="preserve"><value>Show</value></data>
+  <data name="Notes_You" xml:space="preserve"><value>You</value></data>
+  <data name="Shortcuts_NoteTool" xml:space="preserve"><value>Note tool (N too, when single letters are on)</value></data>
+  <data name="Shortcuts_ShowOrHideNotes" xml:space="preserve"><value>Show or hide the Notes panel</value></data>
+  <data name="Shortcuts_NextPreviousNote" xml:space="preserve"><value>Next / previous note, when not typing</value></data>
+  <data name="Shortcuts_FinishANoteOrReply" xml:space="preserve"><value>Finish writing a note or reply (Enter adds a line)</value></data>
+  <data name="Shortcuts_CloseANote" xml:space="preserve"><value>Close a note, back to its pin</value></data>
+  <data name="Settings_Notes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Settings_NameOnYourNotes" xml:space="preserve"><value>Name shown on your notes</value></data>
+  <data name="Settings_NameOnYourNotesDetail" xml:space="preserve"><value>Other PDF apps show it beside your notes and replies. It’s kept on this computer and never taken from your account. Leave it empty to add notes without a name.</value></data>
+  <data name="Notes_CloseNote" xml:space="preserve"><value>Close note</value></data>
 </root>

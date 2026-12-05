@@ -604,6 +604,19 @@ public partial class MainWindow : Window, IEditorHost
 
         switch (e.Key)
         {
+            // Notes (N0): the Note tool, the Notes panel, and next and previous note when not typing.
+            case Key.N when hasCommand && hasShift && editor is { IsOrganising: false }:
+                RunOnce(editor.SelectToolCommand, EditorTool.Note);
+                break;
+            case Key.L when hasCommand && hasShift && editor is not null:
+                editor.ToggleNotesPanelCommand.Execute(null);
+                break;
+            case Key.Down when hasCommand && hasShift && editor is { IsOrganising: false } && !isTyping:
+                editor.NextNoteCommand.Execute(null);
+                break;
+            case Key.Up when hasCommand && hasShift && editor is { IsOrganising: false } && !isTyping:
+                editor.PreviousNoteCommand.Execute(null);
+                break;
             case Key.B when hasCommand && editor is not null && editor.OptionsHaveTextStyle:
                 // Bold works while typing too, so it's caught here rather than by the text box (FS-952).
                 editor.ToggleBoldCommand.Execute(null);

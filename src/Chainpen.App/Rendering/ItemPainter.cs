@@ -98,13 +98,8 @@ public sealed class ItemPainter
                 break;
 
             case NoteItem note:
-            {
-                // A pin (N5): yellow while open, grey once resolved.
-                IBrush fill = note.IsResolved ? s_resolvedPin : s_openPin;
-                var box = new Rect(note.X, note.Y, NoteItem.PinSize, NoteItem.PinSize);
-                context.DrawRectangle(fill, s_pinBorder, box, 4, 4);
+                DrawPin(context, note);
                 break;
-            }
 
             case CommentItem comment:
                 if (CommentLook(comment) is { } look)
@@ -120,8 +115,62 @@ public sealed class ItemPainter
     }
 
     private static readonly IBrush s_openPin = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x0A));
+    private static readonly IBrush s_openPinText = new SolidColorBrush(Color.FromRgb(0x3D, 0x30, 0x00));
     private static readonly IBrush s_resolvedPin = new SolidColorBrush(Color.FromRgb(0xEE, 0xF0, 0xF3));
-    private static readonly Pen s_pinBorder = new(new SolidColorBrush(Color.FromRgb(0x8A, 0x6D, 0x00)), 1);
+    private static readonly IBrush s_resolvedPinText = new SolidColorBrush(Color.FromRgb(0x2B, 0x2F, 0x36));
+    private static readonly Pen s_openPinBorder = new(new SolidColorBrush(Color.FromRgb(0x8A, 0x6D, 0x00)), 1);
+    private static readonly Pen s_resolvedPinBorder = new(new SolidColorBrush(Color.FromRgb(0x7D, 0x83, 0x8D)), 1);
+    private static readonly Typeface s_pinTypeface = new(NotoSans, FontStyle.Normal, FontWeight.Bold);
+
+    /// <summary>A note's number as people see it on its pin (N5); null draws pins without numbers.</summary>
+    public Func<NoteItem, int>? NumberOf { get; set; }
+
+    /// <summary>
+    /// A note's pin (N5): a yellow tab with its number, its lower left corner pointing at the spot; grey with a tick
+    /// once resolved.
+    /// </summary>
+    private void DrawPin(DrawingContext context, NoteItem note)
+    {
+        const double S = NoteItem.PinSize, R = 4;
+        bool resolved = note.IsResolved;
+        var geometry = new StreamGeometry();
+        using (StreamGeometryContext g = geometry.Open())
+        {
+            g.BeginFigure(new Point(note.X, note.Y + S), true);
+            g.LineTo(new Point(note.X, note.Y + R));
+            g.ArcTo(new Point(note.X + R, note.Y), new Size(R, R), 0, false, SweepDirection.Clockwise);
+            g.LineTo(new Point(note.X + S - R, note.Y));
+            g.ArcTo(new Point(note.X + S, note.Y + R), new Size(R, R), 0, false, SweepDirection.Clockwise);
+            g.LineTo(new Point(note.X + S, note.Y + S - R));
+            g.ArcTo(new Point(note.X + S - R, note.Y + S), new Size(R, R), 0, false, SweepDirection.Clockwise);
+            g.EndFigure(true);
+        }
+
+        context.DrawGeometry(resolved ? s_resolvedPin : s_openPin, resolved ? s_resolvedPinBorder : s_openPinBorder, geometry);
+        if (NumberOf?.Invoke(note) is { } number and > 0)
+        {
+            var text = new FormattedText(number.ToString(CultureInfo.CurrentCulture), CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+                s_pinTypeface, number < 100 ? 10 : 8, resolved ? s_resolvedPinText : s_openPinText);
+            context.DrawText(text, new Point(note.X + ((S - text.Width) / 2), note.Y + ((S - text.Height) / 2)));
+        }
+
+        if (resolved)
+        {
+            // A small tick in a circle at the lower right.
+            var centre = new Point(note.X + S - 1, note.Y + S - 1);
+            context.DrawEllipse(Brushes.White, s_resolvedPinBorder, centre, 4.5, 4.5);
+            var tick = new StreamGeometry();
+            using (StreamGeometryContext g = tick.Open())
+            {
+                g.BeginFigure(new Point(centre.X - 2.2, centre.Y), false);
+                g.LineTo(new Point(centre.X - 0.6, centre.Y + 1.6));
+                g.LineTo(new Point(centre.X + 2.2, centre.Y - 1.6));
+                g.EndFigure(false);
+            }
+
+            context.DrawGeometry(null, new Pen(s_resolvedPinText, 1.2), tick);
+        }
+    }
 
     private void DrawImage(DrawingContext context, SignatureImage image, Rect box)
     {

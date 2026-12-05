@@ -187,7 +187,7 @@
   <data name="Settings_YYYYMMDD" xml:space="preserve"><value>YYYY-MM-DD</value></data>
   <data name="Settings_DDMMYYYYDots" xml:space="preserve"><value>DD.MM.YYYY</value></data>
   <data name="Settings_Keyboard" xml:space="preserve"><value>キーボード</value></data>
-  <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>1文字のキーでツールを選ぶ (V, T, C, X, D, S, R, P)</value></data>
+  <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>1文字のキーでツールを選ぶ (V, T, C, X, D, S, R, P, N)</value></data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve"><value>オンにしない限りオフです。音声入力を使う場合や、うっかりキーを押してしまいそうな場合はオフのままにしてください。</value></data>
   <data name="Settings_CrashReports" xml:space="preserve"><value>クラッシュレポート</value></data>
   <data name="Settings_IfSomethingGoesWrongAShort" xml:space="preserve"><value>問題が起きたときは、アプリのバージョン、お使いのシステム、失敗したコードを記した短いレポートがこのコンピュータに保管されます。書類、署名、ファイル名は含まれません。次にChainpenを起動したときに内容を確認し、GitHubのIssueとして送信できます。</value></data>
@@ -599,7 +599,7 @@
   <data name="Shortcuts_NudgeHoldShiftForBiggerSteps" xml:space="preserve"><value>微調整（Shiftキーを押したままで大きく移動）</value></data>
   <data name="Shortcuts_ClearTheSelectionOrStop" xml:space="preserve"><value>選択を解除、または実行中の操作を中止</value></data>
   <data name="Shortcuts_SelectTextTickCross" xml:space="preserve"><value>選択、テキスト、チェック、バツ</value></data>
-  <data name="Shortcuts_DateSignShapesDraw" xml:space="preserve"><value>日付、署名、図形、手書き。8つとも、「設定」→「キーボード」でオンにするまではオフです</value></data>
+  <data name="Shortcuts_DateSignShapesDraw" xml:space="preserve"><value>日付、署名、図形、手書き、メモ。9つとも、「設定」→「キーボード」でオンにするまではオフです</value></data>
   <data name="Shortcuts_SaveWorkingCopySaveAs" xml:space="preserve"><value>作業用コピーを保存、別名で保存</value></data>
   <data name="Shortcuts_ZoomInOutFitWidth" xml:space="preserve"><value>拡大、縮小、幅に合わせる</value></data>
   <data name="Keys_PageUp" xml:space="preserve"><value>Page Up</value></data>
@@ -827,4 +827,67 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Export_LeaveThemOut" xml:space="preserve"><value>含めない</value></data>
   <data name="Export_LeaveThemOutDetail" xml:space="preserve"><value>最終版にはメモが入りません。作業用コピーには残ります。</value></data>
   <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>解決済みのメモも含める</value></data>
+  <data name="Notes_Title" xml:space="preserve"><value>メモ</value></data>
+  <data name="Notes_AddANoteModShiftN" xml:space="preserve"><value>メモを追加 (Mod+Shift+N)</value></data>
+  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>メモの表示/非表示 (Mod+Shift+L)</value></data>
+  <data name="Notes_ShowOrHideNotes" xml:space="preserve"><value>メモの表示/非表示</value></data>
+  <data name="Notes_ToolHint" xml:space="preserve"><value>メモを置く場所をクリックして書きます</value></data>
+  <data name="Notes_Added" xml:space="preserve"><value>メモ{0}を追加しました</value></data>
+  <data name="Notes_CloseNotes" xml:space="preserve"><value>メモを閉じる</value></data>
+  <data name="Notes_DeleteNote" xml:space="preserve"><value>メモを削除</value></data>
+  <data name="Notes_Done" xml:space="preserve"><value>完了</value></data>
+  <data name="Notes_EditWords" xml:space="preserve"><value>内容を編集</value></data>
+  <data name="Notes_EntryHeading" xml:space="preserve"><value>{0} · {1}ページ</value></data>
+  <data name="Notes_EntryNameOpen" xml:space="preserve"><value>メモ{0}、{1}、{2}ページ、{3}、未解決: {4}</value></data>
+  <data name="Notes_EntryNameResolved" xml:space="preserve"><value>メモ{0}、{1}、{2}ページ、{3}、解決済み: {4}</value></data>
+  <data name="Notes_FilterOpen" xml:space="preserve"><value>未解決</value></data>
+  <data name="Notes_FilterResolved" xml:space="preserve"><value>解決済み</value></data>
+  <data name="Notes_FilterAll" xml:space="preserve"><value>すべて</value></data>
+  <data name="Notes_FromAnotherApp" xml:space="preserve"><value>別のアプリから</value></data>
+  <data name="Notes_ModEnterToFinish" xml:space="preserve"><value>Mod+Enterで完了</value></data>
+  <data name="Notes_NameShownOnYourNotes" xml:space="preserve"><value>メモに表示する名前（任意）</value></data>
+  <data name="Notes_NameDetail" xml:space="preserve"><value>ほかのPDFアプリではメモの横に表示されます。このコンピュータに保存され、設定で変更できます。</value></data>
+  <data name="Notes_NewNote" xml:space="preserve"><value>新しいメモ</value></data>
+  <data name="Notes_NextNote" xml:space="preserve"><value>次のメモ</value></data>
+  <data name="Notes_PreviousNote" xml:space="preserve"><value>前のメモ</value></data>
+  <data name="Notes_NextNoteModShiftDown" xml:space="preserve"><value>次のメモ (Mod+Shift+↓)</value></data>
+  <data name="Notes_PreviousNoteModShiftUp" xml:space="preserve"><value>前のメモ (Mod+Shift+↑)</value></data>
+  <data name="Notes_NoMoreNotesAfter" xml:space="preserve"><value>これが最後のメモです</value></data>
+  <data name="Notes_NoMoreNotesBefore" xml:space="preserve"><value>これが最初のメモです</value></data>
+  <data name="Notes_NoName" xml:space="preserve"><value>名前なし</value></data>
+  <data name="Notes_NoNotesYet" xml:space="preserve"><value>メモはまだありません。メモツールで追加できます。</value></data>
+  <data name="Notes_NoneToShow" xml:space="preserve"><value>ここに表示するメモはありません。</value></data>
+  <data name="Notes_NoteActions" xml:space="preserve"><value>メモの操作</value></data>
+  <data name="Notes_NoteDeleted" xml:space="preserve"><value>メモ{0}を削除しました</value></data>
+  <data name="Notes_NoteFrom" xml:space="preserve"><value>{1}のメモ{0}</value></data>
+  <data name="Notes_NoteResolved" xml:space="preserve"><value>メモ{0}を解決済みにしました</value></data>
+  <data name="Notes_NoteReopened" xml:space="preserve"><value>メモ{0}を未解決に戻しました</value></data>
+  <data name="Notes_NotesCount" xml:space="preserve"><value>メモ（{0}件）</value></data>
+  <data name="Notes_Now" xml:space="preserve"><value>たった今</value></data>
+  <data name="Notes_Open" xml:space="preserve"><value>未解決</value></data>
+  <data name="Notes_Resolved" xml:space="preserve"><value>解決済み</value></data>
+  <data name="Notes_ResolvedLabel" xml:space="preserve"><value>解決済み</value></data>
+  <data name="Notes_OpenAndResolved" xml:space="preserve"><value>未解決{0}件 · 解決済み{1}件</value></data>
+  <data name="Notes_PinName" xml:space="preserve"><value>メモ{0}、{1}、{2}</value></data>
+  <data name="Notes_PinNameWithReplies" xml:space="preserve"><value>メモ{0}、{1}、{2}、{3}</value></data>
+  <data name="Notes_Position" xml:space="preserve"><value>メモ{0}/{1} · 次のメモは Mod+Shift+↓</value></data>
+  <data name="Notes_Reopen" xml:space="preserve"><value>未解決に戻す</value></data>
+  <data name="Notes_Resolve" xml:space="preserve"><value>解決</value></data>
+  <data name="Notes_Replies_One" xml:space="preserve"><value>返信{0}件</value></data>
+  <data name="Notes_Replies_Other" xml:space="preserve"><value>返信{0}件</value></data>
+  <data name="Notes_ReplyAdded" xml:space="preserve"><value>メモ{0}に返信しました</value></data>
+  <data name="Notes_ReplyFrom" xml:space="preserve"><value>{0}からの返信、{1}: {2}</value></data>
+  <data name="Notes_ReplyPlaceholder" xml:space="preserve"><value>返信…</value></data>
+  <data name="Notes_ReplyToThisNote" xml:space="preserve"><value>このメモに返信</value></data>
+  <data name="Notes_Show" xml:space="preserve"><value>表示</value></data>
+  <data name="Notes_You" xml:space="preserve"><value>あなた</value></data>
+  <data name="Shortcuts_NoteTool" xml:space="preserve"><value>メモツール（1文字キーがオンならNでも）</value></data>
+  <data name="Shortcuts_ShowOrHideNotes" xml:space="preserve"><value>メモパネルの表示/非表示</value></data>
+  <data name="Shortcuts_NextPreviousNote" xml:space="preserve"><value>次 / 前のメモ（入力中以外）</value></data>
+  <data name="Shortcuts_FinishANoteOrReply" xml:space="preserve"><value>メモや返信の入力を完了（Enterは改行）</value></data>
+  <data name="Shortcuts_CloseANote" xml:space="preserve"><value>メモを閉じてピンに戻る</value></data>
+  <data name="Settings_Notes" xml:space="preserve"><value>メモ</value></data>
+  <data name="Settings_NameOnYourNotes" xml:space="preserve"><value>メモに表示する名前</value></data>
+  <data name="Settings_NameOnYourNotesDetail" xml:space="preserve"><value>ほかのPDFアプリではメモや返信の横に表示されます。このコンピュータに保存され、アカウント名が使われることはありません。空のままにすると名前なしで追加されます。</value></data>
+  <data name="Notes_CloseNote" xml:space="preserve"><value>メモを閉じる</value></data>
 </root>

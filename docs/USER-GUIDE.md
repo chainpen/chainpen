@@ -46,6 +46,16 @@ With **Select**, click anything you added to move, resize, recolour or delete it
 
 **Paste** (⌘V / Ctrl+V) brings in text or a picture copied from another app. A picture lands in the middle of the page in view; drag a corner to size it.
 
+## Notes
+
+A note is a numbered pin on the page that opens to its words, so it never covers the form. Other PDF apps (Acrobat, Preview, Edge) show your notes as their own comments.
+
+- **Add one:** choose **Note** (⌘⇧N / Ctrl+Shift+N, or N with single-letter tools on), click where it belongs, and write. ⌘Enter / Ctrl+Enter or **Done** finishes; Enter starts a new line. A note left empty goes away. The first note asks for the name shown on your notes; it's optional, kept on this computer and changed in **Settings → Notes**. Chainpen never takes it from your account.
+- **Open one:** click its pin, or Tab to it on the page and press Enter. An open note shows who wrote it and when, its replies, a **Reply** box (⌘Enter / Ctrl+Enter sends) and **Resolve** (or **Reopen**). Its **⋯** menu has **Edit words** and **Delete note**. Esc closes it back to its pin. Deleting a note offers Undo.
+- **Notes panel:** the **Notes** button on the toolbar (⌘⇧L / Ctrl+Shift+L, or View → Show or hide notes) lists them by page, with **Open**, **Resolved** and **All**. Choose one to go to it. **Previous note** and **Next note**, or ⌘⇧↑ / ⌘⇧↓ (Ctrl+Shift+↑ / ↓) when you're not typing, step through them in page order. F6 reaches the panel too.
+- **Notes from other apps** are notes here too, marked **From another app**: you can reply, resolve, move or delete them, and change their words with **Edit words**.
+- In the smallest windows the Notes button moves into **More**, an open note becomes a sheet along the bottom with Previous and Next, and the panel covers the page.
+
 ## Signatures and initials
 
 **Sign** opens the signature window. Switch between **Signature** and **Initials** at the top, then:
@@ -77,7 +87,7 @@ If Chainpen closes unexpectedly, your unsaved changes are offered back the next 
 
 ## Settings
 
-**Settings** (⌘, / Ctrl+,, or the button on the start screen): language, appearance (match your computer, light or dark), saved signatures and initials, how long recovery copies are kept, the date format, single-letter tool keys, and crash reports. Chainpen speaks English, German (Deutsch) and Japanese (日本語). It follows your computer's language, or the one you choose under **Language**, which applies straight away to every open window without closing your documents. The German and Japanese translations are drafts still being checked by native speakers. The `chainpen` command always speaks English. The date format (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD, YYYY/MM/DD or DD.MM.YYYY) starts as the one closest to your computer's region, and applies to dates you add with the Date tool and dates Chainpen shows; dates already on a document don't change. Crash reports are off unless you turn them on (Chainpen also asks once, on its second start). When on, a short report is kept on this computer if something goes wrong. It holds the app version, your system and the code that failed, never your documents, signatures or file names. Next start, **Review and send…** opens it as a GitHub issue you can read before sending.
+**Settings** (⌘, / Ctrl+,, or the button on the start screen): language, appearance (match your computer, light or dark), saved signatures and initials, how long recovery copies are kept, the date format, the name shown on your notes, single-letter tool keys, and crash reports. Chainpen speaks English, German (Deutsch) and Japanese (日本語). It follows your computer's language, or the one you choose under **Language**, which applies straight away to every open window without closing your documents. The German and Japanese translations are drafts still being checked by native speakers. The `chainpen` command always speaks English. The date format (DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD, YYYY/MM/DD or DD.MM.YYYY) starts as the one closest to your computer's region, and applies to dates you add with the Date tool and dates Chainpen shows; dates already on a document don't change. Crash reports are off unless you turn them on (Chainpen also asks once, on its second start). When on, a short report is kept on this computer if something goes wrong. It holds the app version, your system and the code that failed, never your documents, signatures or file names. Next start, **Review and send…** opens it as a GitHub issue you can read before sending.
 
 ## Keyboard
 

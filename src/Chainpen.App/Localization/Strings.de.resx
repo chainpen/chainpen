@@ -187,7 +187,7 @@
   <data name="Settings_YYYYMMDD" xml:space="preserve"><value>JJJJ-MM-TT</value></data>
   <data name="Settings_DDMMYYYYDots" xml:space="preserve"><value>TT.MM.JJJJ</value></data>
   <data name="Settings_Keyboard" xml:space="preserve"><value>Tastatur</value></data>
-  <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>Werkzeuge mit einzelnen Buchstaben wählen (V, T, C, X, D, S, R, P)</value></data>
+  <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>Werkzeuge mit einzelnen Buchstaben wählen (V, T, C, X, D, S, R, P, N)</value></data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve"><value>Aus, bis Sie es einschalten. Lassen Sie es aus, wenn Sie Spracheingabe nutzen oder versehentlich Buchstaben drücken könnten.</value></data>
   <data name="Settings_CrashReports" xml:space="preserve"><value>Absturzberichte</value></data>
   <data name="Settings_IfSomethingGoesWrongAShort" xml:space="preserve"><value>Wenn etwas schiefgeht, wird ein kurzer Bericht auf diesem Computer gespeichert: die App-Version, Ihr System und der fehlerhafte Code. Er enthält nie Ihre Dokumente, Unterschriften oder Dateinamen. Beim nächsten Start von Chainpen können Sie ihn ansehen und als GitHub-Issue senden.</value></data>
@@ -599,7 +599,7 @@
   <data name="Shortcuts_NudgeHoldShiftForBiggerSteps" xml:space="preserve"><value>Fein verschieben (Umschalt halten für größere Schritte)</value></data>
   <data name="Shortcuts_ClearTheSelectionOrStop" xml:space="preserve"><value>Auswahl aufheben oder aktuelle Aktion beenden</value></data>
   <data name="Shortcuts_SelectTextTickCross" xml:space="preserve"><value>Auswählen, Text, Häkchen (C wie „check“), Kreuz</value></data>
-  <data name="Shortcuts_DateSignShapesDraw" xml:space="preserve"><value>Datum, Unterschreiben, Formen, Zeichnen. Alle acht sind aus, bis Sie sie unter Einstellungen → Tastatur einschalten</value></data>
+  <data name="Shortcuts_DateSignShapesDraw" xml:space="preserve"><value>Datum, Unterschreiben, Formen, Zeichnen, Notiz. Alle neun sind aus, bis Sie sie unter Einstellungen → Tastatur einschalten</value></data>
   <data name="Shortcuts_SaveWorkingCopySaveAs" xml:space="preserve"><value>Arbeitskopie speichern, speichern unter</value></data>
   <data name="Shortcuts_ZoomInOutFitWidth" xml:space="preserve"><value>Vergrößern, verkleinern, Breite anpassen</value></data>
   <data name="Keys_PageUp" xml:space="preserve"><value>Bild auf</value></data>
@@ -827,4 +827,67 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Export_LeaveThemOut" xml:space="preserve"><value>Weglassen</value></data>
   <data name="Export_LeaveThemOutDetail" xml:space="preserve"><value>Die Endfassung zeigt das Formular ohne Notizen. Ihre Arbeitskopie behält sie.</value></data>
   <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>Erledigte Notizen einschließen</value></data>
+  <data name="Notes_Title" xml:space="preserve"><value>Notizen</value></data>
+  <data name="Notes_AddANoteModShiftN" xml:space="preserve"><value>Notiz hinzufügen (Mod+Shift+N)</value></data>
+  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>Notizen ein- oder ausblenden (Mod+Shift+L)</value></data>
+  <data name="Notes_ShowOrHideNotes" xml:space="preserve"><value>Notizen ein- oder ausblenden</value></data>
+  <data name="Notes_ToolHint" xml:space="preserve"><value>Klicken Sie, wo die Notiz hin soll, und schreiben Sie sie</value></data>
+  <data name="Notes_Added" xml:space="preserve"><value>Notiz {0} hinzugefügt</value></data>
+  <data name="Notes_CloseNotes" xml:space="preserve"><value>Notizen schließen</value></data>
+  <data name="Notes_DeleteNote" xml:space="preserve"><value>Notiz löschen</value></data>
+  <data name="Notes_Done" xml:space="preserve"><value>Fertig</value></data>
+  <data name="Notes_EditWords" xml:space="preserve"><value>Text bearbeiten</value></data>
+  <data name="Notes_EntryHeading" xml:space="preserve"><value>{0} · Seite {1}</value></data>
+  <data name="Notes_EntryNameOpen" xml:space="preserve"><value>Notiz {0}, {1}, Seite {2}, {3}, offen: {4}</value></data>
+  <data name="Notes_EntryNameResolved" xml:space="preserve"><value>Notiz {0}, {1}, Seite {2}, {3}, erledigt: {4}</value></data>
+  <data name="Notes_FilterOpen" xml:space="preserve"><value>Offen</value></data>
+  <data name="Notes_FilterResolved" xml:space="preserve"><value>Erledigt</value></data>
+  <data name="Notes_FilterAll" xml:space="preserve"><value>Alle</value></data>
+  <data name="Notes_FromAnotherApp" xml:space="preserve"><value>Aus einer anderen App</value></data>
+  <data name="Notes_ModEnterToFinish" xml:space="preserve"><value>Mod+Enter zum Abschließen</value></data>
+  <data name="Notes_NameShownOnYourNotes" xml:space="preserve"><value>Name auf Ihren Notizen (optional)</value></data>
+  <data name="Notes_NameDetail" xml:space="preserve"><value>Andere PDF-Apps zeigen ihn neben Ihren Notizen. Er bleibt auf diesem Computer; ändern können Sie ihn in den Einstellungen.</value></data>
+  <data name="Notes_NewNote" xml:space="preserve"><value>Neue Notiz</value></data>
+  <data name="Notes_NextNote" xml:space="preserve"><value>Nächste Notiz</value></data>
+  <data name="Notes_PreviousNote" xml:space="preserve"><value>Vorherige Notiz</value></data>
+  <data name="Notes_NextNoteModShiftDown" xml:space="preserve"><value>Nächste Notiz (Mod+Shift+↓)</value></data>
+  <data name="Notes_PreviousNoteModShiftUp" xml:space="preserve"><value>Vorherige Notiz (Mod+Shift+↑)</value></data>
+  <data name="Notes_NoMoreNotesAfter" xml:space="preserve"><value>Das war die letzte Notiz</value></data>
+  <data name="Notes_NoMoreNotesBefore" xml:space="preserve"><value>Das war die erste Notiz</value></data>
+  <data name="Notes_NoName" xml:space="preserve"><value>Ohne Namen</value></data>
+  <data name="Notes_NoNotesYet" xml:space="preserve"><value>Es gibt noch keine Notizen. Fügen Sie eine mit dem Werkzeug Notiz hinzu.</value></data>
+  <data name="Notes_NoneToShow" xml:space="preserve"><value>Hier gibt es keine Notizen.</value></data>
+  <data name="Notes_NoteActions" xml:space="preserve"><value>Aktionen für die Notiz</value></data>
+  <data name="Notes_NoteDeleted" xml:space="preserve"><value>Notiz {0} gelöscht</value></data>
+  <data name="Notes_NoteFrom" xml:space="preserve"><value>Notiz {0} von {1}</value></data>
+  <data name="Notes_NoteResolved" xml:space="preserve"><value>Notiz {0} erledigt</value></data>
+  <data name="Notes_NoteReopened" xml:space="preserve"><value>Notiz {0} wieder geöffnet</value></data>
+  <data name="Notes_NotesCount" xml:space="preserve"><value>Notizen ({0})</value></data>
+  <data name="Notes_Now" xml:space="preserve"><value>jetzt</value></data>
+  <data name="Notes_Open" xml:space="preserve"><value>offen</value></data>
+  <data name="Notes_Resolved" xml:space="preserve"><value>erledigt</value></data>
+  <data name="Notes_ResolvedLabel" xml:space="preserve"><value>Erledigt</value></data>
+  <data name="Notes_OpenAndResolved" xml:space="preserve"><value>{0} offen · {1} erledigt</value></data>
+  <data name="Notes_PinName" xml:space="preserve"><value>Notiz {0}, {1}, {2}</value></data>
+  <data name="Notes_PinNameWithReplies" xml:space="preserve"><value>Notiz {0}, {1}, {2}, {3}</value></data>
+  <data name="Notes_Position" xml:space="preserve"><value>Notiz {0} von {1} · Mod+Shift+↓ für die nächste Notiz</value></data>
+  <data name="Notes_Reopen" xml:space="preserve"><value>Wieder öffnen</value></data>
+  <data name="Notes_Resolve" xml:space="preserve"><value>Erledigt</value></data>
+  <data name="Notes_Replies_One" xml:space="preserve"><value>{0} Antwort</value></data>
+  <data name="Notes_Replies_Other" xml:space="preserve"><value>{0} Antworten</value></data>
+  <data name="Notes_ReplyAdded" xml:space="preserve"><value>Antwort zu Notiz {0} hinzugefügt</value></data>
+  <data name="Notes_ReplyFrom" xml:space="preserve"><value>Antwort von {0}, {1}: {2}</value></data>
+  <data name="Notes_ReplyPlaceholder" xml:space="preserve"><value>Antworten…</value></data>
+  <data name="Notes_ReplyToThisNote" xml:space="preserve"><value>Auf diese Notiz antworten</value></data>
+  <data name="Notes_Show" xml:space="preserve"><value>Anzeigen</value></data>
+  <data name="Notes_You" xml:space="preserve"><value>Sie</value></data>
+  <data name="Shortcuts_NoteTool" xml:space="preserve"><value>Werkzeug Notiz (auch N, wenn einzelne Buchstaben an sind)</value></data>
+  <data name="Shortcuts_ShowOrHideNotes" xml:space="preserve"><value>Bereich Notizen ein- oder ausblenden</value></data>
+  <data name="Shortcuts_NextPreviousNote" xml:space="preserve"><value>Nächste / vorherige Notiz, wenn Sie nicht schreiben</value></data>
+  <data name="Shortcuts_FinishANoteOrReply" xml:space="preserve"><value>Notiz oder Antwort abschließen (Enter beginnt eine neue Zeile)</value></data>
+  <data name="Shortcuts_CloseANote" xml:space="preserve"><value>Notiz schließen, zurück zu ihrer Markierung</value></data>
+  <data name="Settings_Notes" xml:space="preserve"><value>Notizen</value></data>
+  <data name="Settings_NameOnYourNotes" xml:space="preserve"><value>Name auf Ihren Notizen</value></data>
+  <data name="Settings_NameOnYourNotesDetail" xml:space="preserve"><value>Andere PDF-Apps zeigen ihn neben Ihren Notizen und Antworten. Er bleibt auf diesem Computer und wird nie aus Ihrem Konto übernommen. Leer gelassen, haben Ihre Notizen keinen Namen.</value></data>
+  <data name="Notes_CloseNote" xml:space="preserve"><value>Notiz schließen</value></data>
 </root>

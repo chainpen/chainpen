@@ -16,7 +16,15 @@ public static class ItemHitTest
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(measurer);
 
-        // Later items are drawn on top, so they're hit first.
+        // Notes' pins are drawn above everything (N5), so they're hit first; then later items, drawn on top.
+        for (int i = document.Items.Count - 1; i >= 0; i--)
+        {
+            if (document.Items[i] is NoteItem note && note.Page == page && Hits(note, point, tolerance, measurer))
+            {
+                return note;
+            }
+        }
+
         for (int i = document.Items.Count - 1; i >= 0; i--)
         {
             Item item = document.Items[i];

@@ -271,9 +271,13 @@ public sealed class OtherAppsTests : IDisposable
         Assert.StartsWith("Please also initial page 2", note.Text, StringComparison.Ordinal);
         Assert.Equal("Reception", note.Author);
         Select(s, new PagePoint(note.X + 5, note.Y + 5));
-        Assert.Equal("Note selected", s.Editor.OptionsTitle);
+        Assert.Equal("Note 1, Reception, open", s.Editor.OptionsTitle);
         Assert.StartsWith("Please also initial page 2", s.Editor.CopyToClipboard()!.Text, StringComparison.Ordinal);
 
+        // A click opens it (N3); Esc closes it back to its pin, which Delete then deletes.
+        Assert.Equal(note.Id, s.Editor.OpenNoteId);
+        s.Key(Key.Escape, RawInputModifiers.None);
+        await Pump(() => s.Editor.OpenNoteId is null);
         s.Key(Key.Delete, RawInputModifiers.None);
         Assert.DoesNotContain(s.Editor.State.Items, item => item.Id == note.Id);
         Assert.Equal("Note deleted", s.Editor.Notice);
@@ -281,6 +285,8 @@ public sealed class OtherAppsTests : IDisposable
         Assert.Contains(s.Editor.State.Items, item => item.Id == note.Id);
         s.Editor.SelectToolCommand.Execute(EditorTool.Select);
         Select(s, new PagePoint(note.X + 5, note.Y + 5));
+        s.Key(Key.Escape, RawInputModifiers.None);
+        await Pump(() => s.Editor.OpenNoteId is null);
         s.Key(Key.Delete, RawInputModifiers.None);
 
         Assert.True(await s.Editor.SaveAsync());

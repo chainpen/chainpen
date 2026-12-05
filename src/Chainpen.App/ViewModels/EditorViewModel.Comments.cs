@@ -354,7 +354,7 @@ public partial class EditorViewModel
     public bool CanCopyCommentWords => SelectedCommentWords.Length > 0;
 
     /// <summary>Duplicating makes copies; another app's comment can't be copied into the file, so it isn't offered.</summary>
-    public bool CanDuplicateSelection => ContextMode == ContextMode.Selection && !SelectedItems().Any(item => item is CommentItem || item.IsFixed);
+    public bool CanDuplicateSelection => ContextMode == ContextMode.Selection && !SelectedItems().Any(item => item is CommentItem or NoteItem { Source: not null } || item.IsFixed);
 
     /// <summary>Delete is offered unless everything selected is locked (A7).</summary>
     public bool CanDeleteSelection => ContextMode == ContextMode.Selection && SelectedItems().Any(item => item is not CommentItem { CanDelete: false } && !item.IsFixed);

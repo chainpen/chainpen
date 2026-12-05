@@ -123,6 +123,17 @@
                     </StackPanel>
                 </Border>
 
+                <!-- N7: the name on notes written here, kept on this computer. -->
+                <Border Classes="card">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="heading-section" Text="{x:Static l:Strings.Settings_Notes}" />
+                        <TextBlock x:Name="NoteNameLabel" Margin="0,6,0,0" FontWeight="SemiBold" Text="{x:Static l:Strings.Settings_NameOnYourNotes}" />
+                        <TextBox x:Name="NoteName" MaxWidth="360" HorizontalAlignment="Left" Width="360" MaxLength="200" Text="{Binding NoteName}"
+                                 AutomationProperties.LabeledBy="{Binding #NoteNameLabel}" />
+                        <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap" Text="{x:Static l:Strings.Settings_NameOnYourNotesDetail}" />
+                    </StackPanel>
+                </Border>
+
                 <Border Classes="card">
                     <StackPanel Spacing="4">
                         <TextBlock Classes="heading-section" Text="{x:Static l:Strings.Settings_CrashReports}" />

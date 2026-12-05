@@ -95,6 +95,10 @@ public partial class MainWindow
             Item(Strings.Editor_EditContent, () => Editor?.ShowEditContentCommand.Execute(null), requiresDocument: true),
             Item(Strings.Editor_OrganisePages, () => Editor?.ShowOrganiseCommand.Execute(null), requiresDocument: true),
             Item(Strings.Editor_ShowOrHidePages, () => Editor?.TogglePagesPanelCommand.Execute(null), requiresDocument: true),
+            Item(Strings.Notes_ShowOrHideNotes, () => Editor?.ToggleNotesPanelCommand.Execute(null), Keys(Key.L, KeyModifiers.Shift), requiresDocument: true),
+            // No gesture: on a Mac the menu would take ⌘⇧↓ from text boxes, where it selects to the end.
+            Item(Strings.Notes_NextNote, () => Editor?.NextNoteCommand.Execute(null), requiresDocument: true),
+            Item(Strings.Notes_PreviousNote, () => Editor?.PreviousNoteCommand.Execute(null), requiresDocument: true),
             new NativeMenuItemSeparator(),
             Item(Strings.Editor_ZoomIn, () => _editorView?.ZoomIn(), Keys(Key.OemPlus), requiresDocument: true),
             Item(Strings.Editor_ZoomOut, () => _editorView?.ZoomOut(), Keys(Key.OemMinus), requiresDocument: true),

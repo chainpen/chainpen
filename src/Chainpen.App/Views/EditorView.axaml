@@ -50,6 +50,17 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
+                        <!-- N1, N4: the Notes panel, with how many notes there are; into More at the narrowest widths. -->
+                        <ToggleButton x:Name="NotesButton" Classes="tool" IsChecked="{Binding IsNotesPanelVisible}"
+                                      AutomationProperties.Name="{Binding NotesButtonName}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_ShowOrHideNotesModShiftL}}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconNote}" />
+                                <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Notes_Title}" VerticalAlignment="Center" />
+                                <Border Classes="countPill" IsVisible="{Binding HasNotes}" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding NoteCount}" />
+                                </Border>
+                            </StackPanel>
+                        </ToggleButton>
                         <!-- Open is in the File menu (Mod+O); the toolbar keeps its room for the tools (UX review). -->
                         <Border x:Name="FileSeparator" Classes="separator" />
                         <!-- Save keeps the working copy; Export final copy makes the file to send (INTERACTION-PATTERNS §1). -->
@@ -174,7 +185,7 @@
                                 <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Editor_Tick}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button Classes="tool" Classes.on="{Binding IsCrossTool}" Command="{Binding SelectToolCommand}"
+                        <Button x:Name="CrossButton" Classes="tool" Classes.on="{Binding IsCrossTool}" Command="{Binding SelectToolCommand}"
                                 CommandParameter="{x:Static vm:EditorTool.Cross}" AutomationProperties.Name="{x:Static l:Strings.Editor_Cross}"
                                 ToolTip.Tip="{x:Static l:Strings.Editor_ClickBoxesToCrossThemX}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -205,6 +216,15 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <c:StrokeIcon Data="{StaticResource IconInitials}" />
                                 <TextBlock x:Name="InitialsLabel" Text="{x:Static l:Strings.Editor_Initials}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <!-- N1: the Note tool keeps its label until every label goes, and stays at every width. -->
+                        <Button x:Name="NoteButton" Classes="tool" Classes.on="{Binding IsNoteTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Note}" AutomationProperties.Name="{x:Static l:Strings.Item_Note}"
+                                ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_AddANoteModShiftN}}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconNote}" />
+                                <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Item_Note}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="ShapesButton" Classes="tool" Classes.on="{Binding IsShapeTool}" AutomationProperties.Name="{x:Static l:Strings.Editor_Shapes}"
@@ -272,6 +292,8 @@
                             </StackPanel>
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem x:Name="MoreCrossItem" IsVisible="False" Header="{x:Static l:Strings.Editor_Cross}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Cross}" />
+                                    <Separator x:Name="MoreCrossSeparator" IsVisible="False" />
                                     <MenuItem Header="{x:Static l:Strings.Editor_Rectangle}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Rectangle}" />
                                     <MenuItem Header="{x:Static l:Strings.Editor_Ellipse}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Ellipse}" />
                                     <MenuItem Header="{x:Static l:Strings.Editor_Line}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Line}" />
@@ -282,6 +304,8 @@
                                     <MenuItem Header="{x:Static l:Strings.Common_Draw}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Draw}" />
                                     <MenuItem x:Name="MoreDateItem" IsVisible="False" Header="{x:Static l:Strings.Editor_TodaysDate}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Date}" />
                                     <MenuItem x:Name="MoreFindItem" IsVisible="False" Header="{c:Keys {x:Static l:Strings.Find_FindModF}}" Command="{Binding OpenFindCommand}" />
+                                    <Separator x:Name="MoreNotesSeparator" IsVisible="False" />
+                                    <MenuItem x:Name="MoreNotesItem" IsVisible="False" Header="{Binding NotesButtonName}" Command="{Binding ToggleNotesPanelCommand}" />
                                     <Separator x:Name="MoreFileSeparator" IsVisible="False" />
                                     <MenuItem x:Name="MoreSaveItem" IsVisible="False" Header="{x:Static l:Strings.Editor_Save}" Command="{Binding SaveCommand}" />
                                     <MenuItem x:Name="MoreSaveAsItem" IsVisible="False" Header="{x:Static l:Strings.Editor_SaveAs}" Command="{Binding SaveAsCommand}" />
@@ -699,7 +723,7 @@
             </Border>
         </StackPanel>
 
-        <Grid Grid.Row="4" ColumnDefinitions="Auto,*">
+        <Grid x:Name="ContentGrid" Grid.Row="4" ColumnDefinitions="Auto,*,Auto">
             <!-- Pages panel (FS-206). -->
             <Border x:Name="PagesPanel" Width="{StaticResource PagesPanelWidth}" IsVisible="{Binding ShowsPagesPanel}"
                     Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,1,0"
@@ -780,8 +804,72 @@
                 <c:PagesCanvas x:Name="Canvas" />
             </ScrollViewer>
 
+            <!-- N4: the Notes panel on the right; at 400 × 400 it covers the page (N10). -->
+            <Border x:Name="NotesPanel" Grid.Column="2" Width="320" IsVisible="{Binding ShowsNotesPanel}" ZIndex="2"
+                    Background="{DynamicResource SurfaceSubtle}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1,0,0,0"
+                    AutomationProperties.Name="{x:Static l:Strings.Notes_Title}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="16,12,8,8">
+                        <Button x:Name="CloseNotesButton" DockPanel.Dock="Right" Classes="icon small" BorderThickness="0" Background="Transparent"
+                                Command="{Binding ToggleNotesPanelCommand}" AutomationProperties.Name="{x:Static l:Strings.Notes_CloseNotes}"
+                                ToolTip.Tip="{x:Static l:Strings.Notes_CloseNotes}">
+                            <c:StrokeIcon Data="{StaticResource IconCross}" Size="16" />
+                        </Button>
+                        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock FontSize="13" FontWeight="SemiBold" Text="{x:Static l:Strings.Notes_Title}" />
+                            <TextBlock Classes="muted" FontSize="13" FontWeight="Medium" Text="{Binding NotesSummary}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Border DockPanel.Dock="Top" Classes="segments" Margin="12,0,12,8" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="2" AutomationProperties.Name="{x:Static l:Strings.Notes_Show}">
+                            <RadioButton x:Name="ShowOpenNotes" Classes="segment" GroupName="notesFilter" IsChecked="{Binding IsShowingOpenNotes}"
+                                         Content="{x:Static l:Strings.Notes_FilterOpen}" />
+                            <RadioButton Classes="segment" GroupName="notesFilter" IsChecked="{Binding IsShowingResolvedNotes}"
+                                         Content="{x:Static l:Strings.Notes_FilterResolved}" />
+                            <RadioButton Classes="segment" GroupName="notesFilter" IsChecked="{Binding IsShowingAllNotes}"
+                                         Content="{x:Static l:Strings.Notes_FilterAll}" />
+                        </StackPanel>
+                    </Border>
+                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="12,10">
+                        <Button x:Name="PreviousNoteButton" Classes="small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding PreviousNoteCommand}" Content="{x:Static l:Strings.Notes_PreviousNote}"
+                                ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_PreviousNoteModShiftUp}}" />
+                        <Button x:Name="NextNoteButton" Grid.Column="1" Classes="small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                Command="{Binding NextNoteCommand}" Content="{x:Static l:Strings.Notes_NextNote}"
+                                ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_NextNoteModShiftDown}}" />
+                    </Grid>
+                    <Panel>
+                        <TextBlock Classes="muted" FontSize="13" Margin="16,8" TextWrapping="Wrap" IsVisible="{Binding HasNoNoteEntries}"
+                                   Text="{x:Static l:Strings.Notes_NoneToShow}" />
+                        <ListBox x:Name="NotesList" ItemsSource="{Binding NoteEntries}" Background="Transparent" Padding="12,0"
+                                 AutomationProperties.Name="{x:Static l:Strings.Notes_Title}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:NoteEntry">
+                                    <Border Classes="noteEntry" Classes.current="{Binding IsCurrent}" AutomationProperties.Name="{Binding AccessibleName}">
+                                        <StackPanel Spacing="4">
+                                            <WrapPanel ItemSpacing="6" LineSpacing="4">
+                                                <Border Classes="pinBadge" Classes.resolved="{Binding IsResolved}">
+                                                    <TextBlock Text="{Binding Number}" />
+                                                </Border>
+                                                <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="{Binding Heading}" />
+                                                <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                                <Border Classes="countPill" IsVisible="{Binding IsFromAnotherApp}">
+                                                    <TextBlock Text="{x:Static l:Strings.Notes_FromAnotherApp}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock FontSize="13" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" Text="{Binding Words}" />
+                                            <TextBlock Classes="muted" FontSize="12" IsVisible="{Binding HasReplies}" Text="{Binding RepliesText}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Panel>
+                </DockPanel>
+            </Border>
+
             <!-- Organise pages (FR-6.2, 🎨 4): large thumbnails, any selection, drag to reorder. -->
-            <Grid x:Name="OrganisePanel" Grid.Column="0" Grid.ColumnSpan="2" IsVisible="{Binding IsOrganising}" Background="{DynamicResource Canvas}">
+            <Grid x:Name="OrganisePanel" Grid.Column="0" Grid.ColumnSpan="3" IsVisible="{Binding IsOrganising}" Background="{DynamicResource Canvas}">
                 <ListBox x:Name="OrganiseList" Classes="pageList organise" ItemsSource="{Binding Pages}" Background="Transparent"
                          SelectionMode="Multiple" AutomationProperties.Name="{x:Static l:Strings.Editor_Pages}" Padding="30,18"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -871,6 +959,11 @@
                     </Button>
                 </StackPanel>
             </Border>
+
+            <!-- What just happened to a note ("Note 2 resolved"), read out (N0). -->
+            <TextBlock x:Name="NoteAnnouncementText" Grid.Column="0" Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
+                       HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding NoteAnnouncement}"
+                       AutomationProperties.Name="{Binding NoteAnnouncement}" AutomationProperties.LiveSetting="Polite" />
 
             <!-- The guide's step read out as it changes; the card shows it. -->
             <TextBlock x:Name="GuideAnnouncement" Grid.Column="0" Width="1" Height="1" Opacity="0" IsHitTestVisible="False"
@@ -1003,6 +1096,52 @@
                     </KeyFrame>
                 </Animation>
             </Style.Animations>
+        </Style>
+        <!-- N1, N4: counts, "From another app", the notes list and its pin numbers. -->
+        <Style Selector="Border.countPill">
+            <Setter Property="Background" Value="{DynamicResource SurfaceSubtle}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderControl}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="MinHeight" Value="18" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.countPill > TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.noteEntry">
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderControl}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="10,8" />
+        </Style>
+        <Style Selector="Border.noteEntry.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+        <Style Selector="Border.pinBadge">
+            <Setter Property="Background" Value="#FFD60A" />
+            <Setter Property="BorderBrush" Value="#8A6D00" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4,4,4,1" />
+            <Setter Property="MinWidth" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Padding" Value="3,0" />
+        </Style>
+        <Style Selector="Border.pinBadge.resolved">
+            <Setter Property="Background" Value="#EEF0F3" />
+            <Setter Property="BorderBrush" Value="#7D838D" />
+        </Style>
+        <Style Selector="Border.pinBadge > TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#2B2F36" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.findBadge">
             <Setter Property="Background" Value="{DynamicResource WarningTint}" />

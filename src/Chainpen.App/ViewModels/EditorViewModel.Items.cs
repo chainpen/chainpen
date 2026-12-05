@@ -167,6 +167,7 @@ public sealed partial class EditorViewModel
         EditorTool.Cross => Strings.Editor_Cross,
         EditorTool.Date => Strings.Editor_Date,
         EditorTool.Sign => Strings.Editor_Sign,
+        EditorTool.Note => Strings.Item_Note,
         _ => Tool.ToString(),
     };
 
@@ -179,6 +180,7 @@ public sealed partial class EditorViewModel
         EditorTool.Date => Text.Format(Strings.Editor_ToolHintDate, Platform.DateFormats.Label(Platform.DateFormats.Current)),
         EditorTool.Shape => Strings.Editor_ToolHintShape,
         EditorTool.Draw => Strings.Editor_ToolHintDraw,
+        EditorTool.Note => Strings.Notes_ToolHint,
         // FS-950: on a form with fields, filling them is the main way in; the tools add your own on top.
         // A form whose fields are all locked has none to fill (FS-954, A7): the tools are the way in.
         _ when HasFillableFields && !IsViewOnly && TabStops().Count > 0 => FormHint(),
@@ -189,7 +191,7 @@ public sealed partial class EditorViewModel
 
     public string BoxSelectingText => Text.Plural(BoxCandidateCount, Strings.Editor_SelectingItemsInBox_One, Strings.Editor_SelectingItemsInBox_Other);
 
-    public string SelectionLabel => DescribeSelection([.. SelectedItems()]);
+    public string SelectionLabel => SelectedItems().ToList() is [NoteItem note] ? PinName(note) : DescribeSelection([.. SelectedItems()]);
 
     public string SelectionHint
     {
@@ -202,6 +204,7 @@ public sealed partial class EditorViewModel
                 [var only] when IsSavedByPreview && only is not CommentItem && !only.IsFixed => Strings.Editor_FoundAgainAfterPreview,
                 _ when items.Count > 0 && items.All(item => item is SignatureItem) => Strings.Editor_SignatureLockedInOtherAppsDetail,
                 [CommentItem comment] => CommentHint(comment),
+                [NoteItem] => NotePosition,
                 [{ IsFixed: true }] => Strings.Editor_WhiteoutFixedDetail,
                 [TextItem] => Strings.Editor_SelectionHintText,
                 [SignatureItem or InkItem or PictureItem] => Strings.Editor_SelectionHintKeepsShape,
@@ -235,7 +238,7 @@ public sealed partial class EditorViewModel
 
     public bool OptionsHaveSize => TypingItem is not null || (Selection.IsEmpty
         ? Tool is not (EditorTool.Select or EditorTool.Sign) && !(Tool == EditorTool.Shape && IsFilledShape(ShapeKind))
-        : SelectedItems().Any(item => item is not (ShapeItem { IsFilled: true } or CommentItem)
+        : SelectedItems().Any(item => item is not (ShapeItem { IsFilled: true } or CommentItem or NoteItem)
             || item is CommentItem { Comment: { Access: CommentAccess.CanChange, Kind: not CommentKind.Highlight } }));
 
     /// <summary>The colour the swatches show as chosen.</summary>
@@ -310,6 +313,7 @@ public sealed partial class EditorViewModel
         }
 
         FinishTyping();
+        CloseNote();
         CancelGesture();
         _joiningInk = null;
         PlacingSignature = null;
@@ -333,7 +337,12 @@ public sealed partial class EditorViewModel
     /// </summary>
     public bool BackOut()
     {
-        if (EditingField is not null)
+        if (OpenNoteId is not null)
+        {
+            // Esc closes a note back to its pin (N0); the view puts focus on the page with the pin selected.
+            CloseNote();
+        }
+        else if (EditingField is not null)
         {
             CancelFieldEdit();
         }
@@ -419,6 +428,13 @@ public sealed partial class EditorViewModel
             return;
         }
 
+        // A click anywhere on the page closes an open note (its bubble takes its own clicks).
+        if (CloseNote() && Tool == EditorTool.Note)
+        {
+            Changed();
+            return;
+        }
+
         // FS-950: a click on one of the PDF's own fields fills it, unless something of Chainpen's is on top.
         if (TypingItem is null && ItemHitTest.TopmostAt(State, page, point, tolerance, Measurer) is null && PressField(page, point))
         {
@@ -468,6 +484,17 @@ public sealed partial class EditorViewModel
             }
             case EditorTool.Sign:
                 PlaceSignature(page, point);
+                break;
+            case EditorTool.Note:
+                if (ItemHitTest.TopmostAt(State, page, point, tolerance, Measurer) is NoteItem existingNote)
+                {
+                    OpenNoteItem(existingNote.Id);
+                }
+                else
+                {
+                    PlaceNote(page, point);
+                }
+
                 break;
             case EditorTool.Shape:
                 _gesture = new DrawingShape(page, point);
@@ -603,6 +630,11 @@ public sealed partial class EditorViewModel
                 Record(moving.Before);
                 break;
 
+            case MovingItems { IsAdditive: false } click when State.FindItem(click.Item) is NoteItem:
+                // A pin is a button: a click opens its note (N3, N5).
+                OpenNoteItem(click.Item);
+                break;
+
             case MovingItems { WasSelected: true, IsAdditive: false } click:
                 // A plain click on one of several selected items selects just that one.
                 Selection = new ItemSelection([click.Item]);
@@ -709,6 +741,12 @@ public sealed partial class EditorViewModel
         {
             BeginTyping(text, State);
             Changed();
+            return true;
+        }
+
+        if (SelectedItems().ToList() is [NoteItem note])
+        {
+            OpenNoteItem(note.Id);
             return true;
         }
 
@@ -1186,6 +1224,7 @@ public sealed partial class EditorViewModel
         OnPropertyChanged(nameof(FieldAnnouncement));
         OnPropertyChanged(nameof(ContextHint));
         OnTextStyleChanged();
+        RefreshNotes();
         ItemsChanged?.Invoke();
     }
 
@@ -1370,7 +1409,7 @@ public sealed partial class EditorViewModel
     private static readonly string[] s_toolDependents =
     [
         nameof(IsSelectTool), nameof(IsTextTool), nameof(IsTickTool), nameof(IsCrossTool), nameof(IsDateTool), nameof(IsSignTool),
-        nameof(IsDrawTool), nameof(ContextHint),
+        nameof(IsDrawTool), nameof(IsNoteTool), nameof(ContextHint),
     ];
 
     private static readonly string[] s_organiseBarDependents = [nameof(ShowsPageActions), nameof(ShowsOrganiseHint)];

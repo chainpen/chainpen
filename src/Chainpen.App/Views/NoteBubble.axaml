@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:Chainpen.App.Controls"
+             xmlns:l="using:Chainpen.App.Localization"
+             x:Class="Chainpen.App.Views.NoteBubble"
+             Width="280">
+    <UserControl.Styles>
+        <!-- N9: in the smallest windows the note is a sheet along the bottom, with Previous and Next. -->
+        <Style Selector="StackPanel#SheetButtons">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector=":is(UserControl).sheet StackPanel#SheetButtons">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+    </UserControl.Styles>
+    <!-- An open note (N2, N3, N6): its words, replies, a reply box and Resolve. Esc closes it back to its pin. -->
+    <Border x:Name="Card" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1"
+            CornerRadius="8" BoxShadow="{StaticResource ShadowDialog}" ClipToBounds="True">
+        <StackPanel>
+            <Border Height="4" Background="#FFD60A" CornerRadius="7,7,0,0" />
+            <StackPanel Margin="12,8,8,8" Spacing="4">
+                <DockPanel>
+                    <StackPanel x:Name="SheetButtons" DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="SheetPrevious" Classes="icon small" BorderThickness="0" Background="Transparent" Click="OnPrevious"
+                                AutomationProperties.Name="{x:Static l:Strings.Notes_PreviousNote}" ToolTip.Tip="{x:Static l:Strings.Notes_PreviousNote}">
+                            <c:StrokeIcon Data="{StaticResource IconChevronLeft}" Size="16" />
+                        </Button>
+                        <Button x:Name="SheetNext" Classes="icon small" BorderThickness="0" Background="Transparent" Click="OnNext"
+                                AutomationProperties.Name="{x:Static l:Strings.Notes_NextNote}" ToolTip.Tip="{x:Static l:Strings.Notes_NextNote}">
+                            <c:StrokeIcon Data="{StaticResource IconChevronRight}" Size="16" />
+                        </Button>
+                        <Button x:Name="SheetClose" Classes="icon small" BorderThickness="0" Background="Transparent" Click="OnClose"
+                                AutomationProperties.Name="{x:Static l:Strings.Notes_CloseNote}" ToolTip.Tip="{x:Static l:Strings.Notes_CloseNote}">
+                            <c:StrokeIcon Data="{StaticResource IconCross}" Size="16" />
+                        </Button>
+                    </StackPanel>
+                    <Button x:Name="ActionsButton" DockPanel.Dock="Right" Classes="icon small" BorderThickness="0" Background="Transparent"
+                            AutomationProperties.Name="{x:Static l:Strings.Notes_NoteActions}" ToolTip.Tip="{x:Static l:Strings.Notes_NoteActions}">
+                        <c:StrokeIcon Data="{StaticResource IconMore}" Size="16" />
+                        <Button.Flyout>
+                            <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem x:Name="EditWordsItem" Header="{x:Static l:Strings.Notes_EditWords}" Click="OnEditWords" />
+                                <MenuItem x:Name="ResolveItem" Click="OnToggleResolved" />
+                                <Separator />
+                                <MenuItem x:Name="DeleteItem" Header="{x:Static l:Strings.Notes_DeleteNote}" Click="OnDelete" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <WrapPanel VerticalAlignment="Center" ItemSpacing="6">
+                        <TextBlock x:Name="AuthorText" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <TextBlock x:Name="WhenText" Classes="muted" FontSize="12" VerticalAlignment="Center" />
+                        <Border x:Name="FromAnotherApp" CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource BorderControl}"
+                                Padding="6,0" Height="18" VerticalAlignment="Center">
+                            <TextBlock FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Text="{x:Static l:Strings.Notes_FromAnotherApp}" />
+                        </Border>
+                        <Border x:Name="ResolvedPill" CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource BorderControl}"
+                                Padding="6,0" Height="18" VerticalAlignment="Center">
+                            <TextBlock FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Text="{x:Static l:Strings.Notes_ResolvedLabel}" />
+                        </Border>
+                    </WrapPanel>
+                </DockPanel>
+                <SelectableTextBlock x:Name="WordsText" FontSize="13" TextWrapping="Wrap" LineHeight="19" />
+                <TextBox x:Name="WordsBox" FontSize="13" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="64" MaxHeight="220"
+                         AutomationProperties.Name="{x:Static l:Strings.Item_Note}" />
+                <DockPanel x:Name="EditingButtons" LastChildFill="False">
+                    <Button DockPanel.Dock="Right" Classes="small primary" Content="{x:Static l:Strings.Notes_Done}" Click="OnFinishWords" />
+                    <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" x:Name="FinishHint" />
+                </DockPanel>
+            </StackPanel>
+            <StackPanel x:Name="Replies" />
+            <DockPanel x:Name="ReplyRow" Margin="12,8,12,10">
+                <Button x:Name="ResolveButton" DockPanel.Dock="Right" Classes="small" Margin="8,0,0,0" VerticalAlignment="Top" Click="OnToggleResolved">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <c:StrokeIcon x:Name="ResolveIcon" Data="{StaticResource IconTick}" Size="16" />
+                        <TextBlock x:Name="ResolveLabel" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <TextBox x:Name="ReplyBox" FontSize="13" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="140"
+                         Watermark="{x:Static l:Strings.Notes_ReplyPlaceholder}" AutomationProperties.Name="{x:Static l:Strings.Notes_ReplyToThisNote}" />
+            </DockPanel>
+            <!-- The first note asks for a name, once (N2); Settings → Notes changes it later (N7). -->
+            <Border x:Name="NameSection" Background="{DynamicResource SurfaceSubtle}" CornerRadius="0,0,7,7" Padding="12,10">
+                <StackPanel Spacing="4">
+                    <TextBlock x:Name="NameLabel" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" Text="{x:Static l:Strings.Notes_NameShownOnYourNotes}" />
+                    <TextBox x:Name="NameBox" FontSize="13" MaxLength="200" AutomationProperties.LabeledBy="{Binding #NameLabel}" />
+                    <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{x:Static l:Strings.Notes_NameDetail}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</UserControl>

@@ -242,6 +242,7 @@ public sealed partial class PagesCanvas : Panel
         _hoverLayer.Measure(availableSize);
         MeasureTypingBox();
         MeasureFieldBox();
+        MeasureNoteBubble();
 
         double viewportWidth = _scroller?.Viewport.Width ?? 0;
         return new Size(Math.Max(viewportWidth, maxWidth + (2 * SidePadding)), y);
@@ -258,6 +259,7 @@ public sealed partial class PagesCanvas : Panel
 
         ArrangeTypingBox();
         ArrangeFieldBox();
+        ArrangeNoteBubble();
 
         for (int i = 0; i < _editor.Pages.Count; i++)
         {

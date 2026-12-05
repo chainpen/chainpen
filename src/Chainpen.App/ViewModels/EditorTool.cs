@@ -11,6 +11,9 @@ public enum EditorTool
     Sign,
     Shape,
     Draw,
+
+    /// <summary>Places a note's pin and opens it to be written in (N2).</summary>
+    Note,
 }
 
 /// <summary>What the bar under the toolbar shows (INTERACTION-PATTERNS §2).</summary>

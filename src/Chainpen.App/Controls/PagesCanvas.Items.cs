@@ -48,7 +48,102 @@ public sealed partial class PagesCanvas
     private void OnItemsChanged()
     {
         SyncTypingBox();
+        NoteBubbleChanged?.Invoke();
+        InvalidateMeasure();
         InvalidateLayers();
+    }
+
+    private Control? _noteBubble;
+
+    /// <summary>The open note's bubble (N2, N3): the view supplies it, the canvas places it under its pin.</summary>
+    public Control? NoteBubble
+    {
+        get => _noteBubble;
+        set
+        {
+            if (_noteBubble is not null)
+            {
+                Children.Remove(_noteBubble);
+            }
+
+            _noteBubble = value;
+            if (value is not null)
+            {
+                Children.Add(value);
+            }
+        }
+    }
+
+    /// <summary>Raised when the items change, so the view can update the open note's bubble.</summary>
+    public event Action? NoteBubbleChanged;
+
+    /// <summary>Where an item is on the canvas, for the bubble and for scrolling.</summary>
+    public Rect? CanvasRectOf(Item item)
+    {
+        if (_editor is null)
+        {
+            return null;
+        }
+
+        int index = _editor.State.IndexOf(item.Page);
+        if (index < 0 || index >= _tops.Length)
+        {
+            return null;
+        }
+
+        Rect page = PageRect(index);
+        PageRect box = ItemGeometry.Bounds(item, _editor.Measurer);
+        return new Rect(page.X + (box.X * Zoom), page.Y + (box.Y * Zoom), box.Width * Zoom, box.Height * Zoom);
+    }
+
+    /// <summary>Narrower than this, an open note is a sheet along the bottom of what's on screen (N9).</summary>
+    private const double SheetWidth = 560;
+
+    private bool IsNoteSheet => Viewport().Width < SheetWidth;
+
+    private void MeasureNoteBubble()
+    {
+        if (_noteBubble is null)
+        {
+            return;
+        }
+
+        bool isSheet = IsNoteSheet;
+        _noteBubble.Classes.Set("sheet", isSheet);
+        _noteBubble.Width = isSheet ? Math.Max(200, Viewport().Width - 16) : 280;
+        _noteBubble.Measure(Size.Infinity);
+    }
+
+    /// <summary>Under the pin, or above it when there's no room below; kept inside what's on screen.</summary>
+    private void ArrangeNoteBubble()
+    {
+        if (_noteBubble is null)
+        {
+            return;
+        }
+
+        if (!_noteBubble.IsVisible || _editor?.OpenNote is not { } note || CanvasRectOf(note) is not { } pin)
+        {
+            _noteBubble.Arrange(default);
+            return;
+        }
+
+        Size size = _noteBubble.DesiredSize;
+        Rect view = Viewport();
+        if (IsNoteSheet)
+        {
+            _noteBubble.Arrange(new Rect(new Point(view.X + 8, Math.Max(view.Y + 8, view.Bottom - size.Height - 8)), size));
+            return;
+        }
+
+        double x = Math.Clamp(pin.X - 40, view.X + 8, Math.Max(view.X + 8, view.Right - size.Width - 8));
+        double y = pin.Bottom + 8;
+        if (y + size.Height > view.Bottom - 8 && pin.Y - size.Height - 8 >= view.Y)
+        {
+            y = pin.Y - size.Height - 8;
+        }
+
+        _noteBubble.Arrange(new Rect(new Point(x, y), size));
     }
 
     private void OnItemsPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -69,6 +164,7 @@ public sealed partial class PagesCanvas
         // FS-954: other apps' comments are drawn as their app drew them, turned with their page.
         _painter.RenderCommentLook = editor.Source.RenderCommentLook;
         _painter.RotationOf = page => editor.State.FindPage(page)?.Rotation ?? Rotation.None;
+        _painter.NumberOf = editor.NumberOf;
         editor.ItemsChanged += OnItemsChanged;
         editor.PropertyChanged += OnItemsPropertyChanged;
         AttachFields(editor);
@@ -102,7 +198,8 @@ public sealed partial class PagesCanvas
         using (context.PushClip(rect))
         using (context.PushTransform(Matrix.CreateScale(zoom, zoom) * Matrix.CreateTranslation(rect.X, rect.Y)))
         {
-            foreach (Item item in editor.State.ItemsOn(page.Id))
+            // Notes' pins sit above everything else on the page (N5), as they do in other PDF apps.
+            foreach (Item item in editor.State.ItemsOn(page.Id).OrderBy(item => item is NoteItem ? 1 : 0))
             {
                 // The text box shows the text being typed.
                 if (item.Id != editor.TypingItem)
@@ -327,9 +424,9 @@ public sealed partial class PagesCanvas
     /// </summary>
     private (Corner Corner, Point Centre)[] Handles(Item item, Rect pageRect)
     {
-        if (item is CommentItem { Comment.Access: not CommentAccess.CanChange } || item.IsFixed)
+        if (item is CommentItem { Comment.Access: not CommentAccess.CanChange } or NoteItem || item.IsFixed)
         {
-            // Another app's comment keeps its size unless it can be changed (FS-954).
+            // Another app's comment keeps its size unless it can be changed (FS-954); a pin is always one size (N5).
             return [];
         }
 
@@ -374,6 +471,11 @@ public sealed partial class PagesCanvas
         if (_typingBox is not null && _typingBox.IsVisible && _typingBox.Bounds.Contains(position))
         {
             return; // The text box handles its own clicks.
+        }
+
+        if (_noteBubble is { IsVisible: true } bubble && bubble.Bounds.Contains(position))
+        {
+            return; // So does an open note.
         }
 
         if (_fieldBox is { IsVisible: true })

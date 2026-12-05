@@ -6,7 +6,7 @@ namespace Chainpen.App.Views;
 
 /// <summary>
 /// FS-951: one letter picks a tool, with no modifier (V Select, T Text, C Tick, X Cross, D Date, S Sign, R Shapes,
-/// P Draw). Off until turned on in Settings: most people filling a form won't know them, and a stray letter changing
+/// P Draw, N Note). Off until turned on in Settings: most people filling a form won't know them, and a stray letter changing
 /// tools is confusing; speech input users can leave them off (WCAG 2.1.4).
 /// </summary>
 internal static class ToolKeys
@@ -22,6 +22,7 @@ internal static class ToolKeys
         (Key.S, EditorTool.Sign),
         (Key.R, EditorTool.Shape),
         (Key.P, EditorTool.Draw),
+        (Key.N, EditorTool.Note),
     ];
 
     private static bool? s_isOn;

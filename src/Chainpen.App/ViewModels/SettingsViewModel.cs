@@ -118,6 +118,23 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(DateExample));
     }
 
+    // ----- Notes (N7) -----
+
+    /// <summary>The name on notes written here; empty for none. Never taken from the computer's account name.</summary>
+    public string NoteName
+    {
+        get => AppSettings.Load().NoteName ?? string.Empty;
+        set
+        {
+            string name = (value ?? string.Empty).Trim();
+            if (name != NoteName)
+            {
+                AppSettings.Update(settings => settings with { NoteName = name });
+                OnPropertyChanged();
+            }
+        }
+    }
+
     // ----- Keyboard (FS-951) -----
 
     private bool _singleKeyToolShortcuts;
