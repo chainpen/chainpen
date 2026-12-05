@@ -44,6 +44,8 @@ if let drawing = page.annotations.first(where: { $0.type == "Ink" }) {
 
 let note = PDFAnnotation(bounds: CGRect(x: 500, y: 700, width: 20, height: 20), forType: .text, withProperties: nil)
 note.contents = "Please initial page 2"
+// PDFKit signs a new note with the Mac user's full name, which a committed sample mustn't carry.
+note.userName = "Reception"
 page.addAnnotation(note)
 guard document.write(to: URL(fileURLWithPath: arguments[2])) else {
     fatalError("PDFKit couldn't save it.")
