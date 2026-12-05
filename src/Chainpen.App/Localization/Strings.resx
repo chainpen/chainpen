@@ -893,4 +893,9 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Notes_SendReply" xml:space="preserve"><value>Reply</value></data>
   <data name="Notes_ModEnterToSend" xml:space="preserve"><value>Mod+Enter to send</value></data>
   <data name="Notes_AddANote" xml:space="preserve"><value>Add a note</value></data>
+  <data name="Notes_Count_One" xml:space="preserve"><value>{0} note</value></data>
+  <data name="Notes_Count_Other" xml:space="preserve"><value>{0} notes</value></data>
+  <data name="Notes_ResolveNote" xml:space="preserve"><value>Resolve note {0}</value></data>
+  <data name="Notes_ReopenNote" xml:space="preserve"><value>Reopen note {0}</value></data>
+  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>Show or hide notes (Mod+Shift+L)</value></data>
 </root>

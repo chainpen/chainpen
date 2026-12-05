@@ -893,4 +893,9 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Notes_SendReply" xml:space="preserve"><value>返信</value></data>
   <data name="Notes_ModEnterToSend" xml:space="preserve"><value>Mod+Enterで送信</value></data>
   <data name="Notes_AddANote" xml:space="preserve"><value>メモを追加</value></data>
+  <data name="Notes_Count_One" xml:space="preserve"><value>メモ{0}件</value></data>
+  <data name="Notes_Count_Other" xml:space="preserve"><value>メモ{0}件</value></data>
+  <data name="Notes_ResolveNote" xml:space="preserve"><value>メモ{0}を解決</value></data>
+  <data name="Notes_ReopenNote" xml:space="preserve"><value>メモ{0}を未解決に戻す</value></data>
+  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>メモの表示/非表示 (Mod+Shift+L)</value></data>
 </root>

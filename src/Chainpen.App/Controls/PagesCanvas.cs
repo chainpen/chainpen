@@ -112,6 +112,8 @@ public sealed partial class PagesCanvas : Panel
         };
         scroller.SizeChanged += (_, _) =>
         {
+            // An open note stays inside what's on screen when a panel opens or the window narrows.
+            InvalidateArrange();
             if (!_hasFitted && scroller.Viewport.Width > 0)
             {
                 _hasFitted = true;

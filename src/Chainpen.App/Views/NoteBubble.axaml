@@ -57,6 +57,8 @@
                                 Padding="6,0" Height="18" VerticalAlignment="Center">
                             <TextBlock FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Text="{x:Static l:Strings.Notes_ResolvedLabel}" />
                         </Border>
+                        <Button x:Name="ReopenButton" Classes="link" FontSize="12" MinHeight="24" Height="24" Padding="2,0" VerticalAlignment="Center"
+                                Content="{x:Static l:Strings.Notes_Reopen}" Click="OnToggleResolved" />
                     </WrapPanel>
                 </DockPanel>
                 <SelectableTextBlock x:Name="WordsText" FontSize="13" TextWrapping="Wrap" LineHeight="19" />

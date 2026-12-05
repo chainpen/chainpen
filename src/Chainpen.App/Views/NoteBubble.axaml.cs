@@ -76,6 +76,7 @@ public partial class NoteBubble : UserControl
             WhenText.IsVisible = WhenText.Text.Length > 0;
             FromAnotherApp.IsVisible = note.Source is not null;
             ResolvedPill.IsVisible = note.IsResolved;
+            ReopenButton.IsVisible = note.IsResolved;
 
             if (isNew)
             {

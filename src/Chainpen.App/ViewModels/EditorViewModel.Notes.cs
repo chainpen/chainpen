@@ -27,6 +27,11 @@ public sealed record NoteEntry(ItemId Id, int Number, string Author, int PageNum
 
     public bool HasReplies => Replies > 0;
 
+    /// <summary>The entry's own Resolve or Reopen (N4).</summary>
+    public string ResolveLabel => IsResolved ? Strings.Notes_Reopen : Strings.Notes_Resolve;
+
+    public string ResolveName => Text.Format(IsResolved ? Strings.Notes_ReopenNote : Strings.Notes_ResolveNote, Number);
+
     /// <summary>What a screen reader says for the entry: number, name, page, time, state and words.</summary>
     public string AccessibleName => Text.Format(IsResolved ? Strings.Notes_EntryNameResolved : Strings.Notes_EntryNameOpen,
         Number, Author.Length > 0 ? Author : Strings.Notes_NoName, PageNumber, When, Words);
@@ -157,7 +162,8 @@ public partial class EditorViewModel
         for (int i = 0; i < ordered.Count; i++)
         {
             NoteItem note = ordered[i];
-            bool listed = NotesFilter switch
+            // The note you're on is always listed, so the panel never seems to disagree with the page.
+            bool listed = note.Id == current || NotesFilter switch
             {
                 NotesFilter.Open => !note.IsResolved,
                 NotesFilter.Resolved => note.IsResolved,
@@ -182,6 +188,7 @@ public partial class EditorViewModel
         OnPropertyChanged(nameof(OpenNote));
         OnPropertyChanged(nameof(OpenNoteNumber));
         OnPropertyChanged(nameof(NoteCount));
+        OnPropertyChanged(nameof(NotesStatus));
         OnPropertyChanged(nameof(HasNotes));
         OnPropertyChanged(nameof(NotesSummary));
         OnPropertyChanged(nameof(NotePosition));
@@ -477,6 +484,33 @@ public partial class EditorViewModel
         IsNotesPanelVisible = !IsNotesPanelVisible;
         RefreshNotes();
     }
+
+    /// <summary>Brings the open note's pin into view, as when the panel has just taken room from the page.</summary>
+    public void ShowOpenNote()
+    {
+        if (OpenNote is { } note && State.IndexOf(note.Page) is var page and >= 0)
+        {
+            ScrollToAreaRequested?.Invoke(page, ItemGeometry.Bounds(note, Measurer));
+        }
+    }
+
+    /// <summary>Resolve or Reopen from an entry in the Notes panel, without opening the note (N4).</summary>
+    [RelayCommand]
+    public void ToggleNoteResolvedById(ItemId id)
+    {
+        if (State.FindItem(id) is not NoteItem note)
+        {
+            return;
+        }
+
+        bool resolve = !note.IsResolved;
+        Change(NoteEdits.SetResolved(State, id, resolve, NoteName, DateTimeOffset.Now));
+        NoteAnnouncement = Text.Format(resolve ? Strings.Notes_NoteResolved : Strings.Notes_NoteReopened, NumberOf(note));
+        Changed();
+    }
+
+    /// <summary>"2 notes" in the status bar, which opens the panel; empty with none.</summary>
+    public string NotesStatus => Text.Plural(NoteCount, Strings.Notes_Count_One, Strings.Notes_Count_Other);
 
     private static string Lines(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
 }

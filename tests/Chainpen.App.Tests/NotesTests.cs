@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -135,6 +136,7 @@ public sealed class NotesTests : IDisposable
         await Pump(() => ((NoteItem)s.Editor.State.FindItem(note.Id)!).IsResolved);
         Assert.Equal("Note 1 resolved", s.Editor.NoteAnnouncement);
         Assert.Equal("Reopen", bubble.FindControl<MenuItem>("ResolveItem")!.Header);
+        Assert.True(bubble.FindControl<Button>("ReopenButton")!.IsEffectivelyVisible, "Reopen sits beside the Resolved label");
         await Pump(() => true);
         Save(s.Window, "notes-n3-open-note");
 
@@ -184,6 +186,7 @@ public sealed class NotesTests : IDisposable
         s.Editor.OpenNoteItem(second.Id);
         s.Editor.ToggleNoteResolved();
         s.Editor.CloseNote();
+        s.Editor.BackOut();
 
         s.Key(Key.L, s_command | RawInputModifiers.Shift);
         Border panel = s.Window.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "NotesPanel");
@@ -191,6 +194,25 @@ public sealed class NotesTests : IDisposable
         Assert.Equal("1 open · 1 resolved", s.Editor.NotesSummary);
         Assert.Equal([first.Id], s.Editor.NoteEntries.Select(entry => entry.Id));
         Assert.Equal("Note 1, Jordan Lee, page 1, " + EditorViewModel.When(first.Created) + ", open: First", s.Editor.NoteEntries[0].AccessibleName);
+        // The status bar says how many there are, and opens and closes the panel.
+        Button status = s.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "NotesStatusButton");
+        Assert.True(status.IsEffectivelyVisible);
+        Assert.Equal("2 notes", s.Editor.NotesStatus);
+
+        // The note you're on is listed whatever the filter, so the panel and the page agree.
+        s.Editor.OpenNoteItem(second.Id);
+        Assert.Equal([first.Id, second.Id], s.Editor.NoteEntries.Select(entry => entry.Id));
+        s.Editor.CloseNote();
+        s.Editor.SelectOnly(first.Id);
+        Assert.Equal([first.Id], s.Editor.NoteEntries.Select(entry => entry.Id));
+
+        // Each entry resolves or reopens its note without opening it.
+        Assert.Equal("Resolve", s.Editor.NoteEntries[0].ResolveLabel);
+        s.Editor.ToggleNoteResolvedByIdCommand.Execute(first.Id);
+        Assert.True(((NoteItem)s.Editor.State.FindItem(first.Id)!).IsResolved);
+        Assert.Equal("Note 1 resolved", s.Editor.NoteAnnouncement);
+        s.Editor.UndoCommand.Execute(null);
+
         s.Editor.NotesFilter = NotesFilter.All;
         Assert.Equal([first.Id, second.Id], s.Editor.NoteEntries.Select(entry => entry.Id));
         await Pump(() => true);
@@ -204,7 +226,7 @@ public sealed class NotesTests : IDisposable
         list.SelectedIndex = 1;
         s.Key(Key.Enter, RawInputModifiers.None);
         Assert.Equal(second.Id, s.Editor.OpenNoteId);
-        Assert.True(list.IsKeyboardFocusWithin, "focus stays in the list");
+        await Pump(() => list.IsKeyboardFocusWithin);
 
         // Mod+Shift+Up and Down step through notes in page order, and say when there are no more.
         s.Scroller.Focus(NavigationMethod.Tab);
@@ -217,6 +239,32 @@ public sealed class NotesTests : IDisposable
 
         s.Key(Key.L, s_command | RawInputModifiers.Shift);
         await Pump(() => !panel.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task Opening_the_notes_panel_keeps_an_open_note_in_view_beside_it()
+    {
+        using var s = await Session.OpenAsync(Copy("four-pages.pdf"));
+        // Near the right edge of the page, where the panel will land.
+        NoteItem note = s.AddNote(new PagePoint(560, 200), "Near the edge", "Jordan Lee");
+        s.Editor.OpenNoteItem(note.Id);
+        NoteBubble bubble = s.Bubble;
+        await Pump(() => bubble.IsVisible);
+        s.Key(Key.L, s_command | RawInputModifiers.Shift);
+        Border panel = s.Window.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "NotesPanel");
+        await Pump(() => panel.IsVisible && panel.Bounds.Width > 0);
+        await Pump(() => true);
+        Rect shown = new(bubble.TranslatePoint(default, s.Window)!.Value, bubble.Bounds.Size);
+        Rect side = new(panel.TranslatePoint(default, s.Window)!.Value, panel.Bounds.Size);
+        Assert.False(shown.Intersects(side), $"the note {shown} is under the panel {side}");
+        var canvas = s.Window.GetVisualDescendants().OfType<Chainpen.App.Controls.PagesCanvas>().Single();
+        await Pump(() => true);
+        Rect pin = canvas.CanvasRectOf(note) is { } at
+            ? new Rect(canvas.TranslatePoint(at.TopLeft, s.Window)!.Value, at.Size)
+            : default;
+        Assert.True(pin.Right <= side.X, $"the pin {pin} is under the panel {side}");
+        Assert.False(bubble.FindControl<Button>("ReopenButton")!.IsVisible, "only a resolved note offers Reopen");
+        Save(s.Window, "notes-panel-beside-open-note");
     }
 
     [AvaloniaFact]

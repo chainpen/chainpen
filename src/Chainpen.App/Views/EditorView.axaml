@@ -843,9 +843,18 @@
                                                 <Border Classes="countPill" IsVisible="{Binding IsFromAnotherApp}">
                                                     <TextBlock Text="{x:Static l:Strings.Notes_FromAnotherApp}" />
                                                 </Border>
+                                                <Border Classes="countPill" IsVisible="{Binding IsResolved}">
+                                                    <TextBlock Text="{x:Static l:Strings.Notes_ResolvedLabel}" />
+                                                </Border>
                                             </WrapPanel>
                                             <TextBlock FontSize="13" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" Text="{Binding Words}" />
-                                            <TextBlock Classes="muted" FontSize="12" IsVisible="{Binding HasReplies}" Text="{Binding RepliesText}" />
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Classes="small" Content="{Binding ResolveLabel}"
+                                                        AutomationProperties.Name="{Binding ResolveName}"
+                                                        Command="{Binding $parent[UserControl].((vm:EditorViewModel)DataContext).ToggleNoteResolvedByIdCommand, FallbackValue={x:Null}}"
+                                                        CommandParameter="{Binding Id}" />
+                                                <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding HasReplies}" Text="{Binding RepliesText}" />
+                                            </DockPanel>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -1033,6 +1042,15 @@
                              HorizontalContentAlignment="Center" AutomationProperties.Name="{x:Static l:Strings.Editor_GoToPage}"
                              Text="{Binding CurrentPageNumber, Mode=OneWay}" KeyDown="OnPageBoxKeyDown" LostFocus="OnPageBoxLostFocus" />
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding Pages.Count, StringFormat={x:Static l:Strings.Editor_OfPageCount}}" />
+                    <!-- How many notes there are, at a glance; it opens the Notes panel (the toolbar has only the Note tool). -->
+                    <TextBlock Classes="caption" VerticalAlignment="Center" Text="·" IsVisible="{Binding HasNotes}" />
+                    <Button x:Name="NotesStatusButton" Classes="tool small" IsVisible="{Binding HasNotes}" Command="{Binding ToggleNotesPanelCommand}"
+                            ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_ShowOrHideNotesModShiftL}}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <c:StrokeIcon Data="{StaticResource IconNote}" Size="14" />
+                            <TextBlock FontSize="12" VerticalAlignment="Center" Text="{Binding NotesStatus}" />
+                        </StackPanel>
+                    </Button>
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="·" IsVisible="{Binding HasRecoveryStatus}" />
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding RecoveryStatus}" IsVisible="{Binding HasRecoveryStatus}"
                                ToolTip.Tip="{x:Static l:Strings.Editor_ACopyOfYourUnsavedChanges}" />

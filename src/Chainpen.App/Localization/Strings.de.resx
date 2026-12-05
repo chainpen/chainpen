@@ -893,4 +893,9 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Notes_SendReply" xml:space="preserve"><value>Antworten</value></data>
   <data name="Notes_ModEnterToSend" xml:space="preserve"><value>Mod+Enter zum Senden</value></data>
   <data name="Notes_AddANote" xml:space="preserve"><value>Notiz hinzufügen</value></data>
+  <data name="Notes_Count_One" xml:space="preserve"><value>{0} Notiz</value></data>
+  <data name="Notes_Count_Other" xml:space="preserve"><value>{0} Notizen</value></data>
+  <data name="Notes_ResolveNote" xml:space="preserve"><value>Notiz {0} erledigen</value></data>
+  <data name="Notes_ReopenNote" xml:space="preserve"><value>Notiz {0} wieder öffnen</value></data>
+  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>Notizen ein- oder ausblenden (Mod+Shift+L)</value></data>
 </root>

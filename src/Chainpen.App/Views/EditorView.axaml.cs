@@ -388,6 +388,13 @@ public partial class EditorView : UserControl
             return;
         }
 
+        // The Notes panel takes room from the page: once the page has its new width, the open note's pin is brought back
+        // into view so the panel never covers it.
+        if (args.PropertyName == nameof(EditorViewModel.ShowsNotesPanel) && editor.IsNoteOpen)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(editor.ShowOpenNote, Avalonia.Threading.DispatcherPriority.Background);
+        }
+
         if (args.PropertyName == nameof(EditorViewModel.CurrentPageIndex) && editor.CurrentPageIndex < editor.Pages.Count)
         {
             PageList.ScrollIntoView(editor.CurrentPageIndex);
@@ -769,16 +776,33 @@ public partial class EditorView : UserControl
     {
         if (e.Key is Key.Enter or Key.Space && NotesList.SelectedItem is NoteEntry entry)
         {
-            _editor?.OpenNoteItem(entry.Id);
+            OpenFromList(entry);
             e.Handled = true;
         }
+    }
+
+    /// <summary>Opens an entry's note; the list is rebuilt to mark it, so focus goes back to that entry.</summary>
+    private void OpenFromList(NoteEntry entry)
+    {
+        _editor?.OpenNoteItem(entry.Id);
+        Avalonia.Threading.Dispatcher.UIThread.Post(
+            () =>
+            {
+                int index = _editor?.NoteEntries.ToList().FindIndex(each => each.Id == entry.Id) ?? -1;
+                if (index >= 0)
+                {
+                    NotesList.SelectedIndex = index;
+                    (NotesList.ContainerFromIndex(index) as Control)?.Focus(NavigationMethod.Tab);
+                }
+            },
+            Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     private void OnNotesListTapped(object? sender, Avalonia.Input.TappedEventArgs e)
     {
         if (NotesList.SelectedItem is NoteEntry entry)
         {
-            _editor?.OpenNoteItem(entry.Id);
+            OpenFromList(entry);
         }
     }
 
