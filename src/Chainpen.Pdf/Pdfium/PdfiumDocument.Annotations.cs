@@ -14,7 +14,8 @@ namespace Chainpen.Pdf.Pdfium;
 /// <param name="Modified">Its /M as written, or empty.</param>
 /// <param name="ItemKey">Its /ChainpenItem, the item it was saved from (FS-954, A11), or empty.</param>
 /// <param name="HasRecordKey">It has /ChainpenRecord: it's the hidden annotation carrying Chainpen's record.</param>
-public sealed record PdfAnnotation(int Subtype, string Name, PdfBox Rect, int Flags, string Contents, string Author = "", string Modified = "", string ItemKey = "", bool HasRecordKey = false)
+/// <param name="DefaultAppearance">Its /DA, a text box's font, size and colour, or empty.</param>
+public sealed record PdfAnnotation(int Subtype, string Name, PdfBox Rect, int Flags, string Contents, string Author = "", string Modified = "", string ItemKey = "", bool HasRecordKey = false, string DefaultAppearance = "")
 {
     public bool IsLocked => (Flags & FPDF_ANNOT_FLAG_LOCKED) != 0;
 
@@ -48,7 +49,8 @@ public sealed partial class PdfiumDocument
                     GetString(annotation, "T"),
                     GetString(annotation, "M"),
                     GetString(annotation, Core.Session.AnnotationKeys.ItemKeyName),
-                    FPDFAnnot_HasKey(annotation, Core.Session.AnnotationKeys.RecordKeyName)));
+                    FPDFAnnot_HasKey(annotation, Core.Session.AnnotationKeys.RecordKeyName),
+                    GetString(annotation, "DA")));
             }
             finally
             {

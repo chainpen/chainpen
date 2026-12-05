@@ -14,6 +14,9 @@ public enum RoundTripChangeKind
 
     Moved,
 
+    /// <summary>Made bigger or smaller (and maybe moved) in the other app.</summary>
+    Resized,
+
     Deleted,
 
     /// <summary>The other app added comments or marks of its own.</summary>
@@ -126,12 +129,18 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
             PageRect after = transforms[found.Page].ToDisplay(found.Annotation.Rect);
             double dx = after.X - before.X, dy = after.Y - before.Y;
             bool moved = Math.Abs(dx) > 0.5 || Math.Abs(dy) > 0.5 || found.Page != page;
-            if (moved)
+            bool resized = Math.Abs(after.Width - before.Width) > 0.5 || Math.Abs(after.Height - before.Height) > 0.5;
+            if (resized)
+            {
+                now = Fit(now, before, after);
+            }
+            else if (moved)
             {
                 now = ItemGeometry.MoveBy(now, dx, dy);
             }
 
             string? newText = null;
+            bool restyled = false;
             if (now is TextItem text)
             {
                 string contents = found.Annotation.Contents.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
@@ -140,11 +149,31 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
                     now = text with { Text = contents };
                     newText = contents;
                 }
+
+                // A size or colour chosen in the other app (Preview's font panel) is in /DA.
+                if (PdfiumDocument.ParseDefaultAppearance(found.Annotation.DefaultAppearance) is { } appearance && now is TextItem styled)
+                {
+                    double size = appearance.Size is { } points ? Math.Clamp(Math.Round(points, 1), TextItem.MinFontSize, TextItem.MaxFontSize) : styled.FontSize;
+                    InkColor colour = appearance.Colour is { } read && !Near(read, styled.Color) ? read : styled.Color;
+                    if (Math.Abs(size - styled.FontSize) > 0.05 || colour != styled.Color)
+                    {
+                        now = styled with { FontSize = size, Color = colour };
+                        restyled = true;
+                    }
+                }
             }
 
             if (newText is not null)
             {
                 changes.Add(new RoundTripChange(RoundTripChangeKind.Changed, found.Page, item, newText));
+            }
+            else if (restyled)
+            {
+                changes.Add(new RoundTripChange(RoundTripChangeKind.Changed, found.Page, item));
+            }
+            else if (resized)
+            {
+                changes.Add(new RoundTripChange(RoundTripChangeKind.Resized, found.Page, item));
             }
             else if (moved)
             {
@@ -174,6 +203,37 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
         var document = new DocumentState([.. pages], [.. items]);
         return new RoundTrip(source, document, changes, hadWhiteout);
     }
+
+    /// <summary>
+    /// An item resized in another app (A8, A11): its annotation's box went from <paramref name="before"/> to
+    /// <paramref name="after"/>, so the item is stretched the same way and stays one of Chainpen's own items. Boxes
+    /// (shapes, highlights, drawings, signatures, pictures) take the new size as it is, and a tick or cross stays square,
+    /// the size of its smaller side. Text only moves with its box's top-left: resizing a text box in another app changes
+    /// the box, not its words' size (a new size or colour comes from /DA instead).
+    /// </summary>
+    internal static Item Fit(Item item, PageRect before, PageRect after)
+    {
+        if (before.Width <= 0 || before.Height <= 0 || after.Width <= 0 || after.Height <= 0)
+        {
+            return ItemGeometry.MoveBy(item, after.X - before.X, after.Y - before.Y);
+        }
+
+        double sx = after.Width / before.Width, sy = after.Height / before.Height;
+        double x = after.X + ((item.X - before.X) * sx), y = after.Y + ((item.Y - before.Y) * sy);
+        return item switch
+        {
+            TextItem => ItemGeometry.MoveBy(item, after.X - before.X, after.Y - before.Y),
+            MarkItem mark => mark with { X = x, Y = y, Size = Math.Clamp(Math.Round(mark.Size * Math.Min(sx, sy), 1), MarkItem.MinSize, MarkItem.MaxSize) },
+            ShapeItem shape => shape with { X = x, Y = y, Width = shape.Width * sx, Height = shape.Height * sy },
+            InkItem ink => ink with { X = x, Y = y, Width = ink.Width * sx, Height = ink.Height * sy },
+            SignatureItem signature => signature with { X = x, Y = y, Width = signature.Width * sx, Height = signature.Height * sy },
+            PictureItem picture => picture with { X = x, Y = y, Width = picture.Width * sx, Height = picture.Height * sy },
+            _ => item with { X = x, Y = y },
+        };
+    }
+
+    // /DA holds colours to three decimals, so Chainpen's own colour reads back a shade off.
+    private static bool Near(InkColor a, InkColor b) => Math.Abs(a.R - b.R) <= 2 && Math.Abs(a.G - b.G) <= 2 && Math.Abs(a.B - b.B) <= 2;
 
     /// <summary>Comments in the file now that weren't there when Chainpen saved it, by page and kind.</summary>
     private static List<RoundTripChange> Added(byte[] source, DocumentState saved)

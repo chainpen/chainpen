@@ -253,7 +253,7 @@ public partial class EditorViewModel
         if (show)
         {
             ImmutableHashSet<ItemId> changed = [.. now.Changes
-                .Where(change => change.Kind is Pdf.Import.RoundTripChangeKind.Changed or Pdf.Import.RoundTripChangeKind.Moved && change.Item is not null)
+                .Where(change => change.Kind is Pdf.Import.RoundTripChangeKind.Changed or Pdf.Import.RoundTripChangeKind.Moved or Pdf.Import.RoundTripChangeKind.Resized && change.Item is not null)
                 .Select(change => change.Item!.Id)
                 .Where(id => State.FindItem(id) is not null)];
             if (!changed.IsEmpty)
@@ -270,6 +270,7 @@ public partial class EditorViewModel
         {
             Pdf.Import.RoundTripChangeKind.Changed => Strings.RoundTrip_Changed,
             Pdf.Import.RoundTripChangeKind.Moved => Strings.RoundTrip_Moved,
+            Pdf.Import.RoundTripChangeKind.Resized => Strings.RoundTrip_Resized,
             Pdf.Import.RoundTripChangeKind.Deleted => Strings.RoundTrip_Deleted,
             _ => Strings.RoundTrip_Added,
         };

@@ -490,7 +490,7 @@ public sealed class OtherAppsTests : IDisposable
         s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         await Pump(() => s.Dialog<MessageDialog>() is not null);
         string listed = TextIn(s.Dialog<MessageDialog>()!);
-        Assert.Contains("Your ticks, text, shapes and drawings | 3 | Can change", listed, StringComparison.Ordinal);
+        Assert.Contains("Your ticks, text, shapes and drawings | 4 | Can change", listed, StringComparison.Ordinal);
         Assert.Contains("Your signature and initials | 1 | Can change", listed, StringComparison.Ordinal);
         Assert.Contains("Whiteout: fixed in place, still removes what it covers in the final copy | 1 | Locked or part of the page", listed, StringComparison.Ordinal);
         Assert.Contains("Sticky note added in Preview | 1 | Read and delete", listed, StringComparison.Ordinal);
@@ -498,6 +498,17 @@ public sealed class OtherAppsTests : IDisposable
         Save(s.Window, "fs954-a11-what-came-back");
         s.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         await Pump(() => s.Dialog<MessageDialog>() is null);
+
+        // Resized in Preview, the rectangle is still Chainpen's own: its line can be made thicker, and it can be recoloured.
+        ShapeItem rectangle = s.Editor.State.Items.OfType<ShapeItem>().Single(shape => shape.Kind == ShapeKind.Rectangle);
+        Select(s, new PagePoint(rectangle.X + 0.5, rectangle.Y + (rectangle.Height / 2)));
+        Assert.Equal([rectangle.Id], s.Editor.SelectedIds);
+        s.Editor.LargerCommand.Execute(null);
+        s.Editor.SetColourCommand.Execute(InkColor.Red);
+        ShapeItem changed = Assert.IsType<ShapeItem>(s.Editor.State.FindItem(rectangle.Id));
+        Assert.True(changed.StrokeWidth > rectangle.StrokeWidth);
+        Assert.Equal(InkColor.Red, changed.Color);
+        Assert.Equal(rectangle.Width, changed.Width);
 
         // Saved again, it's an ordinary working copy once more, whiteout still fixed.
         Assert.True(await s.Editor.SaveAsync());

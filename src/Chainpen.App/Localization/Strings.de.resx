@@ -815,4 +815,5 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="CameBack_LockedOrPartOfPage" xml:space="preserve"><value>Gesperrt oder Teil der Seite</value></data>
   <data name="CameBack_AddedInPreview" xml:space="preserve"><value>{0}, in Vorschau hinzugefügt</value></data>
   <data name="CameBack_Footer" xml:space="preserve"><value>Alles andere ist wieder so, wie Sie es verlassen haben. Rückgängig geht nicht hinter diesen Punkt zurück, weil Vorschau Ihre früheren Stände nicht behalten hat.</value></data>
+  <data name="RoundTrip_Resized" xml:space="preserve"><value>Größe geändert</value></data>
 </root>

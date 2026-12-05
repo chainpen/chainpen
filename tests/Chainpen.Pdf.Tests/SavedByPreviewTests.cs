@@ -32,6 +32,7 @@ public sealed class SavedByPreviewTests
             new ShapeItem(ItemId.New(), page, 300, 120, ShapeKind.Rectangle, 100, 40, InkColor.Black, 2, false, false),
             new SignatureItem(ItemId.New(), page, 300, 640, SignatureKind.Signature, new SignatureImage(Guid.NewGuid(), [.. png.ToArray()], 60, 20), 120, 40),
             new ShapeItem(ItemId.New(), page, 300, 40, ShapeKind.Whiteout, 80, 20, InkColor.Black, 1, false, false),
+            new InkItem(ItemId.New(), page, 60, 600, 80, 40, [[new PagePoint(0, 1), new PagePoint(0.5, 0), new PagePoint(1, 1)]], InkColor.Blue, 2),
         ];
         string output = Path.Combine(TestFiles.RepoRoot, "artifacts", "preview-sample-input.pdf");
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
@@ -75,10 +76,35 @@ public sealed class SavedByPreviewTests
         DocumentState saved = restore.Document;
 
         // Every item came back but the cross deleted in Preview; the tick moved and the date was retyped there.
-        Assert.Equal(5, now.Items.Count);
+        Assert.Equal(6, now.Items.Count);
         MarkItem savedTick = saved.Items.OfType<MarkItem>().Single(mark => mark.Kind == MarkKind.Tick);
         Assert.Equal(savedTick.X + 20, now.FindItem(savedTick.Id)!.X, 1);
-        Assert.Equal("18/11/2026", now.Items.OfType<TextItem>().Single().Text);
+        TextItem date = now.Items.OfType<TextItem>().Single();
+        Assert.Equal("18/11/2026", date.Text);
+
+        // Its new size and colour, chosen in Preview's font panel, come from /DA.
+        Assert.Equal(24, date.FontSize);
+        Assert.True(date.Color.R > 240 && date.Color.G < 20 && date.Color.B < 20, $"red: {date.Color.ToHex()}");
+
+        // Resized in Preview: the rectangle half as wide again and twice as tall, the signature and the drawing half as
+        // big again, each keeping its top-left corner.
+        ShapeItem savedRectangle = saved.Items.OfType<ShapeItem>().Single(shape => shape.Kind == ShapeKind.Rectangle);
+        ShapeItem rectangle = Assert.IsType<ShapeItem>(now.FindItem(savedRectangle.Id));
+        Assert.Equal(savedRectangle.Width * 1.5, rectangle.Width, 0.5);
+        Assert.Equal(savedRectangle.Height * 2, rectangle.Height, 1);
+        Assert.Equal(savedRectangle.StrokeWidth, rectangle.StrokeWidth);
+        SignatureItem savedSignature = saved.Items.OfType<SignatureItem>().Single();
+        SignatureItem signature = Assert.IsType<SignatureItem>(now.FindItem(savedSignature.Id));
+        Assert.Equal(savedSignature.Width * 1.5, signature.Width, 0.5);
+        Assert.Equal(savedSignature.Height * 1.5, signature.Height, 0.5);
+        Assert.Equal(savedSignature.Y, signature.Y, 0.5);
+        InkItem savedInk = saved.Items.OfType<InkItem>().Single();
+        InkItem ink = Assert.IsType<InkItem>(now.FindItem(savedInk.Id));
+        Assert.Equal(savedInk.Width * 1.5, ink.Width, 1);
+        Assert.Equal(savedInk.Height * 1.5, ink.Height, 1);
+        Assert.Equal(
+            [RoundTripChangeKind.Changed, RoundTripChangeKind.Moved, RoundTripChangeKind.Resized, RoundTripChangeKind.Resized, RoundTripChangeKind.Resized, RoundTripChangeKind.Deleted],
+            restore.Now.Changes.Where(change => change.Kind != RoundTripChangeKind.Added).Select(change => change.Kind).Order());
         Assert.DoesNotContain(now.Items, item => item is MarkItem { Kind: MarkKind.Cross });
         Assert.Single(now.Items.OfType<SignatureItem>());
         Assert.Single(now.Items.OfType<ShapeItem>(), shape => shape.Kind == ShapeKind.Rectangle && !shape.IsFixed);
@@ -92,6 +118,29 @@ public sealed class SavedByPreviewTests
         SourcePage[] pages = [.. Enumerable.Range(0, document.PageCount).Select(document.GetPage)];
         byte[] again = DocumentWriter.WorkingCopy(document.Pdf.SaveCopy(removeSecurity: true), pages, now).Pdf;
         Assert.Equal(SessionStatus.Intact, SessionStore.Find(again).Status);
+    }
+
+    [Fact]
+    public void A_resized_annotation_stretches_its_item_the_same_way()
+    {
+        var page = PageId.New();
+        var before = new PageRect(100, 100, 100, 50);
+        var after = new PageRect(120, 90, 150, 100); // Moved, half as wide again, twice as tall.
+        var shape = new ShapeItem(ItemId.New(), page, 110, 110, ShapeKind.Ellipse, 80, 30, InkColor.Blue, 2, false, false);
+        ShapeItem fitted = Assert.IsType<ShapeItem>(RoundTrip.Fit(shape, before, after));
+        Assert.Equal((135, 110, 120, 60), (fitted.X, fitted.Y, fitted.Width, fitted.Height));
+
+        var mark = new MarkItem(ItemId.New(), page, 110, 110, MarkKind.Tick, 20, InkColor.Blue);
+        Assert.Equal(30, Assert.IsType<MarkItem>(RoundTrip.Fit(mark, before, after)).Size); // Square: the smaller stretch.
+
+        var picture = new PictureItem(ItemId.New(), page, 100, 100, new SignatureImage(Guid.NewGuid(), [], 1, 1), 100, 50);
+        PictureItem stretched = Assert.IsType<PictureItem>(RoundTrip.Fit(picture, before, after));
+        Assert.Equal((120, 90, 150, 100), (stretched.X, stretched.Y, stretched.Width, stretched.Height));
+
+        // A text box's words keep their size; the text moves with the box's top-left.
+        var text = new TextItem(ItemId.New(), page, 102, 102, "Hello", 12, InkColor.Blue);
+        TextItem moved = Assert.IsType<TextItem>(RoundTrip.Fit(text, before, after));
+        Assert.Equal((122, 92, 12), (moved.X, moved.Y, moved.FontSize));
     }
 
     [Theory]
