@@ -17,6 +17,10 @@ Fill in and sign documents, especially scanned paper forms with no fillable fiel
 | ![Organise pages: three files opened as one document, with one page selected](docs/images/organise-pages.png) | ![Find: the words highlighted on the page, and each page's matches counted](docs/images/find.png) |
 | Rotate, reorder, duplicate and delete pages, and add pages from other files. | Find words on the pages and in what you've added (⌘F / Ctrl+F). |
 
+![Notes: a colleague's question on the form with a reply, and the Notes panel listing it beside a resolved note](docs/images/notes.png)
+
+Leave notes on the page, and reply to or resolve notes from other people, including ones added in other PDF apps.
+
 ## Docs
 
 - [User guide](docs/USER-GUIDE.md) and [installing](docs/INSTALL.md) (including first-run warnings on unsigned builds)

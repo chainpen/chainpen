@@ -308,6 +308,23 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
+    <!-- A text box's own border is its focus ring: the 2px ring outside it as well drew two outlines round one box.
+         Text on the page and the PDF's own fields keep the outside ring, as their borders don't change on focus. -->
+    <Style Selector="TextBox:not(.onPage):not(.formField)">
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+    <Style Selector="TextBox:not(.onPage):not(.formField):focus /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource FocusRing}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <!-- The theme turns a focused box black in dark mode, which left its placeholder barely visible. -->
+        <Setter Property="Background" Value="{DynamicResource Surface}" />
+    </Style>
+
+    <!-- Placeholders in the muted text colour (at least 4.5:1 in both themes); the theme's own, faded to half, was about 3:1 in dark mode. -->
+    <Style Selector="TextBox, TextBox:focus, TextBox:pointerover">
+        <Setter Property="PlaceholderForeground" Value="{DynamicResource TextMuted}" />
+    </Style>
+
     <!-- Segmented switch: Signature / Initials, Edit content / Organise pages. -->
     <Style Selector="Border.segments">
         <Setter Property="Padding" Value="2" />

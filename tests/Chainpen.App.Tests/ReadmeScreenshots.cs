@@ -45,6 +45,7 @@ public sealed class ReadmeScreenshots
             await ExportAsync();
             await OrganiseAsync();
             await FindAsync();
+            await NotesAsync();
         }
         finally
         {
@@ -159,6 +160,37 @@ public sealed class ReadmeScreenshots
             editor.FindQuery = "over 18";
             await Pump(() => editor.FindHits.Count > 0 && !editor.IsSearching);
             await CaptureAsync(window, "find");
+        }
+        finally
+        {
+            window.CloseWithoutAsking();
+        }
+    }
+
+    /// <summary>Notes: a colleague's question answered on the page, and the Notes panel listing it beside a resolved one.</summary>
+    private static async Task NotesAsync()
+    {
+        await UseAppearanceAsync(dark: false);
+        (MainWindow window, EditorViewModel editor) = await OpenAsync("sample-form.pdf");
+        try
+        {
+            await FillTheSampleAsync(window, editor, signs: true);
+            PageId page = editor.State.Pages[0].Id;
+
+            // Fixed local times, so the image only changes when the interface does.
+            static DateTimeOffset At(int day, int hour, int minute) => new(new DateTime(2026, 12, day, hour, minute, 0, DateTimeKind.Local));
+            var asked = new NoteItem(ItemId.New(), page, 400, 168, "Should we tick this for the newsletter?", "Sam Ng", At(3, 9, 0))
+            {
+                Replies = [new NoteReply(Guid.NewGuid(), "Jordan Lee", At(3, 9, 20), "No, they only want the confirmation.")],
+            };
+            var settled = new NoteItem(ItemId.New(), page, 400, 300, "Use the name on their ID.", "Sam Ng", At(3, 9, 5));
+            editor.AddItems([asked, settled]);
+            editor.OpenNoteItem(settled.Id, takesFocus: false);
+            editor.ToggleNoteResolved();
+            editor.OpenNoteItem(asked.Id, takesFocus: false);
+            editor.IsNotesPanelVisible = true;
+            editor.NotesFilter = NotesFilter.All;
+            await CaptureAsync(window, "notes");
         }
         finally
         {

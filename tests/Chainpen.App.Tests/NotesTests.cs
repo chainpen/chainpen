@@ -395,6 +395,43 @@ public sealed class NotesTests : IDisposable
         Assert.Equal("Pat", settings.NoteName);
     }
 
+    /// <summary>
+    /// The reply box's placeholder stays readable (4.5:1) once focused, in both appearances. The theme's own placeholder
+    /// colour on its black focused background was about 2:1 in dark mode.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(AppearanceChoice.Light)]
+    [InlineData(AppearanceChoice.Dark)]
+    public async Task The_reply_placeholder_is_readable_when_focused(AppearanceChoice appearance)
+    {
+        AppSettings.Update(settings => settings with { Appearance = appearance });
+        try
+        {
+            using var s = await Session.OpenAsync(Copy("four-pages.pdf"));
+            s.AddNote(new PagePoint(300, 200), "Check the date.", "Jordan Lee");
+            s.Scroller.Focus(NavigationMethod.Tab);
+            Assert.True(s.Editor.SelectNextItem(backwards: false));
+            s.Key(Key.Enter, RawInputModifiers.None);
+            TextBox reply = s.Bubble.FindControl<TextBox>("ReplyBox")!;
+            await Pump(() => reply.IsFocused);
+            Save(s.Window, $"notes-reply-placeholder-{appearance.ToString().ToLowerInvariant()}");
+
+            Border box = reply.GetVisualDescendants().OfType<Border>().First(border => border.Name == "PART_BorderElement");
+            // The theme fades the placeholder with Opacity, so measure the colour it's drawn in, not the brush.
+            TextBlock placeholder = reply.GetVisualDescendants().OfType<TextBlock>().First(block => block.Name == "PART_Placeholder");
+            Avalonia.Media.Color text = ((Avalonia.Media.ISolidColorBrush)placeholder.Foreground!).Color;
+            Avalonia.Media.Color back = ((Avalonia.Media.ISolidColorBrush)box.Background!).Color;
+            double alpha = placeholder.Opacity;
+            static byte Mix(byte front, byte behind, double alpha) => (byte)Math.Round((front * alpha) + (behind * (1 - alpha)));
+            double ratio = Contrast((Mix(text.R, back.R, alpha), Mix(text.G, back.G, alpha), Mix(text.B, back.B, alpha)), (back.R, back.G, back.B));
+            Assert.True(ratio >= 4.5, $"placeholder contrast {ratio:F2}:1 in {appearance}");
+        }
+        finally
+        {
+            AppSettings.Update(settings => settings with { Appearance = AppearanceChoice.MatchSystem });
+        }
+    }
+
     private string Copy(string sample)
     {
         string path = Path.Combine(_folder, sample);

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using Chainpen.App.Localization;
@@ -59,6 +60,7 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         CatchUnexpectedErrors();
+        KeepPlaceholdersReadable();
 
         // The appearance follows Settings in every window, straight away (FR-10.1).
         ApplyAppearance(AppSettings.Load().Appearance);
@@ -127,6 +129,19 @@ public partial class App : Application
 
         base.OnFrameworkInitializationCompleted();
     }
+
+    /// <summary>
+    /// The theme draws a text box's placeholder at half opacity from inside its template, where no style can reach,
+    /// which put the muted placeholder colour at about 2.4:1 in light and 3.1:1 in dark. A local value outranks it.
+    /// </summary>
+    private static void KeepPlaceholdersReadable() =>
+        TemplatedControl.TemplateAppliedEvent.AddClassHandler<TextBox>((box, args) =>
+        {
+            if (args.NameScope.Find<TextBlock>("PART_Placeholder") is { } placeholder)
+            {
+                placeholder.Opacity = 1;
+            }
+        });
 
     /// <summary>
     /// The last line of defence: an error nothing else expected is logged and explained instead of closing Chainpen,
