@@ -13,7 +13,7 @@
             <Setter Property="IsVisible" Value="True" />
         </Style>
     </UserControl.Styles>
-    <!-- An open note (N2, N3, N6): its words, replies, a reply box and Resolve. Esc closes it back to its pin. -->
+    <!-- An open note (N2, N3, N6): its words, replies and a reply box; Resolve is in its ⋯ menu. Esc closes it back to its pin. -->
     <Border x:Name="Card" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1"
             CornerRadius="8" BoxShadow="{StaticResource ShadowDialog}" ClipToBounds="True">
         <StackPanel>
@@ -70,12 +70,6 @@
             <StackPanel x:Name="Replies" />
             <StackPanel x:Name="ReplyRow" Margin="12,8,12,10" Spacing="6">
             <DockPanel>
-                <Button x:Name="ResolveButton" DockPanel.Dock="Right" Classes="small" Margin="8,0,0,0" VerticalAlignment="Top" Click="OnToggleResolved">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <c:StrokeIcon x:Name="ResolveIcon" Data="{StaticResource IconTick}" Size="16" />
-                        <TextBlock x:Name="ResolveLabel" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
                 <TextBox x:Name="ReplyBox" FontSize="13" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="140"
                          Watermark="{x:Static l:Strings.Notes_ReplyPlaceholder}" AutomationProperties.Name="{x:Static l:Strings.Notes_ReplyToThisNote}" />
             </DockPanel>

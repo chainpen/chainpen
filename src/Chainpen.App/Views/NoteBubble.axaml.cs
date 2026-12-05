@@ -12,7 +12,7 @@ using Chainpen.Core.Model;
 namespace Chainpen.App.Views;
 
 /// <summary>
-/// The open note beside its pin (N2, N3, N6): who wrote it and when, its words, its replies, a reply box and Resolve.
+/// The open note beside its pin (N2, N3, N6): who wrote it and when, its words, its replies and a reply box; Resolve and Reopen are in its ⋯ menu, out of the way.
 /// A new note opens with its words being written; Mod+Enter or Done finishes, Esc closes it back to its pin.
 /// </summary>
 public partial class NoteBubble : UserControl
@@ -94,8 +94,6 @@ public partial class NoteBubble : UserControl
             }
 
             ReplyRow.IsVisible = !editor.IsWritingNewNote;
-            ResolveLabel.Text = note.IsResolved ? Strings.Notes_Reopen : Strings.Notes_Resolve;
-            ResolveIcon.IsVisible = !note.IsResolved;
             ResolveItem.Header = note.IsResolved ? Strings.Notes_Reopen : Strings.Notes_Resolve;
             ResolveItem.IsVisible = !editor.IsWritingNewNote;
             EditWordsItem.IsVisible = !writing;

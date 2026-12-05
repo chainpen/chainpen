@@ -129,13 +129,12 @@ public sealed class NotesTests : IDisposable
         Assert.Equal("And signed.", ((NoteItem)s.Editor.State.FindItem(note.Id)!).Replies[1].Text);
         Assert.False(send.IsEffectivelyVisible);
 
-        // Resolve, from the keyboard; the pin then says so. Reopen undoes it as a new step.
-        Button resolve = bubble.FindControl<Button>("ResolveButton")!;
-        resolve.Focus(NavigationMethod.Tab);
-        s.Key(Key.Space, RawInputModifiers.None);
+        // Resolve is in the note's ⋯ menu, not beside the reply box; the pin then says so, and the menu offers Reopen.
+        Assert.Equal("Resolve", bubble.FindControl<MenuItem>("ResolveItem")!.Header);
+        bubble.FindControl<MenuItem>("ResolveItem")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
         await Pump(() => ((NoteItem)s.Editor.State.FindItem(note.Id)!).IsResolved);
         Assert.Equal("Note 1 resolved", s.Editor.NoteAnnouncement);
-        Assert.Equal("Reopen", bubble.FindControl<TextBlock>("ResolveLabel")!.Text);
+        Assert.Equal("Reopen", bubble.FindControl<MenuItem>("ResolveItem")!.Header);
         await Pump(() => true);
         Save(s.Window, "notes-n3-open-note");
 
@@ -165,7 +164,7 @@ public sealed class NotesTests : IDisposable
         await Pump(() => bubble.IsVisible);
         Assert.True(bubble.FindControl<Control>("FromAnotherApp")!.IsVisible);
         Assert.Equal(2, bubble.FindControl<StackPanel>("Replies")!.Children.Count);
-        Assert.Equal("Reopen", bubble.FindControl<TextBlock>("ResolveLabel")!.Text);
+        Assert.Equal("Reopen", bubble.FindControl<MenuItem>("ResolveItem")!.Header);
 
         bubble.FindControl<MenuItem>("EditWordsItem")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
         TextBox words = bubble.FindControl<TextBox>("WordsBox")!;
