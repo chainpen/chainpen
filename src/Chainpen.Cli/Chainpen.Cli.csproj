@@ -5,7 +5,9 @@
     <AssemblyName>chainpen</AssemblyName>
     <RootNamespace>Chainpen.Cli</RootNamespace>
     <Version>1.0.0</Version>
-    <!-- Native AOT (FS-809): the analyzers flag anything AOT can't compile, as build errors. -->
+    <!-- Native AOT (FS-809): published as one native executable, with no JIT, which starts faster and ships about
+         half the size. The analyzers flag anything AOT can't compile, as build errors, in every build. -->
+    <PublishAot>true</PublishAot>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>

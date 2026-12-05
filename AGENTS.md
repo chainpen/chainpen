@@ -27,6 +27,9 @@ dotnet run --project src/Chainpen.App
 - Golden-file tests compare exported pages with the images in `tests/Chainpen.Pdf.Tests/Golden`. After a deliberate
   change, run them with `CHAINPEN_UPDATE_GOLDEN=1`, look at every changed image, and commit the ones that are right.
 - Keychain tests only run on macOS with `CHAINPEN_KEYCHAIN_TESTS=1`.
+- Releases are Native AOT (`PublishAot`). The suites run on the JIT, so after changing anything AOT could break
+  (reflection, native libraries, resources), run `build/package.sh <rid> 99.0.0-test` then `build/aot-smoke.sh <rid>`.
+  Give a local package a version above any release, or its update check replaces it with the published one.
 - The README's screenshots in `docs/images/` are made by `ReadmeScreenshots` in `Chainpen.App.Tests` at 1440×900.
   After a change people see, run it with `CHAINPEN_README_SCREENSHOTS=1`, look at every image, and commit the right ones.
 

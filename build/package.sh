@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a self-contained release and packs it with Velopack (FS-800–803).
+# Builds a Native AOT release and packs it with Velopack (FS-800–803).
 #
 #   build/package.sh <rid> <version>      e.g. build/package.sh osx-arm64 0.1.0
 #
@@ -13,17 +13,28 @@ version="${2:?version, e.g. 0.1.0}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 publish="$root/artifacts/publish/$rid"
 releases="$root/artifacts/releases/$rid"
+symbols="$root/artifacts/symbols/$rid"
 
 # vpk targets .NET 10; let it run on the .NET 11 runtime the SDK brings.
 export DOTNET_ROLL_FORWARD=Major
 
-rm -rf "$publish" "$releases"
-dotnet publish "$root/src/Chainpen.App/Chainpen.App.csproj" -c Release -r "$rid" --self-contained \
-  -p:Version="$version" -o "$publish"
+rm -rf "$publish" "$releases" "$symbols"
+# Both are Native AOT (PublishAot in their projects, FS-809): one native executable each, no JIT. AOT can't
+# cross-compile between operating systems, which is why each rid is packed on its own runner.
+# ContinuousIntegrationBuild and PathMap (which also covers source generators) record source paths as /_/, so the
+# debug symbols don't carry the folder, and user name, of whoever built them. One path is left: the compile directory
+# the AOT compiler takes from its working folder. On the release runners that is only the runner's own path.
+dotnet publish "$root/src/Chainpen.App/Chainpen.App.csproj" -c Release -r "$rid" -p:Version="$version" \
+  -p:ContinuousIntegrationBuild=true -p:PathMap="$root/=/_/" -o "$publish"
 
-# The `chainpen` command and MCP server (FS-969, FS-970) ship beside the app, sharing its runtime and libraries.
-dotnet publish "$root/src/Chainpen.Cli/Chainpen.Cli.csproj" -c Release -r "$rid" --self-contained \
-  -p:Version="$version" -o "$publish"
+# The `chainpen` command and MCP server (FS-969, FS-970) ship beside the app, sharing its native libraries.
+dotnet publish "$root/src/Chainpen.Cli/Chainpen.Cli.csproj" -c Release -r "$rid" -p:Version="$version" \
+  -p:ContinuousIntegrationBuild=true -p:PathMap="$root/=/_/" -o "$publish"
+
+# Debug symbols (.dSYM on macOS, .dbg on Linux, .pdb on Windows) are larger than the app itself. They stay out of the
+# installers and go beside them as one zip, kept with the release so crash reports from it can be symbolicated.
+mkdir -p "$symbols"
+find "$publish" -maxdepth 1 \( -name '*.dSYM' -o -name '*.dbg' -o -name '*.pdb' \) -exec mv {} "$symbols" \;
 
 # Optional release notes: the path to a markdown file of bullet points, shown in the app's "Update ready" panel.
 notes=()
@@ -55,6 +66,12 @@ esac
 if ! ls "$releases"/*.nupkg >/dev/null 2>&1; then
   echo "Velopack produced no package for $rid" >&2
   exit 1
+fi
+
+# Zipped after packing, so Velopack's output folder holds only what it wrote. Windows runners have 7-Zip, not zip.
+if [[ -n "$(ls -A "$symbols")" ]]; then
+  zipped="$releases/Chainpen-$version-$rid-debug-symbols.zip"
+  if command -v zip >/dev/null; then (cd "$symbols" && zip -qr "$zipped" .); else (cd "$symbols" && 7z a -tzip -bd "$zipped" . >/dev/null); fi
 fi
 
 echo "Packed $rid $version into $releases"

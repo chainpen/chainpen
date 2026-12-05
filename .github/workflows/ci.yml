@@ -43,3 +43,42 @@ jobs:
 
       - name: Test
         run: dotnet test -c Release --no-build
+
+  # The suites above run on the JIT. This publishes the real Native AOT package (FS-809) and runs it, which catches
+  # what only AOT can break: code it couldn't compile, or a native library it doesn't find.
+  aot-smoke:
+    name: aot smoke (${{ matrix.rid }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: windows-11-arm, rid: win-arm64 }
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64 }
+          - { os: macos-latest, rid: osx-arm64 }
+          - { os: macos-15-intel, rid: osx-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # Native AOT links with clang on Linux; the app needs a display to open on.
+      - name: Install the Linux build tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev xvfb
+
+      - name: Package
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: ./build/package.sh "$RID" 0.0.0-ci
+
+      - name: Smoke test
+        shell: bash
+        env:
+          RID: ${{ matrix.rid }}
+        run: ./build/aot-smoke.sh "$RID"

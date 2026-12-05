@@ -8,7 +8,7 @@ The first time you open Chainpen, the start screen offers **Try it with a practi
 
 ## Open a document
 
-- **Open…** (⌘O / Ctrl+O), drop files on the window, or pick one from **Recent** on the start screen.
+- **Open…** (⌘O / Ctrl+O), drop files on the window, or pick one from **Recent** on the start screen or **File › Open recent**, which shows the file's folder when you point at it.
 - PDFs, JPGs, PNGs and other pictures all work. Several files open as one document, in the order you chose.
 - If a document is already open, Chainpen asks whether to add the pages to it or open them in a new window. It never replaces what you're working on.
 - If the file's owner protected it against changes, Chainpen says so and asks: **View only**, **Edit anyway** (if you're allowed to fill it in), or **Don't open**. In View only, nothing can be added or saved until you choose **Edit anyway** in the bar above the page.

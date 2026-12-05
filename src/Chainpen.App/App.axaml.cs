@@ -77,13 +77,10 @@ public partial class App : Application
             });
             bool isFirstLaunch = settings.LaunchCount == 1;
 
-            // Recovery copies are kept for the chosen number of days (FR-8.12).
-            RecoveryStore.DeleteOlderThan(TimeSpan.FromDays(settings.RecoveryDays), DateTimeOffset.Now);
-            Printing.ClearOldCopies(DateTime.UtcNow);
-
             // Files passed on the command line open straight away (FS-200).
             string[] paths = [.. (desktop.Args ?? []).Where(File.Exists)];
             desktop.MainWindow = new MainWindow(isFirstLaunch, paths);
+            _ = ClearOldCopiesAsync(settings.RecoveryDays);
 
             // Updates: check quietly once the first window is up; before restarting, keep every window's unsaved work.
             AppUpdates.Instance.KeepUnsavedWork = async () =>
@@ -142,6 +139,32 @@ public partial class App : Application
                 placeholder.Opacity = 1;
             }
         });
+
+    /// <summary>
+    /// Recovery copies past the kept period (FR-8.12) and print copies from earlier days are removed in the background:
+    /// each is a walk through a folder, and the first window shouldn't wait on the disk (or on Windows Defender) for it.
+    /// </summary>
+    private static async Task ClearOldCopiesAsync(int recoveryDays)
+    {
+        try
+        {
+            bool removedRecoveryCopies = await Task.Run(() =>
+            {
+                Printing.ClearOldCopies(DateTime.UtcNow);
+                return RecoveryStore.DeleteOlderThanAtStartUp(TimeSpan.FromDays(recoveryDays), DateTimeOffset.Now);
+            }).ConfigureAwait(false);
+
+            if (removedRecoveryCopies)
+            {
+                // The first window's start screen was filled before the clean-up, and may offer a copy that's gone.
+                Avalonia.Threading.Dispatcher.UIThread.Post(MainWindow.RefreshStartScreens);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceWarning($"Old copies couldn't be cleared. {ex.Message}");
+        }
+    }
 
     /// <summary>
     /// The last line of defence: an error nothing else expected is logged and explained instead of closing Chainpen,
