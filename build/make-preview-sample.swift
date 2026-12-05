@@ -1,0 +1,29 @@
+// Makes samples/saved-by-preview.pdf: a Chainpen working copy saved by macOS PDFKit, which Preview saves through,
+// with the changes a person might make in Preview (FS-954, A11). Run on a Mac:
+//
+//     CHAINPEN_PREVIEW_SAMPLE=1 dotnet test --project tests/Chainpen.Pdf.Tests --filter-method "*Writes_the_input_for_the_Preview_sample*"
+//     swift build/make-preview-sample.swift artifacts/preview-sample-input.pdf samples/saved-by-preview.pdf
+//
+// The input has a date, a tick, a cross, a rectangle, a signature and a whiteout on page 1. Here the tick is moved
+// 20 points right, the date retyped as 18/11/2026, the cross deleted and a sticky note added; then PDFKit saves the
+// whole file anew, dropping Chainpen's record and every /NM.
+import PDFKit
+
+let arguments = CommandLine.arguments
+guard arguments.count == 3, let document = PDFDocument(url: URL(fileURLWithPath: arguments[1])), let page = document.page(at: 0) else {
+    fatalError("usage: make-preview-sample.swift <input.pdf> <output.pdf>")
+}
+
+let marks = page.annotations.filter { $0.type == "Stamp" && $0.bounds.width < 30 }.sorted { $0.bounds.minX < $1.bounds.minX }
+marks[0].bounds = marks[0].bounds.offsetBy(dx: 20, dy: 0)
+page.removeAnnotation(marks[1])
+if let text = page.annotations.first(where: { $0.type == "FreeText" }) {
+    text.contents = "18/11/2026"
+}
+
+let note = PDFAnnotation(bounds: CGRect(x: 500, y: 700, width: 20, height: 20), forType: .text, withProperties: nil)
+note.contents = "Please initial page 2"
+page.addAnnotation(note)
+guard document.write(to: URL(fileURLWithPath: arguments[2])) else {
+    fatalError("PDFKit couldn't save it.")
+}

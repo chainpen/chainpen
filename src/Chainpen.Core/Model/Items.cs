@@ -43,6 +43,12 @@ public closed record Item(ItemId Id, PageId Page, double X, double Y)
     /// everything added in Chainpen.
     /// </summary>
     public ItemOrigin? Origin { get; init; }
+
+    /// <summary>
+    /// FS-954: whiteout from a working copy another app saved anew. It's drawn into the page by then, so it can't be
+    /// moved, resized or deleted; it stays an item so a final copy still removes what it covers.
+    /// </summary>
+    public bool IsFixed { get; init; }
 }
 
 /// <summary>Who added an item in another app, and when (its /T and /M), kept when it's changed in Chainpen.</summary>

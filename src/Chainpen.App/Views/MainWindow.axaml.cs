@@ -923,6 +923,13 @@ public partial class MainWindow : Window, IEditorHost
         return dialog.ChoseSecond;
     }
 
+    public async Task ShowTableAsync(string title, IReadOnlyList<(string Name, string Count, string Detail)> rows, string footer)
+    {
+        var dialog = new MessageDialog(title, [footer], Strings.Common_Close, MessageTone.Information);
+        dialog.AddTable(rows);
+        await ShowDialogAsync(dialog, shown => shown.Closed.ContinueWith(_ => true, TaskScheduler.Default)).ConfigureAwait(true);
+    }
+
     public async Task ShowCommentKindsAsync(IReadOnlyList<(CommentKind Kind, CommentAccess Access, int Count)> kinds)
     {
         var dialog = new MessageDialog(Strings.Comment_ListTitle, [Strings.Comment_ListFooter], Strings.Common_Close, MessageTone.Information);

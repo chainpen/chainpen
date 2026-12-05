@@ -150,6 +150,7 @@ public static partial class DocumentWriter
         // other item is a standard annotation other apps can change (FS-954).
         var annotations = new WorkingAnnotations();
         Draw(pdf, sourcePages, document, redactUnderWhiteout: false, annotations);
+        AddRecordAnnotation(pdf, cleanSource, sourcePages, document, annotations);
         byte[] saved = AnnotationFinisher.Finish(pdf.SaveIncremental(), cleanSource.Length, annotations.Specs);
         byte[] finished = PdfCompactor.CompactUpdate(saved, cleanSource.Length);
         if (!ByteStamp.Of(cleanSource).MatchesPrefixOf(finished))

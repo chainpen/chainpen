@@ -802,4 +802,17 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Item_Signature" xml:space="preserve"><value>Unterschrift</value></data>
   <data name="Item_Picture" xml:space="preserve"><value>Bild</value></data>
   <data name="Editor_WorkingCopyChangedElsewhere" xml:space="preserve"><value>Arbeitskopie · in einer anderen App geändert</value></data>
+  <data name="Editor_SavedByPreview" xml:space="preserve"><value>Vorschau hat {0} ohne die eigenen Angaben von Chainpen gespeichert.</value></data>
+  <data name="Editor_SavedByPreviewDetail" xml:space="preserve"><value>Chainpen hat Ihre Änderungen wiedergefunden, Sie können sie also weiter ändern. Abdeckungen sind jetzt aber fest an ihrem Platz, und frühere Stände lassen sich nicht zurückholen.</value></data>
+  <data name="Editor_WhatCameBack" xml:space="preserve"><value>Was ist wieder da?</value></data>
+  <data name="Editor_WorkingCopySavedByPreview" xml:space="preserve"><value>Arbeitskopie · mit Vorschau gespeichert</value></data>
+  <data name="Editor_FoundAgainAfterPreview" xml:space="preserve"><value>Nach dem Speichern in Vorschau wiedergefunden. Verschieben, Größe ändern oder löschen wie gewohnt.</value></data>
+  <data name="Editor_WhiteoutFixedDetail" xml:space="preserve"><value>Fest an ihrem Platz: Eine andere App hat sie in die Seite gezeichnet. Was sie verdeckt, wird beim Export einer Endfassung trotzdem entfernt.</value></data>
+  <data name="CameBack_Title" xml:space="preserve"><value>Nach dem Speichern in Vorschau</value></data>
+  <data name="CameBack_YourItems" xml:space="preserve"><value>Ihre Häkchen, Texte, Formen und Zeichnungen</value></data>
+  <data name="CameBack_YourSignatures" xml:space="preserve"><value>Ihre Unterschrift und Initialen</value></data>
+  <data name="CameBack_Whiteout" xml:space="preserve"><value>Abdeckung: fest an ihrem Platz, entfernt in der Endfassung weiterhin, was sie verdeckt</value></data>
+  <data name="CameBack_LockedOrPartOfPage" xml:space="preserve"><value>Gesperrt oder Teil der Seite</value></data>
+  <data name="CameBack_AddedInPreview" xml:space="preserve"><value>{0}, in Vorschau hinzugefügt</value></data>
+  <data name="CameBack_Footer" xml:space="preserve"><value>Alles andere ist wieder so, wie Sie es verlassen haben. Rückgängig geht nicht hinter diesen Punkt zurück, weil Vorschau Ihre früheren Stände nicht behalten hat.</value></data>
 </root>

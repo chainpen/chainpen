@@ -86,6 +86,9 @@ public interface IEditorHost
     /// </summary>
     Task<bool> ShowRoundTripAsync(string title, IReadOnlyList<string> before, IReadOnlyList<(string Label, string What, string Page)> rows, IReadOnlyList<string> after);
 
+    /// <summary>A titled table of three columns with a paragraph under it, such as "What came back?" (FS-954, A11).</summary>
+    Task ShowTableAsync(string title, IReadOnlyList<(string Name, string Count, string Detail)> rows, string footer);
+
     /// <summary>Opens files in a separate window, leaving this document unchanged (FR-1.5).</summary>
     void OpenInNewWindow(IReadOnlyList<string> paths);
 }

@@ -563,6 +563,24 @@
                     </Grid>
                 </DockPanel>
             </Border>
+            <!-- FS-954 (A11): Preview saved the working copy without Chainpen's own details. -->
+            <Border x:Name="SavedByPreviewNotice" Classes="notice info" IsVisible="{Binding IsSavedByPreview}" AutomationProperties.LiveSetting="Polite">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="icon small" BorderThickness="0" Background="Transparent"
+                            Command="{Binding DismissSavedByPreviewCommand}" AutomationProperties.Name="{x:Static l:Strings.Common_Dismiss}">
+                        <c:StrokeIcon Data="{StaticResource IconCross}" Size="16" />
+                    </Button>
+                    <Button x:Name="WhatCameBack" DockPanel.Dock="Right" Classes="small" Margin="12,0" Content="{x:Static l:Strings.Editor_WhatCameBack}"
+                            Command="{Binding ShowWhatCameBackCommand}" />
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" VerticalAlignment="Center">
+                        <c:StrokeIcon Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap">
+                            <Run FontWeight="SemiBold" Text="{Binding SavedByPreviewText}" />
+                            <Run Text="{x:Static l:Strings.Editor_SavedByPreviewDetail}" />
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+            </Border>
             <!-- FS-954 (A9): another app saved the whole file anew. -->
             <Border x:Name="SavedAsNewFileNotice" Classes="notice warning" IsVisible="{Binding IsSavedAsNewFile}" AutomationProperties.LiveSetting="Polite">
                 <DockPanel>

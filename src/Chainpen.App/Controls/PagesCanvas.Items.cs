@@ -327,7 +327,7 @@ public sealed partial class PagesCanvas
     /// </summary>
     private (Corner Corner, Point Centre)[] Handles(Item item, Rect pageRect)
     {
-        if (item is CommentItem { Comment.Access: not CommentAccess.CanChange })
+        if (item is CommentItem { Comment.Access: not CommentAccess.CanChange } || item.IsFixed)
         {
             // Another app's comment keeps its size unless it can be changed (FS-954).
             return [];

@@ -303,7 +303,7 @@ public static class SessionStore
         };
     }
 
-    private static byte[] Compress(byte[] data)
+    internal static byte[] Compress(byte[] data)
     {
         using var output = new MemoryStream();
         using (var zlib = new ZLibStream(output, CompressionLevel.Optimal, leaveOpen: true))
@@ -314,7 +314,7 @@ public static class SessionStore
         return output.ToArray();
     }
 
-    private static byte[] Decompress(ReadOnlySpan<byte> data)
+    internal static byte[] Decompress(ReadOnlySpan<byte> data)
     {
         using var input = new MemoryStream(data.ToArray());
         using var zlib = new ZLibStream(input, CompressionMode.Decompress);

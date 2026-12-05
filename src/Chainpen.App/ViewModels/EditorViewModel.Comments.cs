@@ -167,6 +167,50 @@ public partial class EditorViewModel
     [RelayCommand]
     private void DismissSavedAsNewFile() => IsSavedAsNewFile = false;
 
+    /// <summary>A11: Preview saved the working copy; Chainpen found its items again. Until dismissed or saved over.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectionHint), nameof(OptionsHint))]
+    public partial bool IsSavedByPreview { get; private set; }
+
+    public string SavedByPreviewText => Text.Format(Strings.Editor_SavedByPreview, Source.Name);
+
+    [RelayCommand]
+    private void DismissSavedByPreview() => IsSavedByPreview = false;
+
+    /// <summary>"What came back?" (A11): what was found again, what's fixed, and what Preview added.</summary>
+    [RelayCommand]
+    private async Task ShowWhatCameBackAsync()
+    {
+        List<Item> items = [.. State.Items.Where(item => item is not CommentItem)];
+        int signatures = items.Count(item => item is SignatureItem);
+        int whiteouts = items.Count(item => item.IsFixed);
+        int others = items.Count - signatures - whiteouts;
+        var rows = new List<(string, string, string)>();
+        string count(int n) => n.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        if (others > 0)
+        {
+            rows.Add((Strings.CameBack_YourItems, count(others), Strings.Comment_CanChange));
+        }
+
+        if (signatures > 0)
+        {
+            rows.Add((Strings.CameBack_YourSignatures, count(signatures), Strings.Comment_CanChange));
+        }
+
+        if (whiteouts > 0)
+        {
+            rows.Add((Strings.CameBack_Whiteout, count(whiteouts), Strings.CameBack_LockedOrPartOfPage));
+        }
+
+        foreach (Pdf.Import.RoundTripChange added in ChangedElsewhere?.Now?.Changes.Where(change => change.Kind == Pdf.Import.RoundTripChangeKind.Added) ?? [])
+        {
+            rows.Add((Text.Format(Strings.CameBack_AddedInPreview, CommentWords.KindName(added.AddedKind!.Value)), count(added.Count),
+                CommentWords.AccessName(Comment.AccessFor(added.AddedKind.Value))));
+        }
+
+        await _host.ShowTableAsync(Strings.CameBack_Title, rows, Strings.CameBack_Footer).ConfigureAwait(true);
+    }
+
     /// <summary>Whether undo can bring back the save from before another app changed the file (A8).</summary>
     private bool CanGoBackToSave => ChangedElsewhere is { CanGoBack: true, Now: not null } && !IsViewOnly;
 
@@ -296,8 +340,8 @@ public partial class EditorViewModel
     public bool CanCopyCommentWords => SelectedCommentWords.Length > 0;
 
     /// <summary>Duplicating makes copies; another app's comment can't be copied into the file, so it isn't offered.</summary>
-    public bool CanDuplicateSelection => ContextMode == ContextMode.Selection && !SelectedItems().Any(item => item is CommentItem);
+    public bool CanDuplicateSelection => ContextMode == ContextMode.Selection && !SelectedItems().Any(item => item is CommentItem || item.IsFixed);
 
     /// <summary>Delete is offered unless everything selected is locked (A7).</summary>
-    public bool CanDeleteSelection => ContextMode == ContextMode.Selection && SelectedItems().Any(item => item is not CommentItem { CanDelete: false });
+    public bool CanDeleteSelection => ContextMode == ContextMode.Selection && SelectedItems().Any(item => item is not CommentItem { CanDelete: false } && !item.IsFixed);
 }

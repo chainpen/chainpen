@@ -12,7 +12,9 @@ namespace Chainpen.Pdf.Pdfium;
 /// <param name="Contents">Its /Contents, or empty.</param>
 /// <param name="Author">Its /T, or empty.</param>
 /// <param name="Modified">Its /M as written, or empty.</param>
-public sealed record PdfAnnotation(int Subtype, string Name, PdfBox Rect, int Flags, string Contents, string Author = "", string Modified = "")
+/// <param name="ItemKey">Its /ChainpenItem, the item it was saved from (FS-954, A11), or empty.</param>
+/// <param name="HasRecordKey">It has /ChainpenRecord: it's the hidden annotation carrying Chainpen's record.</param>
+public sealed record PdfAnnotation(int Subtype, string Name, PdfBox Rect, int Flags, string Contents, string Author = "", string Modified = "", string ItemKey = "", bool HasRecordKey = false)
 {
     public bool IsLocked => (Flags & FPDF_ANNOT_FLAG_LOCKED) != 0;
 
@@ -44,7 +46,9 @@ public sealed partial class PdfiumDocument
                     FPDFAnnot_GetFlags(annotation),
                     GetString(annotation, "Contents"),
                     GetString(annotation, "T"),
-                    GetString(annotation, "M")));
+                    GetString(annotation, "M"),
+                    GetString(annotation, Core.Session.AnnotationKeys.ItemKeyName),
+                    FPDFAnnot_HasKey(annotation, Core.Session.AnnotationKeys.RecordKeyName)));
             }
             finally
             {
@@ -95,6 +99,76 @@ public sealed partial class PdfiumDocument
         }
 
         return removed;
+    });
+
+    /// <summary>
+    /// The record Chainpen copied into a hidden annotation (FS-954, A11), as written; null when there's none. Its
+    /// first page is where it goes; every page is looked at, in case pages were moved.
+    /// </summary>
+    public string? FindRecordKey()
+    {
+        for (int index = 0; index < PageCount; index++)
+        {
+            string? key;
+            try
+            {
+                key = WithPage(index, page =>
+                {
+                    int count = FPDFPage_GetAnnotCount(page);
+                    for (int at = 0; at < count; at++)
+                    {
+                        nint annotation = FPDFPage_GetAnnot(page, at);
+                        if (annotation == 0)
+                        {
+                            continue;
+                        }
+
+                        try
+                        {
+                            if (FPDFAnnot_HasKey(annotation, Core.Session.AnnotationKeys.RecordKeyName))
+                            {
+                                return GetString(annotation, Core.Session.AnnotationKeys.RecordKeyName);
+                            }
+                        }
+                        finally
+                        {
+                            FPDFPage_CloseAnnot(annotation);
+                        }
+                    }
+
+                    return null;
+                });
+            }
+            catch (PdfPageException)
+            {
+                continue;
+            }
+
+            if (key is not null)
+            {
+                return key;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>An entry of the Info dictionary, such as "Producer"; empty when there's none.</summary>
+    public unsafe string GetMetaText(string tag) => WithLock(() =>
+    {
+        ulong bytes = FPDF_GetMetaText(_document, tag, null, new CULong(0)).Value;
+        if (bytes <= 2 || bytes > 1_000_000)
+        {
+            return string.Empty;
+        }
+
+        var buffer = new char[bytes / 2];
+        fixed (char* chars = buffer)
+        {
+            FPDF_GetMetaText(_document, tag, chars, new CULong((nuint)bytes));
+        }
+
+        return new string(buffer, 0, buffer.Length - 1);
     });
 
     private static unsafe string GetString(nint annotation, string key)

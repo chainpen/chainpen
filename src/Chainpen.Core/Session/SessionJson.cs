@@ -214,6 +214,18 @@ public static class SessionJson
         json.WriteEndObject();
     }
 
+    /// <summary>One item as the record writes it (FS-954: the /ChainpenItem key on its annotation).</summary>
+    internal static byte[] WriteItem(Item item)
+    {
+        using var stream = new MemoryStream();
+        using (var json = new Utf8JsonWriter(stream))
+        {
+            WriteItem(json, item, null);
+        }
+
+        return stream.ToArray();
+    }
+
     private static void WriteItem(Utf8JsonWriter json, Item item, SavedAnnotation? annotation)
     {
         json.WriteStartObject();
@@ -305,6 +317,11 @@ public static class SessionJson
                 json.WriteNumber("height", comment.Height);
                 WriteComment(json, comment.Comment);
                 break;
+        }
+
+        if (item.IsFixed)
+        {
+            json.WriteBoolean("fixed", true);
         }
 
         if (item.Origin is { } origin)
@@ -759,6 +776,12 @@ public static class SessionJson
                 ReadComment(item.Object("comment"), sourcePageCount)),
             _ => throw new SessionFormatException($"Unknown item type '{type}'."),
         };
+
+        // Version 2 (FS-954): fixed in place (whiteout drawn into the page by an app that saved the file anew).
+        if (version >= 2 && item.Has("fixed") && item.Bool("fixed"))
+        {
+            result = result with { IsFixed = true };
+        }
 
         // Version 2 (FS-954): who added it in another app, if it was another app's comment.
         if (version >= 2 && item.Has("origin"))

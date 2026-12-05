@@ -75,7 +75,7 @@ public partial class MessageDialog : UserControl
             (string name, string count, string detail) = rows[i];
             TextBlock[] cells =
             [
-                new() { Text = name },
+                new() { Text = name, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 new() { Text = count, TextAlignment = int.TryParse(count, out _) ? Avalonia.Media.TextAlignment.Right : Avalonia.Media.TextAlignment.Left },
                 new() { Text = detail, Classes = { "muted" } },
             ];

@@ -62,7 +62,13 @@ PDFium and some other writers keep unknown trailer keys when they resave a file,
 
 All three → **Intact**: restore. Otherwise → **ChangedElsewhere** (FS-954): open the file as it is now. Chainpen's annotations (found by `/NM`) become its items again, moved and with new words where the other app changed them, and are taken out of the file shown and saved from; items whose annotation is gone are deleted; other apps' comments, new ones included, are read again; whiteout stays an item over the whiteout now drawn into the page, so a final copy still removes what it covers. When the clean original is still at the start of the file (check 3), undo brings back the earlier save; when it isn't (another app saved the whole file anew), it can't. If the record can't be read → **Damaged**: open as a normal PDF.
 
-macOS PDFKit (Preview) drops both the record's trailer key and every `/NM` when it saves, so a working copy saved in Preview opens as a normal PDF whose annotations are all other apps' comments.
+Whiteout from a file opened this way is fixed in place (`"fixed": true`): it's drawn into the page by then, so it can't be moved, resized or deleted, and a final copy still removes what it covers.
+
+### Saved by Preview (A11)
+
+macOS PDFKit, which Preview saves through, rewrites the whole file and drops the record's trailer key, every `/NM`, and private keys everywhere except on annotations. So each of Chainpen's annotations also carries `/ChainpenItem`: the item as the record writes it (UTF-8 JSON, base64 in a literal string), and page 1 carries one more annotation, `/Subtype /Square`, `/NM (chainpen-record)`, `/F 226` (Hidden, NoView, ReadOnly, Locked: never shown or printed), whose `/ChainpenRecord` is the whole record compressed with zlib, in base64. Its `base` and `content` are both the clean original's fingerprint: the file it's read back from has been saved anew anyway. A record whose key would be longer than 48 MB isn't copied this way.
+
+On open, a file with no record whose Info `/Producer` contains `Quartz PDFContext` and that has a `/ChainpenRecord` is read as **SavedByPreview**: the record is read strictly from it (size-limited like the record, and refused as a whole if anything is wrong), and items are matched to their annotations by the id in `/ChainpenItem` (base64 of at most 4 MB, parsed as JSON for its `id` only), then handled as for ChangedElsewhere: moves and new words applied, items whose annotation is gone deleted, whiteout fixed in place. The earlier save can't come back. Without a readable record the file opens as an ordinary PDF and the annotations are other apps' comments.
 
 ## The JSON record
 
@@ -84,6 +90,7 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 ```
 
 - `pages` is the page list in display order. `source` is a 0-based page index in the clean original. `rotation` is the extra clockwise rotation added in Chainpen (0, 90, 180 or 270).
+- Any item may have `"fixed": true` (version 2): whiteout from a file another app saved anew, drawn into the page, so it can't be moved, resized or deleted.
 - Any item may have `origin` (version 2): `{ "author": "…", "modified": "…" }`, when it was another app's comment changed in Chainpen (its `/T` and `/M`; `modified` is optional). It's saved as Chainpen's annotation with that author, and drawn into a final copy like everything else.
 - `commentPages` (optional, version 2) lists the source pages whose comments from other apps are `comment` items (FS-954). Each comment on those pages that's still in the document is an item; a working copy moves each one to where its item is and removes the ones whose item was deleted. Comments on pages not listed (they hadn't loaded when the file was saved) are left exactly as the file has them, and become items when Chainpen next opens it. Left out when empty.
 - `fields` (optional) holds values typed into the PDF's own form fields, by full field name: the text, the chosen option (a multi-select list's chosen options one per line, separated by `\n`), or for check boxes and radio buttons their on-value or `Off`. Only fields changed in Chainpen are listed; it's left out when there are none. Names are up to 1,000 characters and unique.

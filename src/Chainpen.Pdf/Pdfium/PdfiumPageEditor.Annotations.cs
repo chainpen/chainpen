@@ -27,7 +27,8 @@ public sealed record AnnotationSpec(
     IReadOnlyList<IReadOnlyList<(float X, float Y)>>? InkList = null,
     string? Subtype = null,
     string ExtraKeys = "",
-    string? Author = null)
+    string? Author = null,
+    int? Flags = null)
 {
     /// <summary>
     /// The private key holding room for <see cref="ExtraKeys"/> and a longer subtype until the annotation is finished.
@@ -64,7 +65,7 @@ public sealed partial class PdfiumPageEditor
         {
             var rect = new FsRectF { Left = (float)spec.Rect.Left, Bottom = (float)spec.Rect.Bottom, Right = (float)spec.Rect.Right, Top = (float)spec.Rect.Top };
             Check(FPDFAnnot_SetRect(annotation, rect), "place the annotation");
-            int flags = FPDF_ANNOT_FLAG_PRINT | (spec.IsLocked ? FPDF_ANNOT_FLAG_LOCKED : 0);
+            int flags = spec.Flags ?? (FPDF_ANNOT_FLAG_PRINT | (spec.IsLocked ? FPDF_ANNOT_FLAG_LOCKED : 0));
             Check(FPDFAnnot_SetFlags(annotation, flags), "set the annotation's flags");
             SetString(annotation, "NM", spec.Name);
             SetString(annotation, AnnotationSpec.PendingKey, spec.PendingValue);

@@ -448,6 +448,70 @@ public sealed class OtherAppsTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_working_copy_Preview_saved_brings_its_items_back_with_whiteout_fixed_in_place()
+    {
+        string path = Path.Combine(_folder, "consent-form.pdf");
+        File.Copy(TestFiles.Sample("saved-by-preview.pdf"), path);
+        using var s = await Session.OpenAsync(path);
+        await Pump(() => !s.Editor.IsLoading);
+        Assert.True(s.Editor.IsSavedByPreview);
+        Assert.Equal("Preview saved consent-form.pdf without Chainpen’s own details.", s.Editor.SavedByPreviewText);
+        Assert.Equal("Working copy · saved by Preview", s.Editor.DocumentStatus);
+        Assert.Null(s.Dialog<MessageDialog>());
+        Assert.False(s.Editor.UndoCommand.CanExecute(null), "undo can't go back past Preview's save");
+
+        // A signature found again says so, and can be moved as usual.
+        SignatureItem signature = s.Editor.State.Items.OfType<SignatureItem>().Single();
+        Select(s, new PagePoint(signature.X + 10, signature.Y + 10));
+        Assert.Equal("Found again after Preview’s save. Move, resize or delete it as usual.", s.Editor.OptionsHint);
+        await Pump(() => true);
+        Save(s.Window, "fs954-a11-saved-by-preview");
+        Focus(s);
+        s.Key(Key.Right, RawInputModifiers.Shift);
+        Assert.Equal(signature.X + 10, s.Editor.State.FindItem(signature.Id)!.X, 1);
+
+        // Whiteout is fixed in place: it can't be moved or deleted.
+        ShapeItem whiteout = s.Editor.State.Items.OfType<ShapeItem>().Single(shape => shape.Kind == ShapeKind.Whiteout);
+        Assert.True(whiteout.IsFixed);
+        Select(s, new PagePoint(whiteout.X + 10, whiteout.Y + 10));
+        Assert.Equal([whiteout.Id], s.Editor.SelectedIds);
+        Assert.StartsWith("Fixed in place", s.Editor.OptionsHint, StringComparison.Ordinal);
+        Assert.False(s.Editor.CanDeleteSelection);
+        Focus(s);
+        s.Key(Key.Right, RawInputModifiers.Shift);
+        s.Key(Key.Delete, RawInputModifiers.None);
+        Assert.Equal(whiteout, s.Editor.State.FindItem(whiteout.Id));
+        Assert.Null(s.Editor.Notice);
+
+        // "What came back?" from the keyboard.
+        Button what = s.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "WhatCameBack");
+        what.Focus(NavigationMethod.Tab);
+        s.Window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        s.Window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await Pump(() => s.Dialog<MessageDialog>() is not null);
+        string listed = TextIn(s.Dialog<MessageDialog>()!);
+        Assert.Contains("Your ticks, text, shapes and drawings | 3 | Can change", listed, StringComparison.Ordinal);
+        Assert.Contains("Your signature and initials | 1 | Can change", listed, StringComparison.Ordinal);
+        Assert.Contains("Whiteout: fixed in place, still removes what it covers in the final copy | 1 | Locked or part of the page", listed, StringComparison.Ordinal);
+        Assert.Contains("Sticky note added in Preview | 1 | Read and delete", listed, StringComparison.Ordinal);
+        Assert.Contains("Undo can’t go back past this point", listed, StringComparison.Ordinal);
+        Save(s.Window, "fs954-a11-what-came-back");
+        s.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        await Pump(() => s.Dialog<MessageDialog>() is null);
+
+        // Saved again, it's an ordinary working copy once more, whiteout still fixed.
+        Assert.True(await s.Editor.SaveAsync());
+        Assert.False(s.Editor.IsSavedByPreview);
+        using var again = await Session.OpenAsync(path);
+        await Pump(() => !again.Editor.IsLoading);
+        Assert.False(again.Editor.IsSavedByPreview);
+        Assert.True(again.Editor.State.Items.OfType<ShapeItem>().Single(shape => shape.Kind == ShapeKind.Whiteout).IsFixed);
+    }
+
+    private static void Focus(Session s) =>
+        s.Window.GetVisualDescendants().OfType<ScrollViewer>().First(viewer => viewer.Name == "Scroller").Focus();
+
+    [AvaloniaFact]
     public async Task Tab_reaches_other_apps_comments_like_any_item()
     {
         using var s = await Session.OpenAsync(TestFiles.Sample("comments-from-other-apps.pdf"));

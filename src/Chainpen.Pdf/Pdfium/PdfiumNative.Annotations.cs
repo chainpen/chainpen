@@ -174,4 +174,9 @@ internal static partial class PdfiumNative
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial void FPDF_CloseXObject(nint xobject);
+
+    /// <summary>An entry of the document's Info dictionary, UTF-16LE; returns the bytes needed with the terminator.</summary>
+    [LibraryImport(Lib, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static unsafe partial CULong FPDF_GetMetaText(nint document, string tag, char* buffer, CULong bufferBytes);
 }

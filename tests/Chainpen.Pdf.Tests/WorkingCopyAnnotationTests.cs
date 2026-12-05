@@ -23,7 +23,7 @@ public sealed class WorkingCopyAnnotationTests
         byte[] working = DocumentWriter.WorkingCopy(source, pages, document).Pdf;
 
         using PdfiumDocument pdf = PdfiumDocument.Open(working);
-        IReadOnlyList<PdfAnnotation> annotations = pdf.GetAnnotations(0);
+        IReadOnlyList<PdfAnnotation> annotations = pdf.ItemAnnotations(0);
         PdfAnnotation For(string key) => Assert.Single(annotations, annotation => annotation.Name == SavedAnnotation.NameFor(items[key].Id));
 
         Assert.Equal(FreeText, For("text").Subtype);
@@ -63,7 +63,7 @@ public sealed class WorkingCopyAnnotationTests
         var onTop = new TextItem(ItemId.New(), page, 100, 405, "Visible", 12, InkColor.Black);
 
         using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, state.WithItems([secret, tick, whiteout, onTop])).Pdf);
-        Assert.Equal([SavedAnnotation.NameFor(tick.Id), SavedAnnotation.NameFor(onTop.Id)], pdf.GetAnnotations(0).Select(annotation => annotation.Name));
+        Assert.Equal([SavedAnnotation.NameFor(tick.Id), SavedAnnotation.NameFor(onTop.Id)], pdf.ItemAnnotations(0).Select(annotation => annotation.Name));
         Bitmap image = Render(pdf, 0, new PageTransform(pages[0], Rotation.None).DisplaySize);
         Assert.Equal(0, image.CountDark(170, 400, 110, 30));
     }
@@ -76,7 +76,7 @@ public sealed class WorkingCopyAnnotationTests
         (byte[] source, SourcePage[] pages) = Source("four-pages.pdf");
         (DocumentState document, Dictionary<string, Item> items) = OneOfEach(DocumentState.ForSourcePages(4));
         using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, document).Pdf);
-        var annotations = pdf.GetAnnotations(0).ToList();
+        var annotations = pdf.ItemAnnotations(0).ToList();
         int Index(string key) => annotations.FindIndex(annotation => annotation.Name == SavedAnnotation.NameFor(items[key].Id));
 
         Assert.False(pdf.AnnotationHasKey(0, Index("text"), "C"));
@@ -139,7 +139,7 @@ public sealed class WorkingCopyAnnotationTests
         DocumentState document = state.WithPages([page]).WithItems([box]);
 
         using PdfiumDocument pdf = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, document).Pdf);
-        PdfAnnotation annotation = Assert.Single(pdf.GetAnnotations(0));
+        PdfAnnotation annotation = Assert.Single(pdf.ItemAnnotations(0));
         var transform = new PageTransform(pages[0], page.Rotation);
         (double x, double y) = transform.ToPdf(new PagePoint(110, 100)); // The box's centre.
         Assert.InRange(x, annotation.Rect.Left, annotation.Rect.Right);
@@ -161,7 +161,7 @@ public sealed class WorkingCopyAnnotationTests
         // The record names each item's annotation and where it was (FS-954), so changes made elsewhere can be matched.
         using (PdfiumDocument asSaved = PdfiumDocument.Open(working))
         {
-            IReadOnlyList<PdfAnnotation> annotations = asSaved.GetAnnotations(0);
+            IReadOnlyList<PdfAnnotation> annotations = asSaved.ItemAnnotations(0);
             Assert.Equal(annotations.Count, lookup.Record.Annotations.Count);
             foreach (PdfAnnotation annotation in annotations)
             {
@@ -176,7 +176,7 @@ public sealed class WorkingCopyAnnotationTests
         // The clean original has none of them: Chainpen restores from it, so nothing is drawn twice.
         using (PdfiumDocument clean = PdfiumDocument.Open(working.AsSpan(0, (int)lookup.Record.Base.Length)))
         {
-            Assert.Empty(clean.GetAnnotations(0));
+            Assert.Empty(clean.ItemAnnotations(0));
         }
 
         byte[] again = DocumentWriter.WorkingCopy(working[..(int)lookup.Record.Base.Length], pages, lookup.Record.Document).Pdf;
@@ -190,7 +190,7 @@ public sealed class WorkingCopyAnnotationTests
         (DocumentState document, _) = OneOfEach(DocumentState.ForSourcePages(4));
 
         using PdfiumDocument final = PdfiumDocument.Open(DocumentWriter.FinalCopy(source, pages, document).Pdf);
-        Assert.Empty(final.GetAnnotations(0));
+        Assert.Empty(final.ItemAnnotations(0));
     }
 
     /// <summary>
@@ -218,7 +218,7 @@ public sealed class WorkingCopyAnnotationTests
         int before;
         using (PdfiumDocument original = PdfiumDocument.Open(source))
         {
-            before = original.GetAnnotations(0).Count;
+            before = original.ItemAnnotations(0).Count;
         }
 
         byte[] working = DocumentWriter.WorkingCopy(source, pages, document).Pdf;
@@ -226,7 +226,7 @@ public sealed class WorkingCopyAnnotationTests
         using (PdfiumDocument pdf = PdfiumDocument.Open(working))
         {
             Assert.Equal(pages.Length, pdf.PageCount);
-            IReadOnlyList<PdfAnnotation> annotations = pdf.GetAnnotations(0);
+            IReadOnlyList<PdfAnnotation> annotations = pdf.ItemAnnotations(0);
             PdfAnnotation[] ours = [.. annotations.Where(annotation => annotation.Name.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal))];
             Assert.Equal(document.Items.Count - 1, ours.Length);
             Assert.Equal([FreeText, Stamp, Stamp, Square, Circle, Line, Line, Highlight, Ink, Stamp, Stamp, Stamp], ours.Select(annotation => annotation.Subtype));

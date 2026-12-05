@@ -802,4 +802,17 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Item_Signature" xml:space="preserve"><value>署名</value></data>
   <data name="Item_Picture" xml:space="preserve"><value>画像</value></data>
   <data name="Editor_WorkingCopyChangedElsewhere" xml:space="preserve"><value>作業用コピー · 他のアプリで変更</value></data>
+  <data name="Editor_SavedByPreview" xml:space="preserve"><value>プレビューが {0} を Chainpen 独自の情報なしで保存しました。</value></data>
+  <data name="Editor_SavedByPreviewDetail" xml:space="preserve"><value>Chainpen はあなたの編集を見つけ直したので、引き続き変更できます。ただし白塗りは固定され、以前の保存内容には戻せません。</value></data>
+  <data name="Editor_WhatCameBack" xml:space="preserve"><value>何が戻りましたか？</value></data>
+  <data name="Editor_WorkingCopySavedByPreview" xml:space="preserve"><value>作業用コピー · プレビューで保存</value></data>
+  <data name="Editor_FoundAgainAfterPreview" xml:space="preserve"><value>プレビューで保存された後に見つけ直しました。いつもどおり移動、サイズ変更、削除ができます。</value></data>
+  <data name="Editor_WhiteoutFixedDetail" xml:space="preserve"><value>固定されています。他のアプリがページに描き込みました。最終版を書き出すときは、隠している部分が引き続き削除されます。</value></data>
+  <data name="CameBack_Title" xml:space="preserve"><value>プレビューで保存された後</value></data>
+  <data name="CameBack_YourItems" xml:space="preserve"><value>チェック、テキスト、図形、手書き</value></data>
+  <data name="CameBack_YourSignatures" xml:space="preserve"><value>署名とイニシャル</value></data>
+  <data name="CameBack_Whiteout" xml:space="preserve"><value>白塗り: 固定。最終版では引き続き隠している部分を削除</value></data>
+  <data name="CameBack_LockedOrPartOfPage" xml:space="preserve"><value>ロックまたはページの一部</value></data>
+  <data name="CameBack_AddedInPreview" xml:space="preserve"><value>プレビューで追加: {0}</value></data>
+  <data name="CameBack_Footer" xml:space="preserve"><value>それ以外は、最後の状態のまま戻っています。プレビューが以前の保存内容を残さなかったため、取り消しでこれより前には戻れません。</value></data>
 </root>

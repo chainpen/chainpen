@@ -199,7 +199,7 @@ public sealed class CommentTests
         Assert.Equal(new PdfBox(90, 458, 330, 474), comments.Single(comment => comment.Name == "other-app-4").Rect);
 
         // The sticky note's pop-up went with it; the link stays.
-        Assert.Equal([3, 15, 5, 9, 13, 2], pdf.GetAnnotations(0).Select(annotation => annotation.Subtype));
+        Assert.Equal([3, 15, 5, 9, 13, 2], pdf.ItemAnnotations(0).Select(annotation => annotation.Subtype));
         Assert.Equal(6, CommentReader.Read(pdf, 1).Count);
 
         // The moved stamp draws where it went, not where it was.
@@ -230,7 +230,7 @@ public sealed class CommentTests
         using PdfiumDocument after = PdfiumDocument.Open(DocumentWriter.WorkingCopy(source, pages, state).Pdf);
         for (int page = 0; page < 2; page++)
         {
-            Assert.Equal(before.GetAnnotations(page), after.GetAnnotations(page));
+            Assert.Equal(before.GetAnnotations(page), after.ItemAnnotations(page));
         }
     }
 

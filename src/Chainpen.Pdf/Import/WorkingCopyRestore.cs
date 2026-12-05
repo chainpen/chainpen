@@ -13,6 +13,13 @@ public enum RestoreKind
     /// restored as a deliberate choice that discards the other app's changes (FR-9.6).
     /// </summary>
     ChangedElsewhere,
+
+    /// <summary>
+    /// FS-954 (A11): Preview (macOS PDFKit) saved the working copy, dropping Chainpen's record and annotation names.
+    /// The record was found again in the hidden annotation that carries a copy, and the items in their annotations'
+    /// private keys; the earlier save can't come back.
+    /// </summary>
+    SavedByPreview,
 }
 
 /// <summary>

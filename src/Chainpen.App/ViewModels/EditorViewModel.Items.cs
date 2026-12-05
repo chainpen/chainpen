@@ -198,8 +198,11 @@ public sealed partial class EditorViewModel
             var items = SelectedItems().ToList();
             return items switch
             {
+                // A11: until its notice is dismissed, what came back after Preview's save says so.
+                [var only] when IsSavedByPreview && only is not CommentItem && !only.IsFixed => Strings.Editor_FoundAgainAfterPreview,
                 _ when items.Count > 0 && items.All(item => item is SignatureItem) => Strings.Editor_SignatureLockedInOtherAppsDetail,
                 [CommentItem comment] => CommentHint(comment),
+                [{ IsFixed: true }] => Strings.Editor_WhiteoutFixedDetail,
                 [TextItem] => Strings.Editor_SelectionHintText,
                 [SignatureItem or InkItem or PictureItem] => Strings.Editor_SelectionHintKeepsShape,
                 [_] => Strings.Editor_SelectionHintOne,
@@ -770,7 +773,8 @@ public sealed partial class EditorViewModel
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void DeleteSelection()
     {
-        var items = SelectedItems().ToList();
+        // Locked comments and whiteout fixed in place stay (FS-954), and aren't said to be deleted.
+        var items = SelectedItems().Where(item => item is not CommentItem { CanDelete: false } && !item.IsFixed).ToList();
         if (items.Count == 0)
         {
             return;

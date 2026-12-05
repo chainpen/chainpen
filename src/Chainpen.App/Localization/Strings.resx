@@ -802,4 +802,17 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Item_Signature" xml:space="preserve"><value>Signature</value></data>
   <data name="Item_Picture" xml:space="preserve"><value>Picture</value></data>
   <data name="Editor_WorkingCopyChangedElsewhere" xml:space="preserve"><value>Working copy · changed in another app</value></data>
+  <data name="Editor_SavedByPreview" xml:space="preserve"><value>Preview saved {0} without Chainpen’s own details.</value></data>
+  <data name="Editor_SavedByPreviewDetail" xml:space="preserve"><value>Chainpen has found your edits again, so you can still change them, but whiteout is now fixed in place and your earlier saves can’t be brought back.</value></data>
+  <data name="Editor_WhatCameBack" xml:space="preserve"><value>What came back?</value></data>
+  <data name="Editor_WorkingCopySavedByPreview" xml:space="preserve"><value>Working copy · saved by Preview</value></data>
+  <data name="Editor_FoundAgainAfterPreview" xml:space="preserve"><value>Found again after Preview’s save. Move, resize or delete it as usual.</value></data>
+  <data name="Editor_WhiteoutFixedDetail" xml:space="preserve"><value>Fixed in place: another app drew it into the page. It still removes what it covers when you export a final copy.</value></data>
+  <data name="CameBack_Title" xml:space="preserve"><value>After Preview’s save</value></data>
+  <data name="CameBack_YourItems" xml:space="preserve"><value>Your ticks, text, shapes and drawings</value></data>
+  <data name="CameBack_YourSignatures" xml:space="preserve"><value>Your signature and initials</value></data>
+  <data name="CameBack_Whiteout" xml:space="preserve"><value>Whiteout: fixed in place, still removes what it covers in the final copy</value></data>
+  <data name="CameBack_LockedOrPartOfPage" xml:space="preserve"><value>Locked or part of the page</value></data>
+  <data name="CameBack_AddedInPreview" xml:space="preserve"><value>{0} added in Preview</value></data>
+  <data name="CameBack_Footer" xml:space="preserve"><value>Everything else comes back as you left it. Undo can’t go back past this point, because Preview didn’t keep your earlier saves.</value></data>
 </root>

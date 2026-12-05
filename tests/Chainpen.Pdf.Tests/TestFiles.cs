@@ -70,3 +70,10 @@ internal static class TestFiles
         return System.Text.Encoding.Latin1.GetBytes(text.ToString());
     }
 }
+
+internal static class PdfiumTestExtensions
+{
+    /// <summary>A page's annotations without the hidden one that carries Chainpen's record (FS-954, A11).</summary>
+    public static IReadOnlyList<Chainpen.Pdf.Pdfium.PdfAnnotation> ItemAnnotations(this Chainpen.Pdf.Pdfium.PdfiumDocument pdf, int page) =>
+        [.. pdf.GetAnnotations(page).Where(annotation => annotation.Name != Chainpen.Core.Session.AnnotationKeys.RecordAnnotationName)];
+}

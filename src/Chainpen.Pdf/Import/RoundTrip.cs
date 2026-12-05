@@ -59,13 +59,23 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
         }
 
         var annotations = new Dictionary<string, (int Page, PdfAnnotation Annotation)>(StringComparer.Ordinal);
+        var byItem = new Dictionary<ItemId, (int Page, PdfAnnotation Annotation)>();
         var transforms = new PageTransform[pageCount];
         for (int index = 0; index < pageCount; index++)
         {
             transforms[index] = new PageTransform(pdf.GetPageInfo(index).ToSourcePage(), Rotation.None);
-            foreach (PdfAnnotation annotation in pdf.GetAnnotations(index).Where(annotation => annotation.Name.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal)))
+            foreach (PdfAnnotation annotation in pdf.GetAnnotations(index))
             {
-                annotations.TryAdd(annotation.Name, (index, annotation));
+                if (annotation.Name.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal))
+                {
+                    annotations.TryAdd(annotation.Name, (index, annotation));
+                }
+
+                // A11: apps that drop /NM (Preview) keep the item key, which names the item.
+                if (AnnotationKeys.ItemIdFromKey(annotation.ItemKey) is { } id)
+                {
+                    byItem.TryAdd(id, (index, annotation));
+                }
             }
         }
 
@@ -87,9 +97,10 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
                     continue;
 
                 case ShapeItem { Kind: ShapeKind.Whiteout }:
-                    // Drawn into the page now; kept as an item so a final copy still removes what it covers.
+                    // Drawn into the page now, so fixed in place; kept as an item so a final copy still removes what
+                    // it covers.
                     hadWhiteout = true;
-                    items.Add(item);
+                    items.Add(item with { IsFixed = true });
                     continue;
             }
 
@@ -99,7 +110,7 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
                 continue;
             }
 
-            if (!annotations.TryGetValue(savedAnnotation.Name, out var found))
+            if (!annotations.TryGetValue(savedAnnotation.Name, out var found) && !byItem.TryGetValue(item.Id, out found))
             {
                 changes.Add(new RoundTripChange(RoundTripChangeKind.Deleted, page, item));
                 continue;
@@ -148,7 +159,9 @@ public sealed record RoundTrip(byte[] Source, DocumentState Document, IReadOnlyL
         {
             int[] own = [.. pdf.GetAnnotations(index)
                 .Select((annotation, at) => (annotation, at))
-                .Where(pair => pair.annotation.Name.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal))
+                .Where(pair => pair.annotation.Name.StartsWith(SavedAnnotation.NamePrefix, StringComparison.Ordinal)
+                    || pair.annotation.HasRecordKey
+                    || AnnotationKeys.ItemIdFromKey(pair.annotation.ItemKey) is not null)
                 .Select(pair => pair.at)];
             if (own.Length > 0)
             {

@@ -38,7 +38,7 @@ public static class ItemEdits
     {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(ids);
-        return document.WithItems(document.Items.RemoveAll(item => ids.Contains(item.Id) && item is not CommentItem { CanDelete: false }));
+        return document.WithItems(document.Items.RemoveAll(item => ids.Contains(item.Id) && item is not CommentItem { CanDelete: false } && !item.IsFixed));
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ public static class ItemEdits
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentNullException.ThrowIfNull(pageSize);
         // Comments that can't move (FS-954) stay put, and the rest of the selection moves without them.
-        ids = document.Items.Where(item => ids.Contains(item.Id) && item is not CommentItem { CanMove: false }).Select(item => item.Id).ToHashSet();
+        ids = document.Items.Where(item => ids.Contains(item.Id) && item is not CommentItem { CanMove: false } && !item.IsFixed).Select(item => item.Id).ToHashSet();
         var moving = document.Items.Where(item => ids.Contains(item.Id)).ToList();
         foreach (var group in moving.GroupBy(item => item.Page))
         {
@@ -79,6 +79,11 @@ public static class ItemEdits
     public static Item Resize(Item item, double width, double height, ITextMeasurer measurer)
     {
         const double MinSide = 4;
+        if (item.IsFixed)
+        {
+            return item;
+        }
+
         width = Math.Max(MinSide, width);
         height = Math.Max(MinSide, height);
         switch (item)
@@ -133,6 +138,11 @@ public static class ItemEdits
     public static Item ResizeFromCorner(Item original, Corner corner, PagePoint dragTo, ITextMeasurer measurer)
     {
         ArgumentNullException.ThrowIfNull(original);
+        if (original.IsFixed)
+        {
+            return original;
+        }
+
         if (original is ShapeItem { IsLine: true } line)
         {
             return MoveLineEnd(line, corner, dragTo);

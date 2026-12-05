@@ -126,6 +126,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 return Text.Format(Strings.Editor_OpeningPages, Source.PageCount);
             }
 
+            if (ChangedElsewhere is { Kind: Pdf.Import.RestoreKind.SavedByPreview } && !HasUnsavedChanges)
+            {
+                return Strings.Editor_WorkingCopySavedByPreview;
+            }
+
             if (ChangedElsewhere is { Now: not null } && !HasUnsavedChanges)
             {
                 return Strings.Editor_WorkingCopyChangedElsewhere;

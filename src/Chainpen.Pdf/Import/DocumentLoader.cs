@@ -67,7 +67,7 @@ public static class DocumentLoader
                 return new OpenResult(new SourceDocument(only.File.Name, only.File.Path, clean, only.NeedsPassword), [.. problems], restore) { RestrictedFiles = restricted };
             }
 
-            if (restore is { Kind: RestoreKind.ChangedElsewhere, Now: { } now })
+            if (restore is { Kind: RestoreKind.ChangedElsewhere or RestoreKind.SavedByPreview, Now: { } now })
             {
                 // FS-954 (A8, A9): as it is now, with Chainpen's annotations its items again.
                 only.Pdf.Dispose();
@@ -121,6 +121,11 @@ public static class DocumentLoader
         }
 
         Core.Session.SessionLookup lookup = Core.Session.SessionStore.Find(bytes);
+        if (lookup.Record is null && SavedByPreview(part, bytes) is { } preview)
+        {
+            return preview;
+        }
+
         // FS-954 (A9): a file another app saved anew no longer starts with the clean original, but its record still
         // says what Chainpen's annotations were.
         bool isChanged = lookup.Status == Core.Session.SessionStatus.ChangedElsewhere;
@@ -171,6 +176,34 @@ public static class DocumentLoader
         DateTimeOffset? savedAt = part.File.Path is { } path && File.Exists(path) ? File.GetLastWriteTime(path) : null;
         RestoreKind kind = lookup.Status == Core.Session.SessionStatus.Intact ? RestoreKind.Restored : RestoreKind.ChangedElsewhere;
         return new WorkingCopyRestore(kind, record.Document, clean, savedAt) { Now = now };
+    }
+
+    /// <summary>What macOS PDFKit, which Preview saves through, writes as the Info dictionary's /Producer.</summary>
+    public const string PdfKitProducer = "Quartz PDFContext";
+
+    /// <summary>
+    /// FS-954 (A11): a working copy Preview saved. PDFKit keeps none of Chainpen's record but the copy in a hidden
+    /// annotation, and each item's key on its annotation; the items come back from those, as the file is now.
+    /// </summary>
+    private static WorkingCopyRestore? SavedByPreview(Part part, byte[] bytes)
+    {
+        if (!part.Pdf.GetMetaText("Producer").Contains(PdfKitProducer, StringComparison.Ordinal) || part.Pdf.FindRecordKey() is not { } key)
+        {
+            return null;
+        }
+
+        try
+        {
+            Core.Session.SessionRecord record = Core.Session.AnnotationKeys.RecordFromKey(key);
+            RoundTrip now = RoundTrip.From(bytes, record);
+            DateTimeOffset? savedAt = part.File.Path is { } path && File.Exists(path) ? File.GetLastWriteTime(path) : null;
+            return new WorkingCopyRestore(RestoreKind.SavedByPreview, record.Document, [], savedAt) { Now = now };
+        }
+        catch (Exception ex) when (ex is Core.Session.SessionFormatException or PdfOpenException or PdfPageException or InvalidOperationException)
+        {
+            System.Diagnostics.Trace.TraceWarning($"{part.File.Name}: Chainpen's details in a file Preview saved couldn't be read. {ex.Message}");
+            return null;
+        }
     }
 
     /// <summary>Whether the bytes start like a PDF ("%PDF" in the first KB, as readers accept).</summary>

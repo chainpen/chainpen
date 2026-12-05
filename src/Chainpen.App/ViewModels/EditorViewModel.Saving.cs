@@ -171,7 +171,7 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        if (restore.Kind == RestoreKind.ChangedElsewhere)
+        if (restore.Kind is RestoreKind.ChangedElsewhere or RestoreKind.SavedByPreview)
         {
             ChangedElsewhere = restore;
             if (restore.Now is { } now)
@@ -182,7 +182,8 @@ public sealed partial class EditorViewModel
                 _isRestored = true;
                 WorkingCopyPath = Source.Path;
                 LastSavedAt = restore.SavedAt;
-                IsSavedAsNewFile = !restore.CanGoBack;
+                IsSavedByPreview = restore.Kind == RestoreKind.SavedByPreview;
+                IsSavedAsNewFile = !restore.CanGoBack && !IsSavedByPreview;
                 RebuildPages();
                 ItemsChanged?.Invoke();
                 OnPropertyChanged(nameof(HasUnsavedChanges));
@@ -499,6 +500,7 @@ public sealed partial class EditorViewModel
         {
             ChangedElsewhere = null;
             IsSavedAsNewFile = false;
+            IsSavedByPreview = false;
             UndoCommand.NotifyCanExecuteChanged();
         }
         if (!HasUnsavedChanges)

@@ -50,4 +50,6 @@ New keys since the translations were drafted, to check with the rest:
   `Editor_SelectOneToSeeWhatYouCanDo`, `Editor_WhatCanIChange`, `Editor_CommentDeleted`, `Editor_SeveralComments`,
   `Editor_FormFieldsAreLocked`, `Editor_FormFieldsAreLockedDetail`, `Comment_TextBoxDetail`,
   `Comment_CanChangeDetail`, `Editor_ItsOwnColour`, `Editor_YouCanChangeMostOfThem`, `RoundTrip_*` (reopening after
-  changes in another app), `Item_Signature`, `Item_Picture`, `Editor_WorkingCopyChangedElsewhere`.
+  changes in another app), `Item_Signature`, `Item_Picture`, `Editor_WorkingCopyChangedElsewhere`,
+  `Editor_SavedByPreview`, `Editor_SavedByPreviewDetail`, `Editor_WhatCameBack`, `Editor_WorkingCopySavedByPreview`,
+  `Editor_FoundAgainAfterPreview`, `Editor_WhiteoutFixedDetail`, `CameBack_*`.

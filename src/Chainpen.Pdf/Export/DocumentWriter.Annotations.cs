@@ -37,7 +37,10 @@ public static partial class DocumentWriter
         }
 
         PdfBox rect = SavedAnnotation.Rounded(ToPdf(transform, Padded(item)));
-        AnnotationSpec spec = SpecFor(transform, item, rect) with { Author = item.Origin?.Author };
+        AnnotationSpec spec = SpecFor(transform, item, rect);
+
+        // FS-954 (A11): the item itself, in a private key that survives apps that drop /NM (Preview).
+        spec = spec with { Author = item.Origin?.Author, ExtraKeys = spec.ExtraKeys + $"/{AnnotationKeys.ItemKeyName}({AnnotationKeys.ItemKey(item)})" };
         page.AddAnnotation(spec, inside => DrawItem(pdf, inside, transform, fonts, item));
         specs.Add(spec);
         return new SavedAnnotation(spec.Name, rect);
@@ -94,6 +97,35 @@ public static partial class DocumentWriter
                 pdf.RemoveAnnotations(i, removed);
             }
         }
+    }
+
+    // Hidden, never printed, and not to be changed: only Chainpen reads it.
+    private const int RecordAnnotationFlags = (1 << 1) | (1 << 5) | (1 << 6) | (1 << 7);
+
+    // Records larger than this aren't copied into the hidden annotation; the trailer's record still holds them.
+    private const int MaxRecordKeyLength = 48 * 1024 * 1024;
+
+    /// <summary>
+    /// FS-954 (A11): a hidden annotation on the first page carrying the whole record, so Chainpen can bring its items
+    /// back, whiteout included, after an app that keeps only annotations (Preview) has saved the file.
+    /// </summary>
+    private static void AddRecordAnnotation(PdfiumDocument pdf, byte[] cleanSource, IReadOnlyList<SourcePage> sourcePages, DocumentState document, WorkingAnnotations annotations)
+    {
+        if (pdf.PageCount == 0)
+        {
+            return;
+        }
+
+        string key = AnnotationKeys.RecordKey(ByteStamp.Of(cleanSource), sourcePages.Count, document, annotations.Saved);
+        if (key.Length > MaxRecordKeyLength)
+        {
+            return;
+        }
+
+        var spec = new AnnotationSpec(AnnotationKeys.RecordAnnotationName, new PdfBox(0, 0, 1, 1), Subtype: "Square",
+            ExtraKeys: $"/{AnnotationKeys.RecordKeyName}({key})", Flags: RecordAnnotationFlags);
+        pdf.EditPage(0, page => page.AddAnnotation(spec, _ => { }));
+        annotations.Specs.Add(spec);
     }
 
     private static bool CanDecode(Item item)

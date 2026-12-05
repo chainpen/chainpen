@@ -51,7 +51,7 @@ public sealed class RoundTripTests
         Assert.Equal(tick.X + 30, moved.X, 1);
         Assert.Equal(tick.Y + 10, moved.Y, 1);
         Assert.Null(now.Document.FindItem(cross.Id));
-        Assert.Equal(whiteout, now.Document.FindItem(whiteout.Id));
+        Assert.Equal(whiteout with { IsFixed = true }, now.Document.FindItem(whiteout.Id));
         Assert.True(now.HadWhiteout);
 
         Assert.Equal(
