@@ -224,6 +224,31 @@ public partial class EditorViewModel
                 Text.Plural(note.Replies.Count, Strings.Notes_Replies_One, Strings.Notes_Replies_Other));
     }
 
+    /// <summary>Notes on the page in view and the pages either side, for screen readers (N0).</summary>
+    public IEnumerable<NoteItem> NotesNearCurrentPage()
+    {
+        int from = Math.Max(0, CurrentPageIndex - 1), to = Math.Min(State.Pages.Length - 1, CurrentPageIndex + 1);
+        return State.Items.OfType<NoteItem>().Where(note => State.IndexOf(note.Page) is var index && index >= from && index <= to);
+    }
+
+    /// <summary>Selects one item and brings it into view, as Tab does (a screen reader focusing a pin).</summary>
+    public void SelectOnly(ItemId id)
+    {
+        if (State.FindItem(id) is not { } item)
+        {
+            return;
+        }
+
+        Selection = new ItemSelection([id]);
+        int page = State.IndexOf(item.Page);
+        if (page >= 0)
+        {
+            ScrollToAreaRequested?.Invoke(page, ItemGeometry.Bounds(item, Measurer));
+        }
+
+        Changed();
+    }
+
     /// <summary>The note open, or else the one note selected.</summary>
     private NoteItem? CurrentNote() => OpenNote ?? (SelectedItems().ToList() is [NoteItem only] ? only : null);
 

@@ -49,6 +49,8 @@ public sealed partial class PagesCanvas
     {
         SyncTypingBox();
         NoteBubbleChanged?.Invoke();
+        SyncPinPreview();
+        (Avalonia.Automation.Peers.ControlAutomationPeer.FromElement(this) as PagesCanvasAutomationPeer)?.RefreshFields();
         InvalidateMeasure();
         InvalidateLayers();
     }
@@ -101,8 +103,59 @@ public sealed partial class PagesCanvas
 
     private bool IsNoteSheet => Viewport().Width < SheetWidth;
 
+    private Border? _pinPreview;
+    private TextBlock? _pinPreviewHeading;
+    private TextBlock? _pinPreviewWords;
+
+    /// <summary>
+    /// N5: a selected pin, not open, shows a preview beside it: its number and name, the start of its words, and how
+    /// to open it. Tab reaching a pin shows it too, so the words can be checked without opening each note.
+    /// </summary>
+    private void SyncPinPreview()
+    {
+        if (_editor is null)
+        {
+            return;
+        }
+
+        NoteItem? note = _editor.OpenNote is null && _editor.SelectedItems().ToList() is [NoteItem only] ? only : null;
+        if (note is null)
+        {
+            if (_pinPreview is not null)
+            {
+                _pinPreview.IsVisible = false;
+            }
+
+            return;
+        }
+
+        if (_pinPreview is null)
+        {
+            _pinPreviewHeading = new TextBlock { FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap };
+            _pinPreviewWords = new TextBlock { FontSize = 12, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxLines = 3, TextTrimming = TextTrimming.CharacterEllipsis };
+            var hint = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Color.FromRgb(0xC9, 0xCD, 0xD3)), Text = Strings.Notes_EnterToOpen };
+            _pinPreview = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(0x1B, 0x1E, 0x23)),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(10, 8),
+                MaxWidth = 240,
+                IsHitTestVisible = false,
+                Child = new StackPanel { Spacing = 2, Children = { _pinPreviewHeading, _pinPreviewWords, hint } },
+            };
+            Children.Add(_pinPreview);
+        }
+
+        string author = note.Author.Length > 0 ? note.Author : Strings.Notes_NoName;
+        _pinPreviewHeading!.Text = Text.Format(Strings.Notes_PreviewHeading, _editor.NumberOf(note), author);
+        _pinPreviewWords!.Text = note.Text.Replace('\n', ' ');
+        _pinPreview.IsVisible = true;
+        InvalidateMeasure();
+    }
+
     private void MeasureNoteBubble()
     {
+        _pinPreview?.Measure(new Size(240, double.PositiveInfinity));
         if (_noteBubble is null)
         {
             return;
@@ -117,6 +170,18 @@ public sealed partial class PagesCanvas
     /// <summary>Under the pin, or above it when there's no room below; kept inside what's on screen.</summary>
     private void ArrangeNoteBubble()
     {
+        if (_pinPreview is not null)
+        {
+            if (_pinPreview.IsVisible && _editor?.SelectedItems().ToList() is [NoteItem previewed] && CanvasRectOf(previewed) is { } at)
+            {
+                _pinPreview.Arrange(new Rect(new Point(at.Right + 8, at.Y - 4), _pinPreview.DesiredSize));
+            }
+            else
+            {
+                _pinPreview.Arrange(default);
+            }
+        }
+
         if (_noteBubble is null)
         {
             return;

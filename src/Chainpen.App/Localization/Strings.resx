@@ -890,4 +890,6 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Settings_NameOnYourNotes" xml:space="preserve"><value>Name shown on your notes</value></data>
   <data name="Settings_NameOnYourNotesDetail" xml:space="preserve"><value>Other PDF apps show it beside your notes and replies. It’s kept on this computer and never taken from your account. Leave it empty to add notes without a name.</value></data>
   <data name="Notes_CloseNote" xml:space="preserve"><value>Close note</value></data>
+  <data name="Notes_EnterToOpen" xml:space="preserve"><value>Enter to open</value></data>
+  <data name="Notes_PreviewHeading" xml:space="preserve"><value>Note {0} · {1}</value></data>
 </root>

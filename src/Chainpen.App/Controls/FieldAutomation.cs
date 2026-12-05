@@ -30,6 +30,14 @@ internal sealed class PagesCanvasAutomationPeer(PagesCanvas owner) : ControlAuto
             children.Add(peer);
         }
 
+        // N0: each note's pin on the pages around the one in view is a button.
+        foreach (Chainpen.Core.Model.NoteItem note in editor.NotesNearCurrentPage())
+        {
+            var pin = new NotePinPeer(owner, editor, note.Id);
+            pin.AdoptBy(this);
+            children.Add(pin);
+        }
+
         return children;
     }
 
@@ -182,4 +190,60 @@ internal sealed class SignatureFieldPeer(PagesCanvas canvas, EditorViewModel edi
     protected override string GetNameCore() => Text.Format(Strings.Editor_SignatureFieldName, Field.DisplayName);
 
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
+}
+
+/// <summary>
+/// A note's pin for screen readers (N0): a button named "Note 1, Jordan Lee, open, 1 reply" that opens the note.
+/// </summary>
+internal sealed class NotePinPeer(PagesCanvas canvas, EditorViewModel editor, Chainpen.Core.Model.ItemId note) : AutomationPeer, IInvokeProvider
+{
+    private AutomationPeer? _parent;
+
+    private Chainpen.Core.Model.NoteItem? Note => editor.State.FindItem(note) as Chainpen.Core.Model.NoteItem;
+
+    public void AdoptBy(AutomationPeer parent) => _parent = parent;
+
+    public void Invoke() => editor.OpenNoteItem(note);
+
+    protected override bool TrySetParent(AutomationPeer? parent)
+    {
+        _parent = parent;
+        return true;
+    }
+
+    protected override AutomationPeer? GetParentCore() => _parent;
+
+    protected override IReadOnlyList<AutomationPeer> GetOrCreateChildrenCore() => [];
+
+    protected override string? GetNameCore() => Note is { } pin ? editor.PinName(pin) : null;
+
+    protected override string? GetAutomationIdCore() => note.ToString();
+
+    protected override string GetClassNameCore() => "NotePin";
+
+    protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Button;
+
+    protected override Rect GetBoundingRectangleCore() => Note is { } pin ? canvas.ItemBoundsInWindow(pin) ?? default : default;
+
+    protected override bool IsContentElementCore() => true;
+
+    protected override bool IsControlElementCore() => true;
+
+    protected override bool IsEnabledCore() => true;
+
+    protected override bool IsKeyboardFocusableCore() => true;
+
+    protected override bool HasKeyboardFocusCore() => editor.SelectedIds.Contains(note);
+
+    protected override void SetFocusCore() => editor.SelectOnly(note);
+
+    protected override void BringIntoViewCore() => editor.SelectOnly(note);
+
+    protected override string? GetAcceleratorKeyCore() => null;
+
+    protected override string? GetAccessKeyCore() => null;
+
+    protected override AutomationPeer? GetLabeledByCore() => null;
+
+    protected override bool ShowContextMenuCore() => false;
 }

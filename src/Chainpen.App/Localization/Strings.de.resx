@@ -890,4 +890,6 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Settings_NameOnYourNotes" xml:space="preserve"><value>Name auf Ihren Notizen</value></data>
   <data name="Settings_NameOnYourNotesDetail" xml:space="preserve"><value>Andere PDF-Apps zeigen ihn neben Ihren Notizen und Antworten. Er bleibt auf diesem Computer und wird nie aus Ihrem Konto übernommen. Leer gelassen, haben Ihre Notizen keinen Namen.</value></data>
   <data name="Notes_CloseNote" xml:space="preserve"><value>Notiz schließen</value></data>
+  <data name="Notes_EnterToOpen" xml:space="preserve"><value>Enter zum Öffnen</value></data>
+  <data name="Notes_PreviewHeading" xml:space="preserve"><value>Notiz {0} · {1}</value></data>
 </root>

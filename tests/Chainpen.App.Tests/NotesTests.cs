@@ -90,6 +90,15 @@ public sealed class NotesTests : IDisposable
         Assert.True(s.Editor.SelectNextItem(backwards: false));
         Assert.Equal("Note 1, Jordan Lee, open", s.Editor.SelectionLabel);
         Assert.StartsWith("Note 1 of 1", s.Editor.NotePosition, StringComparison.Ordinal);
+
+        // N5: the selected pin previews its words; screen readers find the pin as a button that opens the note.
+        Control canvas = s.Window.GetVisualDescendants().OfType<Control>().First(control => control.Name == "Canvas");
+        await Pump(() => canvas.GetVisualChildren().OfType<Border>().Any(border => border.IsVisible && border.Child is StackPanel panel
+            && panel.Children.OfType<TextBlock>().Any(text => text.Text == "Check the date.")));
+        Save(s.Window, "notes-n5-preview");
+        var pin = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(canvas).GetChildren()
+            .Single(peer => peer.GetName() == "Note 1, Jordan Lee, open");
+        Assert.Equal(Avalonia.Automation.Peers.AutomationControlType.Button, pin.GetAutomationControlType());
         s.Key(Key.Enter, RawInputModifiers.None);
         NoteBubble bubble = s.Bubble;
         TextBox reply = bubble.FindControl<TextBox>("ReplyBox")!;

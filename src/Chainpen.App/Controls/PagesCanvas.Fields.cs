@@ -342,6 +342,17 @@ public sealed partial class PagesCanvas
         return this.TranslatePoint(local.TopLeft, top) is { } origin ? new Rect(origin, local.Size) : null;
     }
 
+    /// <summary>Where an item is in the window, for screen readers (a note's pin, N0).</summary>
+    internal Rect? ItemBoundsInWindow(Chainpen.Core.Model.Item item)
+    {
+        if (CanvasRectOf(item) is not { } local || TopLevel.GetTopLevel(this) is not { } top)
+        {
+            return null;
+        }
+
+        return this.TranslatePoint(local.TopLeft, top) is { } origin ? new Rect(origin, local.Size) : null;
+    }
+
     /// <summary>The field under the pointer, for the hand cursor.</summary>
     private bool IsOverField(int pageIndex, Point position) =>
         _editor is not null && _editor.IsOverField(_editor.Pages[pageIndex].Id, ToPage(pageIndex, position));

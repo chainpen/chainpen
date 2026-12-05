@@ -890,4 +890,6 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Settings_NameOnYourNotes" xml:space="preserve"><value>メモに表示する名前</value></data>
   <data name="Settings_NameOnYourNotesDetail" xml:space="preserve"><value>ほかのPDFアプリではメモや返信の横に表示されます。このコンピュータに保存され、アカウント名が使われることはありません。空のままにすると名前なしで追加されます。</value></data>
   <data name="Notes_CloseNote" xml:space="preserve"><value>メモを閉じる</value></data>
+  <data name="Notes_EnterToOpen" xml:space="preserve"><value>Enterで開く</value></data>
+  <data name="Notes_PreviewHeading" xml:space="preserve"><value>メモ{0} · {1}</value></data>
 </root>
