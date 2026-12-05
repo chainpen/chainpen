@@ -19,8 +19,8 @@ by `build/make-practice-form.py`, and the practice guide quotes their wording (`
   translation changes a placeholder (`{0}`), a `Mod` shortcut token or a tool letter such as "(T)".
 - `_One` and `_Other` keys are the singular and plural of one message. Japanese uses the same text for both.
 - `Mod` becomes ⌘ on a Mac and Ctrl (German: Strg) elsewhere, so keep it as it is.
-- The toolbar collapses to fit its labels, but shorter labels keep more of it visible. Check German at the smallest
-  window (1024 × 720).
+- The toolbar collapses to fit its labels, but shorter labels keep more of it visible. Check German at 1024 × 720,
+  the narrowest window where the whole toolbar still shows its labels.
 
 German glossary: Arbeitskopie (working copy), Endfassung (final copy), exportieren, Wiederherstellungskopie, Häkchen,
 Kreuz, Unterschrift, Initialen, Formularfeld, Lücke (gap); "Sie" throughout.

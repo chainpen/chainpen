@@ -26,265 +26,272 @@
         <!-- Toolbar (FS-300): tools keep their labels; narrow windows collapse them (INTERACTION-PATTERNS §3). -->
         <Border x:Name="ToolbarBar" Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderSubtle}"
                 BorderThickness="0,0,0,1" Padding="12,8">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                    <Button Classes="tool icon" Command="{Binding UndoCommand}" AutomationProperties.Name="{x:Static l:Strings.Editor_Undo}"
-                            ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_UndoModZ}}" ToolTip.ShowOnDisabled="True">
-                        <c:StrokeIcon Data="{StaticResource IconUndo}" />
-                    </Button>
-                    <Button Classes="tool icon" Command="{Binding RedoCommand}" AutomationProperties.Name="{x:Static l:Strings.Editor_Redo}"
-                            ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_RedoModShiftZ}}" ToolTip.ShowOnDisabled="True">
-                        <c:StrokeIcon Data="{StaticResource IconRedo}" />
-                    </Button>
-                    <Button x:Name="FindButton" Classes="tool icon" Classes.on="{Binding IsFinding}" Command="{Binding OpenFindCommand}"
-                            AutomationProperties.Name="{x:Static l:Strings.Find_Find}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Find_FindInTheDocumentModF}}">
-                        <c:StrokeIcon Data="{StaticResource IconSearch}" />
-                    </Button>
-                    <Button x:Name="ShortcutsButton" Classes="tool icon" AutomationProperties.Name="{x:Static l:Strings.Common_KeyboardShortcuts}" ToolTip.Tip="{x:Static l:Strings.Common_KeyboardShortcuts}">
-                        <c:StrokeIcon Data="{StaticResource IconKeyboard}" />
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedRight">
-                                <v:ShortcutsPanel />
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
-                    <!-- Open is in the File menu (Mod+O); the toolbar keeps its room for the tools (UX review). -->
-                    <Border Classes="separator" />
-                    <!-- Save keeps the working copy; Export final copy makes the file to send (INTERACTION-PATTERNS §1). -->
-                    <Border Classes="splitButton">
-                        <StackPanel Orientation="Horizontal">
-                            <Button x:Name="SaveButton" Classes="split" Command="{Binding SaveCommand}"
-                                    ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_SaveYourWorkingCopyModS}}" AutomationProperties.Name="{x:Static l:Strings.Editor_Save}">
+            <!-- Below the width where every stage of collapsing fits, it scrolls sideways rather than overlapping. -->
+            <ScrollViewer x:Name="ToolbarScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <DockPanel x:Name="ToolbarContent">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                        <Button x:Name="UndoButton" Classes="tool icon" Command="{Binding UndoCommand}" AutomationProperties.Name="{x:Static l:Strings.Editor_Undo}"
+                                ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_UndoModZ}}" ToolTip.ShowOnDisabled="True">
+                            <c:StrokeIcon Data="{StaticResource IconUndo}" />
+                        </Button>
+                        <Button x:Name="RedoButton" Classes="tool icon" Command="{Binding RedoCommand}" AutomationProperties.Name="{x:Static l:Strings.Editor_Redo}"
+                                ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_RedoModShiftZ}}" ToolTip.ShowOnDisabled="True">
+                            <c:StrokeIcon Data="{StaticResource IconRedo}" />
+                        </Button>
+                        <Button x:Name="FindButton" Classes="tool icon" Classes.on="{Binding IsFinding}" Command="{Binding OpenFindCommand}"
+                                AutomationProperties.Name="{x:Static l:Strings.Find_Find}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Find_FindInTheDocumentModF}}">
+                            <c:StrokeIcon Data="{StaticResource IconSearch}" />
+                        </Button>
+                        <Button x:Name="ShortcutsButton" Classes="tool icon" AutomationProperties.Name="{x:Static l:Strings.Common_KeyboardShortcuts}" ToolTip.Tip="{x:Static l:Strings.Common_KeyboardShortcuts}">
+                            <c:StrokeIcon Data="{StaticResource IconKeyboard}" />
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedRight">
+                                    <v:ShortcutsPanel />
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <!-- Open is in the File menu (Mod+O); the toolbar keeps its room for the tools (UX review). -->
+                        <Border x:Name="FileSeparator" Classes="separator" />
+                        <!-- Save keeps the working copy; Export final copy makes the file to send (INTERACTION-PATTERNS §1). -->
+                        <Border x:Name="SaveGroup" Classes="splitButton">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="SaveButton" Classes="split" Command="{Binding SaveCommand}"
+                                        ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_SaveYourWorkingCopyModS}}" AutomationProperties.Name="{x:Static l:Strings.Editor_Save}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <c:StrokeIcon Data="{StaticResource IconSave}" />
+                                        <TextBlock x:Name="SaveLabel" Text="{x:Static l:Strings.Editor_Save}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Border Width="1" Background="{DynamicResource BorderControl}" />
+                                <Button x:Name="SaveMenuButton" Classes="split icon" Width="30" AutomationProperties.Name="{x:Static l:Strings.Editor_MoreSaveOptions}"
+                                        ToolTip.Tip="{x:Static l:Strings.Editor_MoreSaveOptions}">
+                                    <c:StrokeIcon Data="{StaticResource IconChevronDown}" Size="14" />
+                                    <Button.Flyout>
+                                        <Flyout Placement="BottomEdgeAlignedRight">
+                                            <StackPanel Width="380" Spacing="2">
+                                                <Button Classes="menuRow" Command="{Binding SaveCommand}" Click="OnCloseSaveMenu">
+                                                    <Grid ColumnDefinitions="26,*,Auto">
+                                                        <c:StrokeIcon Data="{StaticResource IconSave}" VerticalAlignment="Top" />
+                                                        <StackPanel Grid.Column="1" Spacing="2">
+                                                            <TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Save}" />
+                                                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                                                       Text="{x:Static l:Strings.Editor_KeepsYourEditsSoYouCan}" />
+                                                        </StackPanel>
+                                                        <Border Grid.Column="2" Classes="kbd" VerticalAlignment="Top"><TextBlock Text="{c:Keys 'Mod S'}" /></Border>
+                                                    </Grid>
+                                                </Button>
+                                                <Button Classes="menuRow" Command="{Binding SaveAsCommand}" Click="OnCloseSaveMenu">
+                                                    <Grid ColumnDefinitions="26,*,Auto">
+                                                        <c:StrokeIcon Data="{StaticResource IconFilePlus}" VerticalAlignment="Top" />
+                                                        <StackPanel Grid.Column="1" Spacing="2">
+                                                            <TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_SaveAs}" />
+                                                            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                                                                       Text="{x:Static l:Strings.Editor_SaveACopyWithANew}" />
+                                                        </StackPanel>
+                                                        <Border Grid.Column="2" Classes="kbd" VerticalAlignment="Top"><TextBlock Text="{c:Keys 'Mod Shift S'}" /></Border>
+                                                    </Grid>
+                                                </Button>
+                                                <!-- FS-610: a working copy with a signature isn't the file to send. -->
+                                                <Border Classes="signatureNote" IsVisible="{Binding ShowsSignatureReminder}">
+                                                    <Grid ColumnDefinitions="26,*">
+                                                        <c:StrokeIcon Data="{StaticResource IconWarning}" Foreground="{DynamicResource Warning}" VerticalAlignment="Top" />
+                                                        <TextBlock Grid.Column="1" FontSize="12" TextWrapping="Wrap" LineHeight="18">
+                                                            <Run FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_ThisDocumentContainsYourSignature}" />
+                                                            <Run Text="{x:Static l:Strings.Editor_YourWorkingCopyCanBeEdited}" />
+                                                        </TextBlock>
+                                                    </Grid>
+                                                </Border>
+                                            </StackPanel>
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="ExportButton" Classes="primary" Classes.guided="{Binding GuideLightsExport}" MinHeight="36" Height="36" Padding="14,0" Command="{Binding ExportCommand}"
+                                ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_MakeTheCopyToSendMod}}" AutomationProperties.Name="{x:Static l:Strings.Common_ExportFinalCopy}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconTick}" StrokeThickness="2" />
+                                <TextBlock x:Name="ExportLabel" Text="{x:Static l:Strings.Editor_ExportFinalCopy}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <!-- Edit content or Organise pages (FR-6.2, 🎨 4). -->
+                    <Border x:Name="ViewSwitch" DockPanel.Dock="Left" Classes="segments" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" Spacing="2" AutomationProperties.Name="{x:Static l:Strings.Editor_View}">
+                            <RadioButton x:Name="EditContentSwitch" Classes="segment" GroupName="view" IsChecked="{Binding IsEditingContent}"
+                                         AutomationProperties.Name="{x:Static l:Strings.Editor_EditContent}" ToolTip.Tip="{x:Static l:Strings.Editor_EditContentAddTextTicksAnd}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <c:StrokeIcon Data="{StaticResource IconSave}" />
-                                    <TextBlock x:Name="SaveLabel" Text="{x:Static l:Strings.Editor_Save}" VerticalAlignment="Center" />
+                                    <c:StrokeIcon Data="{StaticResource IconEditContent}" Size="16" />
+                                    <TextBlock x:Name="EditContentLabel" Text="{x:Static l:Strings.Editor_EditContent}" VerticalAlignment="Center" />
                                 </StackPanel>
-                            </Button>
-                            <Border Width="1" Background="{DynamicResource BorderControl}" />
-                            <Button x:Name="SaveMenuButton" Classes="split icon" Width="30" AutomationProperties.Name="{x:Static l:Strings.Editor_MoreSaveOptions}"
-                                    ToolTip.Tip="{x:Static l:Strings.Editor_MoreSaveOptions}">
-                                <c:StrokeIcon Data="{StaticResource IconChevronDown}" Size="14" />
-                                <Button.Flyout>
-                                    <Flyout Placement="BottomEdgeAlignedRight">
-                                        <StackPanel Width="380" Spacing="2">
-                                            <Button Classes="menuRow" Command="{Binding SaveCommand}" Click="OnCloseSaveMenu">
-                                                <Grid ColumnDefinitions="26,*,Auto">
-                                                    <c:StrokeIcon Data="{StaticResource IconSave}" VerticalAlignment="Top" />
-                                                    <StackPanel Grid.Column="1" Spacing="2">
-                                                        <TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Save}" />
-                                                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                                                                   Text="{x:Static l:Strings.Editor_KeepsYourEditsSoYouCan}" />
-                                                    </StackPanel>
-                                                    <Border Grid.Column="2" Classes="kbd" VerticalAlignment="Top"><TextBlock Text="{c:Keys 'Mod S'}" /></Border>
-                                                </Grid>
-                                            </Button>
-                                            <Button Classes="menuRow" Command="{Binding SaveAsCommand}" Click="OnCloseSaveMenu">
-                                                <Grid ColumnDefinitions="26,*,Auto">
-                                                    <c:StrokeIcon Data="{StaticResource IconFilePlus}" VerticalAlignment="Top" />
-                                                    <StackPanel Grid.Column="1" Spacing="2">
-                                                        <TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_SaveAs}" />
-                                                        <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                                                                   Text="{x:Static l:Strings.Editor_SaveACopyWithANew}" />
-                                                    </StackPanel>
-                                                    <Border Grid.Column="2" Classes="kbd" VerticalAlignment="Top"><TextBlock Text="{c:Keys 'Mod Shift S'}" /></Border>
-                                                </Grid>
-                                            </Button>
-                                            <!-- FS-610: a working copy with a signature isn't the file to send. -->
-                                            <Border Classes="signatureNote" IsVisible="{Binding ShowsSignatureReminder}">
-                                                <Grid ColumnDefinitions="26,*">
-                                                    <c:StrokeIcon Data="{StaticResource IconWarning}" Foreground="{DynamicResource Warning}" VerticalAlignment="Top" />
-                                                    <TextBlock Grid.Column="1" FontSize="12" TextWrapping="Wrap" LineHeight="18">
-                                                        <Run FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_ThisDocumentContainsYourSignature}" />
-                                                        <Run Text="{x:Static l:Strings.Editor_YourWorkingCopyCanBeEdited}" />
-                                                    </TextBlock>
-                                                </Grid>
-                                            </Border>
-                                        </StackPanel>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
+                            </RadioButton>
+                            <RadioButton x:Name="OrganiseSwitch" Classes="segment" GroupName="view" IsChecked="{Binding IsOrganising}"
+                                         AutomationProperties.Name="{x:Static l:Strings.Editor_OrganisePages}" ToolTip.Tip="{x:Static l:Strings.Editor_OrganisePagesReorderRotateDuplicateAnd}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <c:StrokeIcon Data="{StaticResource IconOrganise}" Size="16" />
+                                    <TextBlock x:Name="OrganiseLabel" Text="{x:Static l:Strings.Editor_OrganisePages}" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
                         </StackPanel>
                     </Border>
-                    <Button x:Name="ExportButton" Classes="primary" Classes.guided="{Binding GuideLightsExport}" MinHeight="36" Height="36" Padding="14,0" Command="{Binding ExportCommand}"
-                            ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_MakeTheCopyToSendMod}}" AutomationProperties.Name="{x:Static l:Strings.Common_ExportFinalCopy}">
+                    <Button DockPanel.Dock="Left" Classes="chip" IsVisible="{Binding IsOrganising}" Click="OnAddPages" VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static l:Strings.Editor_AddPagesFromPDFsOrImages}" AutomationProperties.Name="{x:Static l:Strings.Editor_AddPages}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconTick}" StrokeThickness="2" />
-                            <TextBlock x:Name="ExportLabel" Text="{x:Static l:Strings.Editor_ExportFinalCopy}" VerticalAlignment="Center" />
+                            <c:StrokeIcon Data="{StaticResource IconFilePlus}" />
+                            <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Editor_AddPages}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
-                </StackPanel>
-                <!-- Edit content or Organise pages (FR-6.2, 🎨 4). -->
-                <Border DockPanel.Dock="Left" Classes="segments" Margin="0,0,10,0" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal" Spacing="2" AutomationProperties.Name="{x:Static l:Strings.Editor_View}">
-                        <RadioButton x:Name="EditContentSwitch" Classes="segment" GroupName="view" IsChecked="{Binding IsEditingContent}"
-                                     AutomationProperties.Name="{x:Static l:Strings.Editor_EditContent}" ToolTip.Tip="{x:Static l:Strings.Editor_EditContentAddTextTicksAnd}">
+                    <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="4" AutomationProperties.Name="{x:Static l:Strings.Editor_Tools}" IsEnabled="{Binding CanEdit}"
+                                IsVisible="{Binding IsEditingContent}">
+                        <ToggleButton Classes="tool icon" IsChecked="{Binding IsPagesPanelVisible}"
+                                      AutomationProperties.Name="{x:Static l:Strings.Editor_ShowOrHidePages}" ToolTip.Tip="{x:Static l:Strings.Editor_PagesPanel}">
+                            <c:StrokeIcon Data="{StaticResource IconPages}" />
+                        </ToggleButton>
+                        <Border Classes="separator" />
+                        <Button Classes="tool" Classes.on="{Binding IsSelectTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Select}" AutomationProperties.Name="{x:Static l:Strings.Editor_Select}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_SelectMoveAndResizeWhatYouve}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <c:StrokeIcon Data="{StaticResource IconEditContent}" Size="16" />
-                                <TextBlock x:Name="EditContentLabel" Text="{x:Static l:Strings.Editor_EditContent}" VerticalAlignment="Center" />
+                                <c:StrokeIcon Data="{StaticResource IconSelect}" />
+                                <TextBlock Classes="collapsible" Text="{x:Static l:Strings.Editor_Select}" VerticalAlignment="Center" />
                             </StackPanel>
-                        </RadioButton>
-                        <RadioButton x:Name="OrganiseSwitch" Classes="segment" GroupName="view" IsChecked="{Binding IsOrganising}"
-                                     AutomationProperties.Name="{x:Static l:Strings.Editor_OrganisePages}" ToolTip.Tip="{x:Static l:Strings.Editor_OrganisePagesReorderRotateDuplicateAnd}">
+                        </Button>
+                        <Button Classes="tool" Classes.on="{Binding IsTextTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Text}" AutomationProperties.Name="{x:Static l:Strings.Editor_Text}"
+                                Classes.guided="{Binding GuideLightsText}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_ClickOnThePageAndType}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
-                                <c:StrokeIcon Data="{StaticResource IconOrganise}" Size="16" />
-                                <TextBlock x:Name="OrganiseLabel" Text="{x:Static l:Strings.Editor_OrganisePages}" VerticalAlignment="Center" />
+                                <c:StrokeIcon Data="{StaticResource IconText}" />
+                                <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Editor_Text}" VerticalAlignment="Center" />
                             </StackPanel>
-                        </RadioButton>
+                        </Button>
+                        <Button Classes="tool" Classes.on="{Binding IsTickTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Tick}" AutomationProperties.Name="{x:Static l:Strings.Editor_Tick}"
+                                Classes.guided="{Binding GuideLightsTick}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_ClickBoxesToTickThemC}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconTick}" />
+                                <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Editor_Tick}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tool" Classes.on="{Binding IsCrossTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Cross}" AutomationProperties.Name="{x:Static l:Strings.Editor_Cross}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_ClickBoxesToCrossThemX}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconCross}" />
+                                <TextBlock Classes="collapsibleLate" Text="{x:Static l:Strings.Editor_Cross}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="DateButton" Classes="tool" Classes.on="{Binding IsDateTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Date}" AutomationProperties.Name="{x:Static l:Strings.Editor_Date}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_ClickToAddTodaysDateD}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconDate}" />
+                                <TextBlock Classes="collapsibleLate" Text="{x:Static l:Strings.Editor_Date}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <!-- Sign and Initials are a click each (UX review 7): the dialog then makes that one kind. -->
+                        <Button Classes="tool" Classes.on="{Binding IsSignTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Sign}" AutomationProperties.Name="{x:Static l:Strings.Editor_Sign}"
+                                Classes.guided="{Binding GuideLightsSign}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_AddYourSignatureS}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconSign}" />
+                                <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Editor_Sign}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Classes="tool" Command="{Binding AddInitialsCommand}" AutomationProperties.Name="{x:Static l:Strings.Editor_Initials}"
+                                ToolTip.Tip="{x:Static l:Strings.Common_AddYourInitials}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconInitials}" />
+                                <TextBlock x:Name="InitialsLabel" Text="{x:Static l:Strings.Editor_Initials}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="ShapesButton" Classes="tool" Classes.on="{Binding IsShapeTool}" AutomationProperties.Name="{x:Static l:Strings.Editor_Shapes}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_RectangleEllipseLineArrowHighlightOr}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconShapes}" />
+                                <TextBlock Text="{x:Static l:Strings.Editor_Shapes}" VerticalAlignment="Center" />
+                                <c:StrokeIcon Data="{StaticResource IconChevronDown}" Size="12" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Rectangle}">
+                                        <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconRectangle}" /></MenuItem.Icon>
+                                        <MenuItem.Header>
+                                            <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Rectangle}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_DrawABoxAroundSomething}" /></StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Ellipse}">
+                                        <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconEllipse}" /></MenuItem.Icon>
+                                        <MenuItem.Header>
+                                            <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Ellipse}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_CircleAWordOrAnswer}" /></StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Line}">
+                                        <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconLine}" /></MenuItem.Icon>
+                                        <MenuItem.Header>
+                                            <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Line}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_StrikeThroughOrUnderline}" /></StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Arrow}">
+                                        <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconArrow}" /></MenuItem.Icon>
+                                        <MenuItem.Header>
+                                            <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Arrow}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_PointToSomething}" /></StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Highlight}">
+                                        <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconHighlight}" /></MenuItem.Icon>
+                                        <MenuItem.Header>
+                                            <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Highlight}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_SeeThroughYellowOverText}" /></StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Whiteout}">
+                                        <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconWhiteout}" /></MenuItem.Icon>
+                                        <MenuItem.Header>
+                                            <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Whiteout}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_CoverAndRemoveGoneFromThe}" /></StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="DrawButton" Classes="tool" Classes.on="{Binding IsDrawTool}" Command="{Binding SelectToolCommand}"
+                                CommandParameter="{x:Static vm:EditorTool.Draw}" AutomationProperties.Name="{x:Static l:Strings.Common_Draw}"
+                                ToolTip.Tip="{x:Static l:Strings.Editor_DrawFreelyWithAPenP}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconDraw}" />
+                                <TextBlock Text="{x:Static l:Strings.Common_Draw}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <!-- Narrow windows: Shapes and Draw move in here (S2). -->
+                        <Button x:Name="MoreButton" Classes="tool" IsVisible="False" AutomationProperties.Name="{x:Static l:Strings.Editor_MoreTools}" ToolTip.Tip="{x:Static l:Strings.Editor_MoreTools}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:StrokeIcon Data="{StaticResource IconMore}" />
+                                <TextBlock x:Name="MoreLabel" Text="{x:Static l:Strings.Editor_More}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem Header="{x:Static l:Strings.Editor_Rectangle}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Rectangle}" />
+                                    <MenuItem Header="{x:Static l:Strings.Editor_Ellipse}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Ellipse}" />
+                                    <MenuItem Header="{x:Static l:Strings.Editor_Line}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Line}" />
+                                    <MenuItem Header="{x:Static l:Strings.Editor_Arrow}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Arrow}" />
+                                    <MenuItem Header="{x:Static l:Strings.Editor_Highlight}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Highlight}" />
+                                    <MenuItem Header="{x:Static l:Strings.Editor_Whiteout}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Whiteout}" />
+                                    <Separator />
+                                    <MenuItem Header="{x:Static l:Strings.Common_Draw}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Draw}" />
+                                    <MenuItem x:Name="MoreDateItem" IsVisible="False" Header="{x:Static l:Strings.Editor_TodaysDate}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Date}" />
+                                    <MenuItem x:Name="MoreFindItem" IsVisible="False" Header="{c:Keys {x:Static l:Strings.Find_FindModF}}" Command="{Binding OpenFindCommand}" />
+                                    <Separator x:Name="MoreFileSeparator" IsVisible="False" />
+                                    <MenuItem x:Name="MoreSaveItem" IsVisible="False" Header="{x:Static l:Strings.Editor_Save}" Command="{Binding SaveCommand}" />
+                                    <MenuItem x:Name="MoreSaveAsItem" IsVisible="False" Header="{x:Static l:Strings.Editor_SaveAs}" Command="{Binding SaveAsCommand}" />
+                                    <MenuItem x:Name="MoreExportItem" IsVisible="False" Header="{x:Static l:Strings.Common_ExportFinalCopy}" Command="{Binding ExportCommand}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                     </StackPanel>
-                </Border>
-                <Button DockPanel.Dock="Left" Classes="chip" IsVisible="{Binding IsOrganising}" Click="OnAddPages" VerticalAlignment="Center"
-                        ToolTip.Tip="{x:Static l:Strings.Editor_AddPagesFromPDFsOrImages}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <c:StrokeIcon Data="{StaticResource IconFilePlus}" />
-                        <TextBlock Text="{x:Static l:Strings.Editor_AddPages}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="4" AutomationProperties.Name="{x:Static l:Strings.Editor_Tools}" IsEnabled="{Binding CanEdit}"
-                            IsVisible="{Binding IsEditingContent}">
-                    <ToggleButton Classes="tool icon" IsChecked="{Binding IsPagesPanelVisible}"
-                                  AutomationProperties.Name="{x:Static l:Strings.Editor_ShowOrHidePages}" ToolTip.Tip="{x:Static l:Strings.Editor_PagesPanel}">
-                        <c:StrokeIcon Data="{StaticResource IconPages}" />
-                    </ToggleButton>
-                    <Border Classes="separator" />
-                    <Button Classes="tool" Classes.on="{Binding IsSelectTool}" Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static vm:EditorTool.Select}" AutomationProperties.Name="{x:Static l:Strings.Editor_Select}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_SelectMoveAndResizeWhatYouve}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconSelect}" />
-                            <TextBlock Classes="collapsible" Text="{x:Static l:Strings.Editor_Select}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="tool" Classes.on="{Binding IsTextTool}" Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static vm:EditorTool.Text}" AutomationProperties.Name="{x:Static l:Strings.Editor_Text}"
-                            Classes.guided="{Binding GuideLightsText}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_ClickOnThePageAndType}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconText}" />
-                            <TextBlock Text="{x:Static l:Strings.Editor_Text}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="tool" Classes.on="{Binding IsTickTool}" Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static vm:EditorTool.Tick}" AutomationProperties.Name="{x:Static l:Strings.Editor_Tick}"
-                            Classes.guided="{Binding GuideLightsTick}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_ClickBoxesToTickThemC}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconTick}" />
-                            <TextBlock Text="{x:Static l:Strings.Editor_Tick}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="tool" Classes.on="{Binding IsCrossTool}" Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static vm:EditorTool.Cross}" AutomationProperties.Name="{x:Static l:Strings.Editor_Cross}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_ClickBoxesToCrossThemX}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconCross}" />
-                            <TextBlock Classes="collapsibleLate" Text="{x:Static l:Strings.Editor_Cross}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="DateButton" Classes="tool" Classes.on="{Binding IsDateTool}" Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static vm:EditorTool.Date}" AutomationProperties.Name="{x:Static l:Strings.Editor_Date}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_ClickToAddTodaysDateD}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconDate}" />
-                            <TextBlock Classes="collapsibleLate" Text="{x:Static l:Strings.Editor_Date}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <!-- Sign and Initials are a click each (UX review 7): the dialog then makes that one kind. -->
-                    <Button Classes="tool" Classes.on="{Binding IsSignTool}" Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static vm:EditorTool.Sign}" AutomationProperties.Name="{x:Static l:Strings.Editor_Sign}"
-                            Classes.guided="{Binding GuideLightsSign}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_AddYourSignatureS}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconSign}" />
-                            <TextBlock Text="{x:Static l:Strings.Editor_Sign}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button Classes="tool" Command="{Binding AddInitialsCommand}" AutomationProperties.Name="{x:Static l:Strings.Editor_Initials}"
-                            ToolTip.Tip="{x:Static l:Strings.Common_AddYourInitials}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconInitials}" />
-                            <TextBlock x:Name="InitialsLabel" Text="{x:Static l:Strings.Editor_Initials}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <Button x:Name="ShapesButton" Classes="tool" Classes.on="{Binding IsShapeTool}" AutomationProperties.Name="{x:Static l:Strings.Editor_Shapes}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_RectangleEllipseLineArrowHighlightOr}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconShapes}" />
-                            <TextBlock Text="{x:Static l:Strings.Editor_Shapes}" VerticalAlignment="Center" />
-                            <c:StrokeIcon Data="{StaticResource IconChevronDown}" Size="12" />
-                        </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Rectangle}">
-                                    <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconRectangle}" /></MenuItem.Icon>
-                                    <MenuItem.Header>
-                                        <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Rectangle}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_DrawABoxAroundSomething}" /></StackPanel>
-                                    </MenuItem.Header>
-                                </MenuItem>
-                                <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Ellipse}">
-                                    <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconEllipse}" /></MenuItem.Icon>
-                                    <MenuItem.Header>
-                                        <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Ellipse}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_CircleAWordOrAnswer}" /></StackPanel>
-                                    </MenuItem.Header>
-                                </MenuItem>
-                                <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Line}">
-                                    <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconLine}" /></MenuItem.Icon>
-                                    <MenuItem.Header>
-                                        <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Line}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_StrikeThroughOrUnderline}" /></StackPanel>
-                                    </MenuItem.Header>
-                                </MenuItem>
-                                <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Arrow}">
-                                    <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconArrow}" /></MenuItem.Icon>
-                                    <MenuItem.Header>
-                                        <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Arrow}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_PointToSomething}" /></StackPanel>
-                                    </MenuItem.Header>
-                                </MenuItem>
-                                <Separator />
-                                <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Highlight}">
-                                    <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconHighlight}" /></MenuItem.Icon>
-                                    <MenuItem.Header>
-                                        <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Highlight}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_SeeThroughYellowOverText}" /></StackPanel>
-                                    </MenuItem.Header>
-                                </MenuItem>
-                                <MenuItem Classes="described" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Whiteout}">
-                                    <MenuItem.Icon><c:StrokeIcon Data="{StaticResource IconWhiteout}" /></MenuItem.Icon>
-                                    <MenuItem.Header>
-                                        <StackPanel><TextBlock FontWeight="SemiBold" Text="{x:Static l:Strings.Editor_Whiteout}" /><TextBlock Classes="muted" FontSize="12" Text="{x:Static l:Strings.Editor_CoverAndRemoveGoneFromThe}" /></StackPanel>
-                                    </MenuItem.Header>
-                                </MenuItem>
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                    <Button x:Name="DrawButton" Classes="tool" Classes.on="{Binding IsDrawTool}" Command="{Binding SelectToolCommand}"
-                            CommandParameter="{x:Static vm:EditorTool.Draw}" AutomationProperties.Name="{x:Static l:Strings.Common_Draw}"
-                            ToolTip.Tip="{x:Static l:Strings.Editor_DrawFreelyWithAPenP}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconDraw}" />
-                            <TextBlock Text="{x:Static l:Strings.Common_Draw}" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <!-- Narrow windows: Shapes and Draw move in here (S2). -->
-                    <Button x:Name="MoreButton" Classes="tool" IsVisible="False" AutomationProperties.Name="{x:Static l:Strings.Editor_MoreTools}" ToolTip.Tip="{x:Static l:Strings.Editor_MoreTools}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <c:StrokeIcon Data="{StaticResource IconMore}" />
-                            <TextBlock x:Name="MoreLabel" Text="{x:Static l:Strings.Editor_More}" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                <MenuItem Header="{x:Static l:Strings.Editor_Rectangle}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Rectangle}" />
-                                <MenuItem Header="{x:Static l:Strings.Editor_Ellipse}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Ellipse}" />
-                                <MenuItem Header="{x:Static l:Strings.Editor_Line}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Line}" />
-                                <MenuItem Header="{x:Static l:Strings.Editor_Arrow}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Arrow}" />
-                                <MenuItem Header="{x:Static l:Strings.Editor_Highlight}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Highlight}" />
-                                <MenuItem Header="{x:Static l:Strings.Editor_Whiteout}" Command="{Binding ChooseShapeCommand}" CommandParameter="{x:Static m:ShapeKind.Whiteout}" />
-                                <Separator />
-                                <MenuItem Header="{x:Static l:Strings.Common_Draw}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Draw}" />
-                                <MenuItem x:Name="MoreDateItem" IsVisible="False" Header="{x:Static l:Strings.Editor_TodaysDate}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Date}" />
-                                <MenuItem x:Name="MoreFindItem" IsVisible="False" Header="{c:Keys {x:Static l:Strings.Find_FindModF}}" Command="{Binding OpenFindCommand}" />
-                            </MenuFlyout>
-                        </Button.Flyout>
-                    </Button>
-                </StackPanel>
-            </DockPanel>
+                </DockPanel>
+            </ScrollViewer>
         </Border>
 
         <!-- The bar under the toolbar (FS-310): always the same height, so the page never jumps. -->

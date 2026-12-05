@@ -12,6 +12,7 @@ The first time you open Chainpen, the start screen offers **Try it with a practi
 - PDFs, JPGs, PNGs and other pictures all work. Several files open as one document, in the order you chose.
 - If a document is already open, Chainpen asks whether to add the pages to it or open them in a new window. It never replaces what you're working on.
 - If the file's owner protected it against changes, Chainpen says so and asks: **View only**, **Edit anyway** (if you're allowed to fill it in), or **Don't open**. In View only, nothing can be added or saved until you choose **Edit anyway** in the bar above the page.
+- The window can be as small as 400 × 400. In a narrow one the toolbar shows icons only, keeps Undo, Redo, Save and Export in the menus (Save and Export are also under **More**), and the Pages panel hides to leave room for the page; **View › Show or hide pages** brings it back.
 
 ## Find words
 

@@ -201,7 +201,41 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public PageSize DisplaySizeOf(PageEntry entry) => Source.GetPage(entry.SourceIndex).DisplaySize.Turned(entry.Rotation);
 
     [RelayCommand]
-    private void TogglePagesPanel() => IsPagesPanelVisible = !IsPagesPanelVisible;
+    private void TogglePagesPanel()
+    {
+        // Shown or hidden by hand in a narrow window, it stays that way when the window widens again.
+        _pagesPanelBeforeNarrow = null;
+        IsPagesPanelVisible = !IsPagesPanelVisible;
+    }
+
+    private bool _isWindowNarrow;
+
+    // Whether the Pages panel was showing when the window became narrow, to put back when it widens.
+    private bool? _pagesPanelBeforeNarrow;
+
+    /// <summary>
+    /// A narrow window hides the Pages panel to leave room for the page, and a wide one shows it again if it was showing.
+    /// View → Show or hide pages still shows it in a narrow window.
+    /// </summary>
+    public void SetWindowNarrow(bool isNarrow)
+    {
+        if (isNarrow == _isWindowNarrow)
+        {
+            return;
+        }
+
+        _isWindowNarrow = isNarrow;
+        if (isNarrow)
+        {
+            _pagesPanelBeforeNarrow = IsPagesPanelVisible;
+            IsPagesPanelVisible = false;
+        }
+        else if (_pagesPanelBeforeNarrow is { } before)
+        {
+            _pagesPanelBeforeNarrow = null;
+            IsPagesPanelVisible = before;
+        }
+    }
 
     [RelayCommand]
     private void GoToPage(int number)

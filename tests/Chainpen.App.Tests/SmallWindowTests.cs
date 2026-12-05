@@ -13,10 +13,12 @@ namespace Chainpen.App.Tests;
 /// <summary>FS-709 (S5): on a short window, tall dialogs scroll their middle and keep their buttons in reach.</summary>
 public sealed class SmallWindowTests
 {
-    [AvaloniaFact]
-    public async Task Export_and_signature_dialogs_keep_their_buttons_inside_a_short_window()
+    [AvaloniaTheory]
+    [InlineData(1024, 600)]
+    [InlineData(400, 400)]
+    public async Task Export_and_signature_dialogs_keep_their_buttons_inside_a_short_window(int width, int height)
     {
-        var window = new MainWindow(isFirstLaunch: false, []) { Width = 1024, Height = 600 };
+        var window = new MainWindow(isFirstLaunch: false, []) { Width = width, Height = height };
         window.Show();
         try
         {
@@ -31,15 +33,20 @@ public sealed class SmallWindowTests
             editor.ExportCommand.Execute(null);
             await Pump(() => DialogOf(window) is ExportDialog);
             await Pump(() => true);
-            Save(window, "fs709-export-short-window");
+            Save(window, $"fs709-export-{width}x{height}");
             AssertInside(window, ButtonIn(DialogOf(window)!, "Export final copy"));
+
+            // The final copy's size shows when there's room beside the buttons and goes, rather than being cut short,
+            // when there isn't.
+            TextBlock size = DialogOf(window)!.FindControl<TextBlock>("SizeText")!;
+            Assert.Equal(width >= 1024, size.IsVisible);
             Click(DialogOf(window)!, "Keep editing");
             await Pump(() => DialogOf(window) is null);
 
             var choosing = window.ChooseSignatureAsync();
             await Pump(() => DialogOf(window) is SignatureDialog);
             await Pump(() => true);
-            Save(window, "fs709-signature-short-window");
+            Save(window, $"fs709-signature-{width}x{height}");
             AssertInside(window, ButtonIn(DialogOf(window)!, "Cancel"));
             Click(DialogOf(window)!, "Cancel");
             await choosing;
@@ -135,12 +142,102 @@ public sealed class SmallWindowTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task Down_to_the_smallest_window_the_toolbar_fits_by_moving_to_icons_and_the_menus()
+    {
+        // The window can shrink to 400 × 400. Below 1024 px the toolbar goes to icons only and drops what the menus
+        // have; at 400 px it still fits without scrolling (it would scroll sideways rather than overlap).
+        var window = new MainWindow(isFirstLaunch: false, []) { Width = 1024, Height = 720 };
+        try
+        {
+            window.Show();
+            await window.OpenPathsAsync([TestFiles.Sample("sample-form.pdf")]);
+            await Pump(() => window.DataContext is MainWindowViewModel { Editor: { IsLoading: false } });
+            var problems = new List<string>();
+            for (double width = 1008; width >= 400; width -= 16)
+            {
+                window.Width = width;
+                await Pump(() => true);
+                problems.AddRange(ToolbarProblems(window, $"{width}px"));
+            }
+
+            window.Width = 400;
+            window.Height = 400;
+            await Pump(() => true);
+            Save(window, "toolbar-400x400");
+            Assert.True(problems.Count == 0, string.Join("; ", problems));
+            ScrollViewer toolbar = window.GetVisualDescendants().OfType<ScrollViewer>().First(viewer => viewer.Name == "ToolbarScroll");
+            Assert.True(toolbar.Extent.Width <= toolbar.Viewport.Width + 0.5, "At 400 px the icon-only toolbar should fit without scrolling.");
+
+            // The view switch, Undo and Redo have gone to the menus, and Save and Export into More.
+            EditorView view = window.GetVisualDescendants().OfType<EditorView>().First();
+            Control Named(string name) => view.FindControl<Control>(name)!;
+            Assert.False(Named("ViewSwitch").IsVisible);
+            Assert.False(Named("UndoButton").IsVisible);
+            Assert.False(Named("ExportButton").IsVisible);
+            Assert.True(Named("MoreExportItem").IsVisible);
+            Assert.True(Named("MoreSaveItem").IsVisible);
+
+            // It goes no smaller.
+            window.Width = 300;
+            window.Height = 300;
+            await Pump(() => true);
+            Assert.True(window.Bounds.Width >= 400 - 0.5 && window.Bounds.Height >= 400 - 0.5, $"The window shrank to {window.Bounds.Size}.");
+        }
+        finally
+        {
+            window.CloseWithoutAsking();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_narrow_window_hides_the_Pages_panel_and_a_wide_one_brings_it_back()
+    {
+        var window = new MainWindow(isFirstLaunch: false, []) { Width = 1024, Height = 720 };
+        try
+        {
+            window.Show();
+            await window.OpenPathsAsync([TestFiles.Sample("sample-form.pdf")]);
+            await Pump(() => window.DataContext is MainWindowViewModel { Editor: { IsLoading: false } });
+            EditorViewModel editor = Editor(window);
+            Assert.True(editor.ShowsPagesPanel);
+
+            window.Width = 600;
+            await Pump(() => !editor.ShowsPagesPanel);
+            window.Width = 1024;
+            await Pump(() => editor.ShowsPagesPanel);
+
+            // Hidden by hand first, it stays hidden when the window widens again.
+            editor.TogglePagesPanelCommand.Execute(null);
+            window.Width = 600;
+            await Pump(() => true);
+            window.Width = 1024;
+            await Pump(() => true);
+            Assert.False(editor.ShowsPagesPanel);
+
+            // Shown by hand while narrow (View → Show or hide pages), it stays shown.
+            window.Width = 600;
+            await Pump(() => true);
+            editor.TogglePagesPanelCommand.Execute(null);
+            Assert.True(editor.ShowsPagesPanel);
+            window.Width = 640;
+            await Pump(() => true);
+            Assert.True(editor.ShowsPagesPanel);
+        }
+        finally
+        {
+            window.CloseWithoutAsking();
+        }
+    }
+
     /// <summary>Toolbar buttons that run off the window or overlap another, described with this label.</summary>
     private static IEnumerable<string> ToolbarProblems(Window window, string label)
     {
         Control toolbar = window.GetVisualDescendants().OfType<Border>().First(border => border.Name == "ToolbarBar");
+        // The scroll bar's own arrow buttons aren't toolbar buttons.
         Rect[] buttons = [.. toolbar.GetVisualDescendants().OfType<Button>()
-            .Where(control => control.IsEffectivelyVisible && control.Bounds.Width > 0)
+            .Where(control => control.IsEffectivelyVisible && control.Bounds.Width > 0
+                && !control.GetVisualAncestors().OfType<Avalonia.Controls.Primitives.ScrollBar>().Any())
             .Select(control => new Rect(control.TranslatePoint(default, window)!.Value, control.Bounds.Size))];
         for (int i = 0; i < buttons.Length; i++)
         {
@@ -190,9 +287,13 @@ public sealed class SmallWindowTests
 
     private static void AssertInside(Window window, Button button)
     {
+        Point? topLeft = button.TranslatePoint(default, window);
         Point? bottomRight = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), window);
+        Assert.NotNull(topLeft);
         Assert.NotNull(bottomRight);
         Assert.True(bottomRight.Value.Y <= window.Bounds.Height, $"button bottom {bottomRight.Value.Y:0} is below the window ({window.Bounds.Height:0})");
+        Assert.True(topLeft.Value.X >= 0 && bottomRight.Value.X <= window.Bounds.Width,
+            $"button runs from x {topLeft.Value.X:0} to {bottomRight.Value.X:0}, outside the window ({window.Bounds.Width:0})");
     }
 
     private static Button ButtonIn(Control root, string content) =>

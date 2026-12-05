@@ -48,9 +48,13 @@ public partial class EditorView : UserControl
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDrop);
         DragDrop.SetAllowDrop(this, true);
+
+        // In a window too narrow for the whole toolbar it scrolls, so a button reached by Tab is scrolled into view.
+        ToolbarScroll.AddHandler(GotFocusEvent, (_, args) => (args.Source as Control)?.BringIntoView());
         SizeChanged += (_, args) =>
         {
             CollapseToolbar(args.NewSize.Width);
+            _editor?.SetWindowNarrow(args.NewSize.Width < NarrowWidth);
             PlaceGuideArrow();
         };
     }
@@ -102,7 +106,10 @@ public partial class EditorView : UserControl
             Avalonia.Threading.DispatcherPriority.Background);
 
     /// <summary>The last stage of <see cref="ApplyCollapse"/>, with everything collapsed for the smallest window.</summary>
-    private const int MostCollapsed = 5;
+    private const int MostCollapsed = 9;
+
+    /// <summary>Below this width the Pages panel hides, so the page keeps at least about 500 px beside a default panel.</summary>
+    private const double NarrowWidth = 720;
 
     /// <summary>Room kept free at the end of the toolbar, so it never looks crammed just before the next stage.</summary>
     private const double ToolbarSlack = 8;
@@ -137,7 +144,7 @@ public partial class EditorView : UserControl
     {
         // Measured rather than at fixed widths, so it suits every language: German labels collapse sooner, Japanese
         // ones later. Each stage collapses a little more until the toolbar fits.
-        if (width <= 0 || ToolbarBar.Child is not { } content)
+        if (width <= 0 || ToolbarContent is not { } content)
         {
             return;
         }
@@ -165,7 +172,9 @@ public partial class EditorView : UserControl
     /// Stage 1: the Edit content / Organise pages switch shows icons and Export is shortened. 2: Select, Rotate left and
     /// Rotate right become icons and Keyboard shortcuts goes (it's in the Help menu). 3: Cross and Date become icons
     /// and Shapes and Draw move into More. 4: Date joins them in More, so Sign's arrow fits. 5: for the smallest windows
-    /// in longer languages, Initials, More and Save become icons too (they keep their accessible names).
+    /// in longer languages, Initials, More and Save become icons too (they keep their accessible names). 6: every label goes,
+    /// Text, Tick, Sign and Export too. 7: the Edit content / Organise pages switch goes (it's in the View menu). 8: Undo
+    /// and Redo go (Edit menu, Mod+Z). 9: Save, Save as and Export final copy move into More. Narrower, it scrolls.
     /// </summary>
     private void ApplyCollapse(int stage)
     {
@@ -188,6 +197,10 @@ public partial class EditorView : UserControl
             {
                 label.IsVisible = stage < 3;
             }
+            else if (label.Classes.Contains("collapsibleLast"))
+            {
+                label.IsVisible = stage < 6;
+            }
         }
 
         ShortcutsButton.IsVisible = stage < 2;
@@ -202,6 +215,9 @@ public partial class EditorView : UserControl
         MoreLabel.IsVisible = !isLeastRoom;
         SaveLabel.IsVisible = !isLeastRoom;
 
+        // Then every label goes, Text, Tick, Sign and Export too, before anything leaves the toolbar.
+        ExportLabel.IsVisible = stage < 6;
+
         bool isDateInMore = stage >= 4;
         DateButton.IsVisible = !isDateInMore;
         MoreDateItem.IsVisible = isDateInMore;
@@ -209,6 +225,22 @@ public partial class EditorView : UserControl
         // Find goes there too, so More doesn't run into Undo; Mod+F and Edit → Find… work at every width.
         FindButton.IsVisible = !isDateInMore;
         MoreFindItem.IsVisible = isDateInMore;
+
+        // Below that, controls the menus already have go before the toolbar has to scroll: View → Edit content and
+        // Organise pages, then Edit → Undo and Redo (and their shortcuts).
+        ViewSwitch.IsVisible = stage < 7;
+        UndoButton.IsVisible = stage < 8;
+        RedoButton.IsVisible = stage < 8;
+
+        // Last, Save and Export move into More (they're in the File menu too, with Mod+S and Mod+E).
+        bool isFileInMore = stage >= 9;
+        SaveGroup.IsVisible = !isFileInMore;
+        FileSeparator.IsVisible = !isFileInMore;
+        ExportButton.IsVisible = !isFileInMore;
+        MoreFileSeparator.IsVisible = isFileInMore;
+        MoreSaveItem.IsVisible = isFileInMore;
+        MoreSaveAsItem.IsVisible = isFileInMore;
+        MoreExportItem.IsVisible = isFileInMore;
     }
 
     private readonly Dictionary<Control, (string Plain, string Letter)> _toolTips = [];
@@ -295,6 +327,10 @@ public partial class EditorView : UserControl
         editor.FindClosed += OnFindClosed;
         editor.PageSelectionChanged += SyncListSelection;
         editor.PagesChanged += SyncListSelection;
+        if (Bounds.Width > 0)
+        {
+            editor.SetWindowNarrow(Bounds.Width < NarrowWidth);
+        }
     }
 
     /// <summary>

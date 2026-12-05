@@ -11,6 +11,9 @@ namespace Chainpen.App.Views;
 /// <summary>Export final copy (FS-608, 🎨 6): the name, the folder, the size, and whether to save the working copy too.</summary>
 public partial class ExportDialog : UserControl
 {
+    // Space kept between the size note and the buttons.
+    private const double SizeTextGap = 12;
+
     private readonly TaskCompletionSource<ExportDecision?> _result = new();
     private readonly ExportRequest _request;
     private string _folder;
@@ -29,6 +32,21 @@ public partial class ExportDialog : UserControl
         FileName.Text = request.SuggestedName;
         ShowFolder(ShortFolder(_folder));
         SizeText.Text = Text.Format(Strings.Export_FinalCopySize, SaveSizes.Describe(request.Size));
+
+        // The size note goes rather than being cut short when the dialog is too narrow for it beside the buttons.
+        // Its full width is measured once it has its styled font, since laid out it's only as wide as the room left.
+        double? sizeTextWidth = null;
+        Footer.SizeChanged += (_, _) =>
+        {
+            if (sizeTextWidth is null)
+            {
+                SizeText.Measure(Size.Infinity);
+                sizeTextWidth = SizeText.DesiredSize.Width;
+                SizeText.InvalidateMeasure();
+            }
+
+            SizeText.IsVisible = sizeTextWidth + SizeTextGap <= Footer.Bounds.Width - FooterButtons.Bounds.Width;
+        };
         AlsoSave.IsVisible = request.CanSaveWorkingCopy;
         LockFields.IsVisible = request.HasFormFields;
         if (request.HasFormFields)

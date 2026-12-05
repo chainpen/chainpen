@@ -1134,6 +1134,8 @@ public partial class MainWindow : Window, IEditorHost
     // Below this distance from the window's bottom, a dialog moves up and its middle scrolls (FS-709, S5).
     private const double DialogBottomGap = 16;
 
+    private const double DialogSideGap = 16;
+
     private double _dialogTop = DefaultDialogTop;
 
     /// <summary>
@@ -1146,6 +1148,14 @@ public partial class MainWindow : Window, IEditorHost
         double top = height < 760 ? Math.Min(_dialogTop, DialogBottomGap) : _dialogTop;
         DialogHost.Margin = new Thickness(0, top, 0, 0);
         DialogHost.MaxHeight = Math.Max(200, height - top - DialogBottomGap);
+
+        // On a narrow window it's no wider than the window either: each dialog sets its own width, which this caps.
+        double maxWidth = Math.Max(200, Bounds.Width - 2 * DialogSideGap);
+        DialogHost.MaxWidth = maxWidth;
+        if (DialogHost.Content is Control dialog)
+        {
+            dialog.MaxWidth = maxWidth;
+        }
     }
 
     private async Task<TResult> ShowDialogAsync<TDialog, TResult>(TDialog dialog, Func<TDialog, Task<TResult>> result, double top = DefaultDialogTop)
@@ -1159,9 +1169,9 @@ public partial class MainWindow : Window, IEditorHost
         try
         {
             _dialogTop = top;
-            FitDialogToWindow();
             DialogLayer.IsVisible = true;
             DialogHost.Content = dialog;
+            FitDialogToWindow();
 
             // Modal: the window under the dim can't be reached by Tab or clicked, so the dialog keeps focus and its
             // Esc and Enter keep working.

@@ -17,8 +17,8 @@
             </DockPanel>
 
             <Border DockPanel.Dock="Bottom" Margin="0,22,0,0" Padding="0,16,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderSubtle}">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
+                <DockPanel x:Name="Footer">
+                    <StackPanel x:Name="FooterButtons" DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
                         <Button Content="{x:Static l:Strings.Export_KeepEditing}" Click="OnCancel" />
                         <Button x:Name="ExportButton" Classes="primary" Content="{x:Static l:Strings.Common_ExportFinalCopy}" Click="OnExport" />
                     </StackPanel>
