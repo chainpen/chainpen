@@ -50,17 +50,6 @@
                                 </Flyout>
                             </Button.Flyout>
                         </Button>
-                        <!-- N1, N4: the Notes panel, with how many notes there are; into More at the narrowest widths. -->
-                        <ToggleButton x:Name="NotesButton" Classes="tool" IsChecked="{Binding IsNotesPanelVisible}"
-                                      AutomationProperties.Name="{Binding NotesButtonName}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_ShowOrHideNotesModShiftL}}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <c:StrokeIcon Data="{StaticResource IconNote}" />
-                                <TextBlock Classes="collapsibleLast" Text="{x:Static l:Strings.Notes_Title}" VerticalAlignment="Center" />
-                                <Border Classes="countPill" IsVisible="{Binding HasNotes}" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding NoteCount}" />
-                                </Border>
-                            </StackPanel>
-                        </ToggleButton>
                         <!-- Open is in the File menu (Mod+O); the toolbar keeps its room for the tools (UX review). -->
                         <Border x:Name="FileSeparator" Classes="separator" />
                         <!-- Save keeps the working copy; Export final copy makes the file to send (INTERACTION-PATTERNS §1). -->
@@ -304,8 +293,6 @@
                                     <MenuItem Header="{x:Static l:Strings.Common_Draw}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Draw}" />
                                     <MenuItem x:Name="MoreDateItem" IsVisible="False" Header="{x:Static l:Strings.Editor_TodaysDate}" Command="{Binding SelectToolCommand}" CommandParameter="{x:Static vm:EditorTool.Date}" />
                                     <MenuItem x:Name="MoreFindItem" IsVisible="False" Header="{c:Keys {x:Static l:Strings.Find_FindModF}}" Command="{Binding OpenFindCommand}" />
-                                    <Separator x:Name="MoreNotesSeparator" IsVisible="False" />
-                                    <MenuItem x:Name="MoreNotesItem" IsVisible="False" Header="{Binding NotesButtonName}" Command="{Binding ToggleNotesPanelCommand}" />
                                     <Separator x:Name="MoreFileSeparator" IsVisible="False" />
                                     <MenuItem x:Name="MoreSaveItem" IsVisible="False" Header="{x:Static l:Strings.Editor_Save}" Command="{Binding SaveCommand}" />
                                     <MenuItem x:Name="MoreSaveAsItem" IsVisible="False" Header="{x:Static l:Strings.Editor_SaveAs}" Command="{Binding SaveAsCommand}" />

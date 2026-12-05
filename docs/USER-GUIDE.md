@@ -50,11 +50,11 @@ With **Select**, click anything you added to move, resize, recolour or delete it
 
 A note is a numbered pin on the page that opens to its words, so it never covers the form. Other PDF apps (Acrobat, Preview, Edge) show your notes as their own comments.
 
-- **Add one:** choose **Note** (⌘⇧N / Ctrl+Shift+N, or N with single-letter tools on), click where it belongs, and write. ⌘Enter / Ctrl+Enter or **Done** finishes; Enter starts a new line. A note left empty goes away. The first note asks for the name shown on your notes; it's optional, kept on this computer and changed in **Settings → Notes**. Chainpen never takes it from your account.
+- **Add one:** choose **Note** on the toolbar or **Notes → Add a note** (⌘⇧N / Ctrl+Shift+N, or N with single-letter tools on), click where it belongs, and write. ⌘Enter / Ctrl+Enter or **Done** finishes; Enter starts a new line. A note left empty goes away. The first note asks for the name shown on your notes; it's optional, kept on this computer and changed in **Settings → Notes**. Chainpen never takes it from your account.
 - **Open one:** click its pin, or Tab to it on the page (a preview shows its first words) and press Enter. Screen readers find each pin as a button named with its number, who wrote it, whether it's resolved and how many replies it has. An open note shows who wrote it and when, its replies, a **Reply** box (Return adds a line; the **Reply** button or ⌘Enter / Ctrl+Enter sends) and **Resolve** (or **Reopen**). Its **⋯** menu has **Edit words** and **Delete note**. Esc closes it back to its pin. Deleting a note offers Undo.
-- **Notes panel:** the **Notes** button on the toolbar (⌘⇧L / Ctrl+Shift+L, or View → Show or hide notes) lists them by page, with **Open**, **Resolved** and **All**. Choose one to go to it. **Previous note** and **Next note**, or ⌘⇧↑ / ⌘⇧↓ (Ctrl+Shift+↑ / ↓) when you're not typing, step through them in page order. F6 reaches the panel too.
+- **Notes panel:** **Notes → Show or hide notes** in the menu bar (⌘⇧L / Ctrl+Shift+L) lists them by page, with **Open**, **Resolved** and **All**. Choose one to go to it. **Previous note** and **Next note**, or ⌘⇧↑ / ⌘⇧↓ (Ctrl+Shift+↑ / ↓) when you're not typing, step through them in page order. F6 reaches the panel too.
 - **Notes from other apps** are notes here too, marked **From another app**: you can reply, resolve, move or delete them, and change their words with **Edit words**.
-- In the smallest windows the Notes button moves into **More**, an open note becomes a sheet along the bottom with Previous and Next, and the panel covers the page.
+- In the smallest windows an open note becomes a sheet along the bottom with Previous and Next, and the panel covers the page.
 
 ## Signatures and initials
 

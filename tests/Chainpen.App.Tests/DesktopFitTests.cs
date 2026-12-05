@@ -457,7 +457,9 @@ public sealed class DesktopFitTests : IDisposable
     {
         using var s = await Session.StartAsync();
         NativeMenu menu = NativeMenu.GetMenu(s.Window)!;
-        Assert.Equal(["File", "Edit", "View", "Page", "Help"], menu.Items.OfType<NativeMenuItem>().Select(item => item.Header));
+        Assert.Equal(["File", "Edit", "View", "Notes", "Page", "Help"], menu.Items.OfType<NativeMenuItem>().Select(item => item.Header));
+        Assert.Equal(["Add a note", "Show or hide notes", "-", "Next note", "Previous note"],
+            menu.Items.OfType<NativeMenuItem>().First(item => (string?)item.Header == "Notes").Menu!.Items.OfType<NativeMenuItem>().Select(item => item.Header));
         NativeMenuItem save = Find(menu, "File", "Save");
         Assert.False(save.IsEnabled);
         Assert.True(Find(menu, "File", "Open…").IsEnabled);

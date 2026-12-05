@@ -234,12 +234,6 @@ public partial class EditorView : UserControl
         UndoButton.IsVisible = stage < 8;
         RedoButton.IsVisible = stage < 8;
 
-        // N1: the Notes button joins More once the menus take over (the Note tool stays: it's a core tool).
-        bool areNotesInMore = stage >= 7;
-        NotesButton.IsVisible = !areNotesInMore;
-        MoreNotesItem.IsVisible = areNotesInMore;
-        MoreNotesSeparator.IsVisible = areNotesInMore;
-
         // Last, Save and Export move into More (they're in the File menu too, with Mod+S and Mod+E).
         bool isFileInMore = stage >= 9;
         SaveGroup.IsVisible = !isFileInMore;

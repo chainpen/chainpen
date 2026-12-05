@@ -221,7 +221,7 @@ public sealed class NotesTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task At_400_by_400_the_note_tool_stays_notes_move_into_more_and_the_panel_covers_the_page()
+    public async Task At_400_by_400_the_note_tool_stays_and_the_panel_covers_the_page()
     {
         using var s = await Session.OpenAsync(Copy("four-pages.pdf"));
         s.AddNote(new PagePoint(300, 100), "First", "Jordan Lee");
@@ -230,8 +230,7 @@ public sealed class NotesTests : IDisposable
         await Pump(() => true);
         Control Named(string name) => s.Window.GetVisualDescendants().OfType<Control>().First(control => control.Name == name);
         Assert.True(Named("NoteButton").IsEffectivelyVisible);
-        Assert.False(Named("NotesButton").IsVisible);
-        Assert.True(s.Window.GetVisualDescendants().OfType<EditorView>().Single().FindControl<MenuItem>("MoreNotesItem")!.IsVisible);
+
 
         // N9: an open note is a sheet along the bottom, with Previous and Next.
         s.Editor.OpenNoteItem(s.Editor.State.Items.OfType<NoteItem>().Single().Id);
@@ -250,7 +249,7 @@ public sealed class NotesTests : IDisposable
 
         s.Window.Width = 1280;
         await Pump(() => Grid.GetColumnSpan(Named("NotesPanel")) == 1);
-        Assert.True(Named("NotesButton").IsVisible);
+        Assert.Null(s.Window.GetVisualDescendants().OfType<EditorView>().Single().FindControl<Control>("NotesButton"));
     }
 
     [AvaloniaFact]

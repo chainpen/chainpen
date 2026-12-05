@@ -95,10 +95,6 @@ public partial class MainWindow
             Item(Strings.Editor_EditContent, () => Editor?.ShowEditContentCommand.Execute(null), requiresDocument: true),
             Item(Strings.Editor_OrganisePages, () => Editor?.ShowOrganiseCommand.Execute(null), requiresDocument: true),
             Item(Strings.Editor_ShowOrHidePages, () => Editor?.TogglePagesPanelCommand.Execute(null), requiresDocument: true),
-            Item(Strings.Notes_ShowOrHideNotes, () => Editor?.ToggleNotesPanelCommand.Execute(null), Keys(Key.L, KeyModifiers.Shift), requiresDocument: true),
-            // No gesture: on a Mac the menu would take ⌘⇧↓ from text boxes, where it selects to the end.
-            Item(Strings.Notes_NextNote, () => Editor?.NextNoteCommand.Execute(null), requiresDocument: true),
-            Item(Strings.Notes_PreviousNote, () => Editor?.PreviousNoteCommand.Execute(null), requiresDocument: true),
             new NativeMenuItemSeparator(),
             Item(Strings.Editor_ZoomIn, () => _editorView?.ZoomIn(), Keys(Key.OemPlus), requiresDocument: true),
             Item(Strings.Editor_ZoomOut, () => _editorView?.ZoomOut(), Keys(Key.OemMinus), requiresDocument: true),
@@ -109,6 +105,15 @@ public partial class MainWindow
                 ResetWindowSize();
                 _editorView?.ResetLayout();
             }, requiresDocument: true));
+
+        // Notes have a menu of their own; the toolbar keeps only the Note tool.
+        var notes = Menu(Strings.Notes_Title,
+            Item(Strings.Notes_AddANote, () => RunOnce(Editor?.SelectToolCommand, EditorTool.Note), Keys(Key.N, KeyModifiers.Shift), requiresDocument: true),
+            Item(Strings.Notes_ShowOrHideNotes, () => Editor?.ToggleNotesPanelCommand.Execute(null), Keys(Key.L, KeyModifiers.Shift), requiresDocument: true),
+            new NativeMenuItemSeparator(),
+            // No gesture: on a Mac the menu would take ⌘⇧↓ from text boxes, where it selects to the end.
+            Item(Strings.Notes_NextNote, () => Editor?.NextNoteCommand.Execute(null), requiresDocument: true),
+            Item(Strings.Notes_PreviousNote, () => Editor?.PreviousNoteCommand.Execute(null), requiresDocument: true));
 
         var page = Menu(Strings.Editor_Page,
             Item(Strings.Menu_PreviousPage, () => InTextBoxOr(box => MoveCaret(box, toEnd: false), () => Editor?.PreviousPageCommand.Execute(null)), new KeyGesture(Key.PageUp), requiresDocument: true, inDialogs: true),
@@ -133,7 +138,7 @@ public partial class MainWindow
         }
 
         var menu = new NativeMenu();
-        foreach (NativeMenuItem item in (NativeMenuItem[])[file, edit, view, page, help])
+        foreach (NativeMenuItem item in (NativeMenuItem[])[file, edit, view, notes, page, help])
         {
             menu.Items.Add(item);
         }

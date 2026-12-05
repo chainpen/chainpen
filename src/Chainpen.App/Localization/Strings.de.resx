@@ -829,7 +829,6 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>Erledigte Notizen einschließen</value></data>
   <data name="Notes_Title" xml:space="preserve"><value>Notizen</value></data>
   <data name="Notes_AddANoteModShiftN" xml:space="preserve"><value>Notiz hinzufügen (Mod+Shift+N)</value></data>
-  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>Notizen ein- oder ausblenden (Mod+Shift+L)</value></data>
   <data name="Notes_ShowOrHideNotes" xml:space="preserve"><value>Notizen ein- oder ausblenden</value></data>
   <data name="Notes_ToolHint" xml:space="preserve"><value>Klicken Sie, wo die Notiz hin soll, und schreiben Sie sie</value></data>
   <data name="Notes_Added" xml:space="preserve"><value>Notiz {0} hinzugefügt</value></data>
@@ -862,7 +861,6 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Notes_NoteFrom" xml:space="preserve"><value>Notiz {0} von {1}</value></data>
   <data name="Notes_NoteResolved" xml:space="preserve"><value>Notiz {0} erledigt</value></data>
   <data name="Notes_NoteReopened" xml:space="preserve"><value>Notiz {0} wieder geöffnet</value></data>
-  <data name="Notes_NotesCount" xml:space="preserve"><value>Notizen ({0})</value></data>
   <data name="Notes_Now" xml:space="preserve"><value>jetzt</value></data>
   <data name="Notes_Open" xml:space="preserve"><value>offen</value></data>
   <data name="Notes_Resolved" xml:space="preserve"><value>erledigt</value></data>
@@ -894,4 +892,5 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Notes_PreviewHeading" xml:space="preserve"><value>Notiz {0} · {1}</value></data>
   <data name="Notes_SendReply" xml:space="preserve"><value>Antworten</value></data>
   <data name="Notes_ModEnterToSend" xml:space="preserve"><value>Mod+Enter zum Senden</value></data>
+  <data name="Notes_AddANote" xml:space="preserve"><value>Notiz hinzufügen</value></data>
 </root>

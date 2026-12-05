@@ -829,7 +829,6 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Export_IncludeResolvedNotes" xml:space="preserve"><value>解決済みのメモも含める</value></data>
   <data name="Notes_Title" xml:space="preserve"><value>メモ</value></data>
   <data name="Notes_AddANoteModShiftN" xml:space="preserve"><value>メモを追加 (Mod+Shift+N)</value></data>
-  <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>メモの表示/非表示 (Mod+Shift+L)</value></data>
   <data name="Notes_ShowOrHideNotes" xml:space="preserve"><value>メモの表示/非表示</value></data>
   <data name="Notes_ToolHint" xml:space="preserve"><value>メモを置く場所をクリックして書きます</value></data>
   <data name="Notes_Added" xml:space="preserve"><value>メモ{0}を追加しました</value></data>
@@ -862,7 +861,6 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Notes_NoteFrom" xml:space="preserve"><value>{1}のメモ{0}</value></data>
   <data name="Notes_NoteResolved" xml:space="preserve"><value>メモ{0}を解決済みにしました</value></data>
   <data name="Notes_NoteReopened" xml:space="preserve"><value>メモ{0}を未解決に戻しました</value></data>
-  <data name="Notes_NotesCount" xml:space="preserve"><value>メモ（{0}件）</value></data>
   <data name="Notes_Now" xml:space="preserve"><value>たった今</value></data>
   <data name="Notes_Open" xml:space="preserve"><value>未解決</value></data>
   <data name="Notes_Resolved" xml:space="preserve"><value>解決済み</value></data>
@@ -894,4 +892,5 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Notes_PreviewHeading" xml:space="preserve"><value>メモ{0} · {1}</value></data>
   <data name="Notes_SendReply" xml:space="preserve"><value>返信</value></data>
   <data name="Notes_ModEnterToSend" xml:space="preserve"><value>Mod+Enterで送信</value></data>
+  <data name="Notes_AddANote" xml:space="preserve"><value>メモを追加</value></data>
 </root>

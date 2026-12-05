@@ -49,7 +49,7 @@ public partial class EditorViewModel
 
     /// <summary>Whether the Notes panel shows (N4).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(NotesButtonName), nameof(ShowsNotesPanel))]
+    [NotifyPropertyChangedFor(nameof(ShowsNotesPanel))]
     public partial bool IsNotesPanelVisible { get; set; }
 
     [ObservableProperty]
@@ -82,9 +82,6 @@ public partial class EditorViewModel
     public int NoteCount => State.Items.Count(item => item is NoteItem);
 
     public bool HasNotes => NoteCount > 0;
-
-    /// <summary>"Notes (3)" in More (N1), and the Notes button's accessible name.</summary>
-    public string NotesButtonName => Text.Format(Strings.Notes_NotesCount, NoteCount);
 
     public string NotesSummary => Text.Format(Strings.Notes_OpenAndResolved,
         State.Items.OfType<NoteItem>().Count(note => !note.IsResolved), State.Items.OfType<NoteItem>().Count(note => note.IsResolved));
@@ -186,7 +183,6 @@ public partial class EditorViewModel
         OnPropertyChanged(nameof(OpenNoteNumber));
         OnPropertyChanged(nameof(NoteCount));
         OnPropertyChanged(nameof(HasNotes));
-        OnPropertyChanged(nameof(NotesButtonName));
         OnPropertyChanged(nameof(NotesSummary));
         OnPropertyChanged(nameof(NotePosition));
         OnPropertyChanged(nameof(HasNoNoteEntries));
