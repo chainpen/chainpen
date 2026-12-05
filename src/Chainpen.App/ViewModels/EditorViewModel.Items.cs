@@ -184,7 +184,8 @@ public sealed partial class EditorViewModel
         // FS-950: on a form with fields, filling them is the main way in; the tools add your own on top.
         // A form whose fields are all locked has none to fill (FS-954, A7): the tools are the way in.
         _ when HasFillableFields && !IsViewOnly && TabStops().Count > 0 => FormHint(),
-        _ => Strings.Editor_ToolHintChooseATool,
+        // In a narrow window the full hint would be cut short; the short one fits whole.
+        _ => _isWindowNarrow ? Strings.Editor_ToolHintChooseAToolShort : Strings.Editor_ToolHintChooseATool,
     };
 
     public string PlacingText => PlacingSignature?.Kind == SignatureKind.Initials ? Strings.Editor_PlacingInitials : Strings.Editor_PlacingSignature;
@@ -204,7 +205,8 @@ public sealed partial class EditorViewModel
                 [var only] when IsSavedByPreview && only is not CommentItem && !only.IsFixed => Strings.Editor_FoundAgainAfterPreview,
                 _ when items.Count > 0 && items.All(item => item is SignatureItem) => Strings.Editor_SignatureLockedInOtherAppsDetail,
                 [CommentItem comment] => CommentHint(comment),
-                [NoteItem] => NotePosition,
+                // In a narrow window the position would be cut short; the note's own sheet has ‹ and › instead.
+                [NoteItem] => _isWindowNarrow ? string.Empty : NotePosition,
                 [{ IsFixed: true }] => Strings.Editor_WhiteoutFixedDetail,
                 [TextItem] => Strings.Editor_SelectionHintText,
                 [SignatureItem or InkItem or PictureItem] => Strings.Editor_SelectionHintKeepsShape,
@@ -1403,7 +1405,7 @@ public sealed partial class EditorViewModel
     [
         nameof(ShowsHint), nameof(ShowsOptions), nameof(ShowsSelectionActions), nameof(ShowsDone), nameof(ShowsPlacing),
         nameof(ShowsBoxSelecting), nameof(OptionsTitle), nameof(OptionsHint), nameof(IsLockedInOtherApps),
-        nameof(CanDuplicateSelection), nameof(CanDeleteSelection), nameof(HasSelectedCommentOrigin),
+        nameof(CanDuplicateSelection), nameof(CanDeleteSelection), nameof(HasSelectedCommentOrigin), nameof(IsNoteSelected), nameof(SelectedNoteResolveLabel),
     ];
 
     private static readonly string[] s_toolDependents =

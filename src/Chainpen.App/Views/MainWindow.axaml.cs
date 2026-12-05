@@ -946,7 +946,7 @@ public partial class MainWindow : Window, IEditorHost
     public async Task ShowCommentKindsAsync(IReadOnlyList<(CommentKind Kind, CommentAccess Access, int Count)> kinds)
     {
         var dialog = new MessageDialog(Strings.Comment_ListTitle, [Strings.Comment_ListFooter], Strings.Common_Close, MessageTone.Information);
-        dialog.AddTable([.. kinds.Select(row => (CommentWords.KindName(row.Kind), row.Count.ToString(System.Globalization.CultureInfo.CurrentCulture), CommentWords.AccessName(row.Access)))]);
+        dialog.AddTable([.. kinds.Select(row => (CommentWords.KindName(row.Kind), row.Count.ToString(System.Globalization.CultureInfo.CurrentCulture), CommentWords.AccessName(row.Kind, row.Access)))]);
         await ShowDialogAsync(dialog, shown => shown.Closed.ContinueWith(_ => true, TaskScheduler.Default)).ConfigureAwait(true);
     }
 

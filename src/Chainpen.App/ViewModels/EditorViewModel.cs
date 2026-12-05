@@ -217,6 +217,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// A narrow window hides the Pages panel to leave room for the page, and a wide one shows it again if it was showing.
     /// View → Show or hide pages still shows it in a narrow window.
     /// </summary>
+    /// <summary>The bar's action chips keep their words except in narrow windows, where they're icons with names.</summary>
+    public bool ShowsChipLabels => !_isWindowNarrow;
+
     public void SetWindowNarrow(bool isNarrow)
     {
         if (isNarrow == _isWindowNarrow)
@@ -225,6 +228,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         _isWindowNarrow = isNarrow;
+        OnPropertyChanged(nameof(ShowsChipLabels));
+        OnPropertyChanged(nameof(ToolHint));
+        OnPropertyChanged(nameof(ContextHint));
         if (isNarrow)
         {
             _pagesPanelBeforeNarrow = IsPagesPanelVisible;

@@ -19,7 +19,7 @@ public enum NotesFilter
 /// <summary>One note in the Notes panel (N4): its number and what the entry says.</summary>
 public sealed record NoteEntry(ItemId Id, int Number, string Author, int PageNumber, string When, string Words, int Replies, bool IsResolved, bool IsFromAnotherApp, bool IsCurrent)
 {
-    public string Heading => Text.Format(Strings.Notes_EntryHeading, Author.Length > 0 ? Author : Strings.Notes_NoName, PageNumber);
+    public string Heading => Text.Format(Strings.Notes_EntryHeading, Author, PageNumber);
 
     public string Detail => When;
 
@@ -34,7 +34,7 @@ public sealed record NoteEntry(ItemId Id, int Number, string Author, int PageNum
 
     /// <summary>What a screen reader says for the entry: number, name, page, time, state and words.</summary>
     public string AccessibleName => Text.Format(IsResolved ? Strings.Notes_EntryNameResolved : Strings.Notes_EntryNameOpen,
-        Number, Author.Length > 0 ? Author : Strings.Notes_NoName, PageNumber, When, Words);
+        Number, Author, PageNumber, When, Words);
 }
 
 /// <summary>
@@ -171,7 +171,7 @@ public partial class EditorViewModel
             };
             if (listed)
             {
-                entries.Add(new NoteEntry(note.Id, i + 1, note.Author, State.IndexOf(note.Page) + 1, When(note.Created), note.Text,
+                entries.Add(new NoteEntry(note.Id, i + 1, AuthorOf(note), State.IndexOf(note.Page) + 1, When(note.Created), note.Text,
                     note.Replies.Count, note.IsResolved, note.Source is not null, note.Id == current));
             }
         }
@@ -194,6 +194,14 @@ public partial class EditorViewModel
         OnPropertyChanged(nameof(NotePosition));
         OnPropertyChanged(nameof(HasNoNoteEntries));
         OnPropertyChanged(nameof(AsksNoteName));
+
+        // A note's state can change by undo or redo, which doesn't pass through Changed(): keep the bar's words current.
+        OnPropertyChanged(nameof(SelectionLabel));
+        OnPropertyChanged(nameof(SelectionHint));
+        OnPropertyChanged(nameof(OptionsTitle));
+        OnPropertyChanged(nameof(OptionsHint));
+        OnPropertyChanged(nameof(IsNoteSelected));
+        OnPropertyChanged(nameof(SelectedNoteResolveLabel));
     }
 
     /// <summary>A note's time as this computer writes dates, or nothing when another app didn't say.</summary>
@@ -219,7 +227,7 @@ public partial class EditorViewModel
     public string PinName(NoteItem note)
     {
         ArgumentNullException.ThrowIfNull(note);
-        string name = note.Author.Length > 0 ? note.Author : Strings.Notes_NoName;
+        string name = AuthorOf(note);
         string state = note.IsResolved ? Strings.Notes_Resolved : Strings.Notes_Open;
         return note.Replies.Count == 0
             ? Text.Format(Strings.Notes_PinName, NumberOf(note), name, state)
@@ -250,6 +258,38 @@ public partial class EditorViewModel
         }
 
         Changed();
+    }
+
+    /// <summary>
+    /// Who wrote a note, as people see it: the name, or "You" for a note written here without one, or "Unknown author"
+    /// for another app's note that doesn't say.
+    /// </summary>
+    public static string AuthorOf(NoteItem note)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+        return note.Author.Length > 0 ? note.Author : note.Source is null ? Strings.Notes_You : Strings.Notes_UnknownAuthor;
+    }
+
+    /// <summary>Who wrote a reply: the name, "You" for one written here, or "Unknown author".</summary>
+    public static string AuthorOf(NoteReply reply)
+    {
+        ArgumentNullException.ThrowIfNull(reply);
+        return reply.Author.Length > 0 ? reply.Author : reply.SourceIndex is null ? Strings.Notes_You : Strings.Notes_UnknownAuthor;
+    }
+
+    /// <summary>One note is selected: the bar offers Open, Resolve or Reopen, and Delete (not Duplicate).</summary>
+    public bool IsNoteSelected => ContextMode == ContextMode.Selection && SelectedItems().ToList() is [NoteItem];
+
+    public string SelectedNoteResolveLabel => CurrentNote() is { IsResolved: true } ? Strings.Notes_Reopen : Strings.Notes_Resolve;
+
+    /// <summary>The bar's Open: the selected note opens with focus in its reply box.</summary>
+    [RelayCommand]
+    private void OpenSelectedNote()
+    {
+        if (SelectedItems().ToList() is [NoteItem note])
+        {
+            OpenNoteItem(note.Id);
+        }
     }
 
     /// <summary>The note open, or else the one note selected.</summary>

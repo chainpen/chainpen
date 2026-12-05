@@ -16,4 +16,5 @@
   <data name="NotesPage_NoteOnPage" xml:space="preserve"><value>メモ{0} · {1}ページ</value></data>
   <data name="NotesPage_Resolved" xml:space="preserve"><value>解決済み</value></data>
   <data name="NotesPage_Reply" xml:space="preserve"><value>返信</value></data>
+  <data name="NotesPage_UnknownAuthor" xml:space="preserve"><value>作成者不明</value></data>
 </root>

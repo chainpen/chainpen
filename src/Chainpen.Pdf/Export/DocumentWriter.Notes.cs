@@ -100,6 +100,9 @@ public static partial class DocumentWriter
 
         string Meta(params string?[] parts) => string.Join(" · ", parts.Where(part => !string.IsNullOrEmpty(part)));
 
+        // Whoever receives the final copy didn't write these, so a note without a name is by "Unknown author", not "You".
+        static string Author(string name) => name.Length > 0 ? name : Strings.NotesPage_UnknownAuthor;
+
         NewPage();
         Emit(Strings.NotesPage_Title, 0, NotesTitleSize, bold: true, s_ink);
         y -= 8;
@@ -117,7 +120,7 @@ public static partial class DocumentWriter
             }
 
             Emit(Text.Format(Strings.NotesPage_NoteOnPage, numbers[note.Id], pageOf[note.Page]), 0, NotesMetaSize, bold: true, s_ink);
-            string meta = Meta(note.Author, note.Created is { } created ? notes.Time(created) : null);
+            string meta = Meta(Author(note.Author), note.Created is { } created ? notes.Time(created) : null);
             if (meta.Length > 0)
             {
                 Emit(meta, 0, NotesMetaSize, bold: false, s_quiet);
@@ -125,14 +128,14 @@ public static partial class DocumentWriter
 
             if (note.Status is { IsResolved: true } status)
             {
-                Emit(Meta(Strings.NotesPage_Resolved, status.Author, status.Changed is { } changed ? notes.Time(changed) : null), 0, NotesMetaSize, bold: false, s_quiet);
+                Emit(Meta(Strings.NotesPage_Resolved, Author(status.Author), status.Changed is { } changed ? notes.Time(changed) : null), 0, NotesMetaSize, bold: false, s_quiet);
             }
 
             Words(note.Text, 0);
             foreach (NoteReply reply in note.Replies)
             {
                 y -= 4;
-                Emit(Meta(Strings.NotesPage_Reply, reply.Author, reply.Created is { } when ? notes.Time(when) : null), NotesIndent, NotesMetaSize, bold: false, s_quiet);
+                Emit(Meta(Strings.NotesPage_Reply, Author(reply.Author), reply.Created is { } when ? notes.Time(when) : null), NotesIndent, NotesMetaSize, bold: false, s_quiet);
                 Words(reply.Text, NotesIndent);
             }
 

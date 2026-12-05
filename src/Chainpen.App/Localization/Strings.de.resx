@@ -766,7 +766,7 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>Aus einer anderen App · {0}</value></data>
   <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>Aus einer anderen App · {0}, {1}</value></data>
   <data name="Comment_LockedDetail" xml:space="preserve"><value>Wer dies hinzugefügt hat, hat es gesperrt: Es lässt sich nicht verschieben, ändern oder löschen. Chainpen behält die Sperre bei. Es bleibt in der Endfassung.</value></data>
-  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>Sie können sie hier verschieben oder löschen. Den Text ändern Sie in der App, aus der sie stammt.</value></data>
+  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>Öffnen Sie sie, um sie zu lesen, zu beantworten oder zu erledigen. Sie können sie hier auch verschieben oder löschen.</value></data>
   <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>Sie können es hier verschieben oder löschen. Ändern können Sie es in der App, aus der es stammt.</value></data>
   <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>Sie können es hier löschen. Ändern können Sie es in der App, aus der es stammt.</value></data>
   <data name="Comment_CopyItsWords" xml:space="preserve"><value>Text kopieren</value></data>
@@ -820,8 +820,8 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Editor_NoteDeleted" xml:space="preserve"><value>Notiz gelöscht</value></data>
   <data name="Editor_SeveralNotes" xml:space="preserve"><value>{0} Notizen</value></data>
   <data name="Export_NotesCount" xml:space="preserve"><value>Notizen ({0})</value></data>
-  <data name="Export_NotesCountFromOtherApps_One" xml:space="preserve"><value>Notizen ({0}, davon {1} aus einer anderen App)</value></data>
-  <data name="Export_NotesCountFromOtherApps_Other" xml:space="preserve"><value>Notizen ({0}, davon {1} aus anderen Apps)</value></data>
+  <data name="Export_NotesCountFromOtherApps_One" xml:space="preserve"><value>Notizen ({0}, {1} aus einer anderen App)</value></data>
+  <data name="Export_NotesCountFromOtherApps_Other" xml:space="preserve"><value>Notizen ({0}, {1} aus anderen Apps)</value></data>
   <data name="Export_AddTheirWordsOnALastPage" xml:space="preserve"><value>Ihren Text auf einer letzten Seite hinzufügen</value></data>
   <data name="Export_AddTheirWordsDetail" xml:space="preserve"><value>Jede Notiz bekommt an ihrer Stelle eine kleine Nummer, und eine Seite am Ende führt jede Notiz und Antwort vollständig auf.</value></data>
   <data name="Export_LeaveThemOut" xml:space="preserve"><value>Weglassen</value></data>
@@ -853,7 +853,6 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Notes_PreviousNoteModShiftUp" xml:space="preserve"><value>Vorherige Notiz (Mod+Shift+↑)</value></data>
   <data name="Notes_NoMoreNotesAfter" xml:space="preserve"><value>Das war die letzte Notiz</value></data>
   <data name="Notes_NoMoreNotesBefore" xml:space="preserve"><value>Das war die erste Notiz</value></data>
-  <data name="Notes_NoName" xml:space="preserve"><value>Ohne Namen</value></data>
   <data name="Notes_NoNotesYet" xml:space="preserve"><value>Es gibt noch keine Notizen. Fügen Sie eine mit dem Werkzeug Notiz hinzu.</value></data>
   <data name="Notes_NoneToShow" xml:space="preserve"><value>Hier gibt es keine Notizen.</value></data>
   <data name="Notes_NoteActions" xml:space="preserve"><value>Aktionen für die Notiz</value></data>
@@ -898,4 +897,17 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Notes_ResolveNote" xml:space="preserve"><value>Notiz {0} erledigen</value></data>
   <data name="Notes_ReopenNote" xml:space="preserve"><value>Notiz {0} wieder öffnen</value></data>
   <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>Notizen ein- oder ausblenden (Mod+Shift+L)</value></data>
+  <data name="Comment_ReplyOrResolve" xml:space="preserve"><value>Antworten oder erledigen</value></data>
+  <data name="Editor_PdfHasNotesFromAnotherApp_One" xml:space="preserve"><value>Dieses PDF enthält {0} Notiz aus einer anderen App.</value></data>
+  <data name="Editor_PdfHasNotesFromAnotherApp_Other" xml:space="preserve"><value>Dieses PDF enthält {0} Notizen aus einer anderen App.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OneOne" xml:space="preserve"><value>Dieses PDF enthält {0} Kommentar oder Markierung und {1} Notiz aus einer anderen App.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OneOther" xml:space="preserve"><value>Dieses PDF enthält {0} Kommentar oder Markierung und {1} Notizen aus einer anderen App.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OtherOne" xml:space="preserve"><value>Dieses PDF enthält {0} Kommentare und Markierungen und {1} Notiz aus einer anderen App.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OtherOther" xml:space="preserve"><value>Dieses PDF enthält {0} Kommentare und Markierungen und {1} Notizen aus einer anderen App.</value></data>
+  <data name="Export_NotesAllFromAnotherApp" xml:space="preserve"><value>Notizen ({0}, aus einer anderen App)</value></data>
+  <data name="Export_NotesAllFromOtherApps" xml:space="preserve"><value>Notizen ({0}, aus anderen Apps)</value></data>
+  <data name="Notes_UnknownAuthor" xml:space="preserve"><value>Unbekannte Person</value></data>
+  <data name="Notes_OpenNote" xml:space="preserve"><value>Öffnen</value></data>
+  <data name="Notes_OpenTip" xml:space="preserve"><value>Notiz öffnen, um sie zu lesen und zu beantworten (Enter)</value></data>
+  <data name="Editor_ToolHintChooseAToolShort" xml:space="preserve"><value>Wählen Sie ein Werkzeug und klicken Sie auf die Seite.</value></data>
 </root>

@@ -21,6 +21,10 @@ public static class CommentWords
         _ => Strings.Comment_Other,
     };
 
+    /// <summary>What can be done with a kind of comment; another app's note is a note here, so it can be answered (N6).</summary>
+    public static string AccessName(CommentKind kind, CommentAccess access) =>
+        kind == CommentKind.StickyNote && access != CommentAccess.Locked ? Strings.Comment_ReplyOrResolve : AccessName(access);
+
     public static string AccessName(CommentAccess access) => access switch
     {
         CommentAccess.CanChange => Strings.Comment_CanChange,

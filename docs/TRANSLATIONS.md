@@ -19,8 +19,10 @@ by `build/make-practice-form.py`, and the practice guide quotes their wording (`
   translation changes a placeholder (`{0}`), a `Mod` shortcut token or a tool letter such as "(T)".
 - `_One` and `_Other` keys are the singular and plural of one message. Japanese uses the same text for both.
 - `Mod` becomes ⌘ on a Mac and Ctrl (German: Strg) elsewhere, so keep it as it is.
-- The toolbar collapses to fit its labels, but shorter labels keep more of it visible. Check German at 1024 × 720,
-  the narrowest window where the whole toolbar still shows its labels.
+- The toolbar collapses to fit its labels, but shorter labels keep more of it visible. At 1024 × 720 German no
+  longer shows every label: Undo and Redo go into the Edit menu and some tools become icons, but Text, Tick, Sign,
+  Note and Export keep theirs (a test checks Export in all three languages). Check German at 1024 × 720 after changing
+  a toolbar label.
 
 German glossary: Arbeitskopie (working copy), Endfassung (final copy), exportieren, Wiederherstellungskopie, Häkchen,
 Kreuz, Unterschrift, Initialen, Formularfeld, Lücke (gap); "Sie" throughout.
@@ -61,3 +63,9 @@ New keys since the translations were drafted, to check with the rest:
   `Shortcuts_ShowOrHideNotes`, `Shortcuts_NextPreviousNote`, `Shortcuts_FinishANoteOrReply`, `Shortcuts_CloseANote`,
   `Notes_EnterToOpen`, `Notes_PreviewHeading`, `Notes_SendReply`, `Notes_ModEnterToSend`, `Notes_AddANote`, `Notes_Count_One`, `Notes_Count_Other`, `Notes_ResolveNote`, `Notes_ReopenNote`, `Settings_Notes`, `Settings_NameOnYourNotes`, `Settings_NameOnYourNotesDetail`, and the changed
   `Settings_ChooseToolsWithSingleLettersV` and `Shortcuts_DateSignShapesDraw` (N added).
+- Notes review fixes (05/12/2026): new `Comment_ReplyOrResolve`, `Editor_PdfHasNotesFromAnotherApp_One`,
+  `Editor_PdfHasNotesFromAnotherApp_Other`, `Editor_PdfHasCommentsAndNotes_OneOne`, `_OneOther`, `_OtherOne`,
+  `_OtherOther`, `Export_NotesAllFromAnotherApp`, `Export_NotesAllFromOtherApps`, `Notes_UnknownAuthor`,
+  `Notes_OpenNote`, `Notes_OpenTip`, `Editor_ToolHintChooseAToolShort`, and in `Chainpen.Pdf` `NotesPage_UnknownAuthor`;
+  changed `Comment_StickyNote` (now "Note"), `Comment_StickyNoteDetail`, `Export_NotesCountFromOtherApps_One` and
+  `_Other`; removed `Notes_NoName`.

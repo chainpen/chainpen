@@ -146,7 +146,7 @@ public sealed partial class PagesCanvas
             Children.Add(_pinPreview);
         }
 
-        string author = note.Author.Length > 0 ? note.Author : Strings.Notes_NoName;
+        string author = EditorViewModel.AuthorOf(note);
         _pinPreviewHeading!.Text = Text.Format(Strings.Notes_PreviewHeading, _editor.NumberOf(note), author);
         _pinPreviewWords!.Text = note.Text.Replace('\n', ' ');
         _pinPreview.IsVisible = true;

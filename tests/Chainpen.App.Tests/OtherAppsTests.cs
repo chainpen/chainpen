@@ -125,7 +125,7 @@ public sealed class OtherAppsTests : IDisposable
             Assert.Contains(kind, listed, StringComparison.Ordinal);
         }
 
-        Assert.DoesNotContain("Sticky note", listed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Note", listed, StringComparison.Ordinal);
         Assert.Equal("Hide the list", toggle.Content);
         s.Window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
         s.Window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
@@ -134,7 +134,7 @@ public sealed class OtherAppsTests : IDisposable
         // N8: the note's words go on a last page unless they're left out, chosen from the keyboard.
         Control notes = dialog.FindControl<Control>("NotesSection")!;
         Assert.True(notes.IsVisible);
-        Assert.Contains("Notes (1, including 1 from another app)", TextIn(notes), StringComparison.Ordinal);
+        Assert.Contains("Notes (1, from another app)", TextIn(notes), StringComparison.Ordinal);
         RadioButton lastPage = dialog.FindControl<RadioButton>("NotesOnLastPage")!;
         RadioButton leaveOut = dialog.FindControl<RadioButton>("NotesLeftOut")!;
         Assert.True(lastPage.IsChecked);
@@ -199,7 +199,7 @@ public sealed class OtherAppsTests : IDisposable
         Assert.False(s.Editor.UndoCommand.CanExecute(null), "nor something to undo");
 
         Assert.True(s.Editor.HasCommentsNotice);
-        Assert.Equal("This PDF has 12 comments and marks from another app.", s.Editor.CommentsNoticeText);
+        Assert.Equal("This PDF has 11 comments and marks and 1 note from another app.", s.Editor.CommentsNoticeText);
         await Pump(() => true);
         Save(s.Window, "fs954-a4-open-with-comments");
 
@@ -215,7 +215,7 @@ public sealed class OtherAppsTests : IDisposable
         Assert.Contains("Text box | 1 | Can change", listed, StringComparison.Ordinal);
         Assert.Contains("Stamp | 1 | Move or delete", listed, StringComparison.Ordinal);
         Assert.Contains("Stamp | 2 | Locked", listed, StringComparison.Ordinal);
-        Assert.Contains("Sticky note | 1 | Read and delete", listed, StringComparison.Ordinal);
+        Assert.Contains("Note | 1 | Reply or resolve", listed, StringComparison.Ordinal);
         Save(s.Window, "fs954-a4-what-can-i-change");
         s.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         await Pump(() => s.Dialog<MessageDialog>() is null);
@@ -536,7 +536,7 @@ public sealed class OtherAppsTests : IDisposable
         Assert.Contains("Your ticks, text, shapes and drawings | 4 | Can change", listed, StringComparison.Ordinal);
         Assert.Contains("Your signature and initials | 1 | Can change", listed, StringComparison.Ordinal);
         Assert.Contains("Whiteout: fixed in place, still removes what it covers in the final copy | 1 | Locked or part of the page", listed, StringComparison.Ordinal);
-        Assert.Contains("Sticky note added in Preview | 1 | Read and delete", listed, StringComparison.Ordinal);
+        Assert.Contains("Note added in Preview | 1 | Reply or resolve", listed, StringComparison.Ordinal);
         Assert.Contains("Undo can’t go back past this point", listed, StringComparison.Ordinal);
         Save(s.Window, "fs954-a11-what-came-back");
         s.Window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);

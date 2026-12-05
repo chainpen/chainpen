@@ -84,6 +84,13 @@ public sealed class SmallWindowTests
                     if (width <= 1024)
                     {
                         Save(window, $"toolbar-1024-{language}{(organising ? "-organising" : string.Empty)}");
+
+                        // Export, the step people came to take, keeps its label at 1024 in every language.
+                        TextBlock export = window.GetVisualDescendants().OfType<TextBlock>().First(block => block.Name == "ExportLabel");
+                        if (!export.IsEffectivelyVisible)
+                        {
+                            problems.Add($"{language} 1024px: Export has no label");
+                        }
                     }
 
                     problems.AddRange(ToolbarProblems(window, $"{width}px{(organising ? " organising" : string.Empty)}"));
@@ -153,12 +160,16 @@ public sealed class SmallWindowTests
             window.Show();
             await window.OpenPathsAsync([TestFiles.Sample("sample-form.pdf")]);
             await Pump(() => window.DataContext is MainWindowViewModel { Editor: { IsLoading: false } });
+            // A note puts its count in the status bar, which has to fit too.
+            EditorViewModel editor = Editor(window);
+            editor.AddItems([new NoteItem(ItemId.New(), editor.State.Pages[0].Id, 100, 100, "Check", "Jordan Lee", DateTimeOffset.Now)]);
             var problems = new List<string>();
             for (double width = 1008; width >= 400; width -= 16)
             {
                 window.Width = width;
                 await Pump(() => true);
                 problems.AddRange(ToolbarProblems(window, $"{width}px"));
+                problems.AddRange(StatusBarProblems(window, $"{width}px"));
             }
 
             window.Width = 400;
@@ -231,6 +242,32 @@ public sealed class SmallWindowTests
     }
 
     /// <summary>Toolbar buttons that run off the window or overlap another, described with this label.</summary>
+    /// <summary>The status bar's visible parts never overlap each other or run off the window.</summary>
+    private static IEnumerable<string> StatusBarProblems(Window window, string label)
+    {
+        Control bar = window.GetVisualDescendants().OfType<DockPanel>().First(panel => panel.Name == "StatusBarContent");
+        Rect[] parts = [.. bar.GetVisualDescendants().OfType<Control>()
+            .Where(control => control is Button or TextBlock or TextBox && control.IsEffectivelyVisible && control.Bounds.Width > 0
+                && !control.GetVisualAncestors().OfType<Button>().Any() && !control.GetVisualAncestors().OfType<TextBox>().Any())
+            .Select(control => new Rect(control.TranslatePoint(default, window)!.Value, control.Bounds.Size))];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Right > window.Width + 0.5)
+            {
+                yield return $"{label}: the status bar runs off the window";
+            }
+
+            for (int j = i + 1; j < parts.Length; j++)
+            {
+                Rect overlap = parts[i].Intersect(parts[j]);
+                if (overlap.Width > 0.5 && overlap.Height > 0.5)
+                {
+                    yield return $"{label}: status bar parts at x {parts[i].X:0} and {parts[j].X:0} overlap";
+                }
+            }
+        }
+    }
+
     private static IEnumerable<string> ToolbarProblems(Window window, string label)
     {
         Control toolbar = window.GetVisualDescendants().OfType<Border>().First(border => border.Name == "ToolbarBar");

@@ -113,10 +113,13 @@ public partial class ExportDialog : UserControl
         }
 
         NotesSection.IsVisible = true;
+        // Each note is counted once: "Notes (1, from another app)", or "Notes (3, 1 from another app)" when mixed.
         NotesHeading.Text = request.NotesFromOtherApps == 0
             ? Text.Format(Strings.Export_NotesCount, request.NoteCount)
-            : Text.Format(request.NotesFromOtherApps == 1 ? Strings.Export_NotesCountFromOtherApps_One : Strings.Export_NotesCountFromOtherApps_Other,
-                request.NoteCount, request.NotesFromOtherApps);
+            : request.NotesFromOtherApps == request.NoteCount
+                ? Text.Format(request.NoteCount == 1 ? Strings.Export_NotesAllFromAnotherApp : Strings.Export_NotesAllFromOtherApps, request.NoteCount)
+                : Text.Format(request.NotesFromOtherApps == 1 ? Strings.Export_NotesCountFromOtherApps_One : Strings.Export_NotesCountFromOtherApps_Other,
+                    request.NoteCount, request.NotesFromOtherApps);
         IncludeResolved.IsVisible = request.ResolvedNoteCount > 0;
 
         // A pair of choices: the arrow keys move between them and choose, as in any radio group; Tab still stops at each.

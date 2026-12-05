@@ -504,16 +504,33 @@
                                     <TextBlock Text="{x:Static l:Strings.Comment_CopyItsWords}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
+                            <!-- A selected note offers what people do with notes: open it, resolve or reopen it, delete it. -->
+                            <Button x:Name="OpenNoteChip" Classes="chip" Command="{Binding OpenSelectedNoteCommand}" IsVisible="{Binding IsNoteSelected}"
+                                    AutomationProperties.Name="{x:Static l:Strings.Notes_OpenNote}"
+                                    ToolTip.Tip="{x:Static l:Strings.Notes_OpenTip}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <c:StrokeIcon Data="{StaticResource IconNote}" />
+                                    <TextBlock Text="{x:Static l:Strings.Notes_OpenNote}" VerticalAlignment="Center" IsVisible="{Binding ShowsChipLabels}" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="ResolveNoteChip" Classes="chip" Command="{Binding ToggleNoteResolvedCommand}" IsVisible="{Binding IsNoteSelected}"
+                                    AutomationProperties.Name="{Binding SelectedNoteResolveLabel}" ToolTip.Tip="{Binding SelectedNoteResolveLabel}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <c:StrokeIcon Data="{StaticResource IconTick}" />
+                                    <TextBlock Text="{Binding SelectedNoteResolveLabel}" VerticalAlignment="Center" IsVisible="{Binding ShowsChipLabels}" />
+                                </StackPanel>
+                            </Button>
                             <Button Classes="chip" Command="{Binding DuplicateSelectionCommand}" IsVisible="{Binding CanDuplicateSelection}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_DuplicateModD}}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <c:StrokeIcon Data="{StaticResource IconDuplicate}" />
                                     <TextBlock Text="{x:Static l:Strings.Editor_Duplicate}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
-                            <Button Classes="chip" Command="{Binding DeleteSelectionCommand}" IsVisible="{Binding CanDeleteSelection}" ToolTip.Tip="{x:Static l:Strings.Common_Delete}">
+                            <Button Classes="chip" Command="{Binding DeleteSelectionCommand}" IsVisible="{Binding CanDeleteSelection}" ToolTip.Tip="{x:Static l:Strings.Common_Delete}"
+                                    AutomationProperties.Name="{x:Static l:Strings.Common_Delete}">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <c:StrokeIcon Data="{StaticResource IconDelete}" />
-                                    <TextBlock Text="{x:Static l:Strings.Common_Delete}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Static l:Strings.Common_Delete}" VerticalAlignment="Center" IsVisible="{Binding ShowsChipLabels}" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -817,7 +834,7 @@
                                          Content="{x:Static l:Strings.Notes_FilterAll}" />
                         </StackPanel>
                     </Border>
-                    <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="12,10">
+                    <Grid x:Name="NotesPanelFooter" DockPanel.Dock="Bottom" ColumnDefinitions="*,*" ColumnSpacing="8" Margin="12,10">
                         <Button x:Name="PreviousNoteButton" Classes="small" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                 Command="{Binding PreviousNoteCommand}" Content="{x:Static l:Strings.Notes_PreviousNote}"
                                 ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_PreviousNoteModShiftUp}}" />
@@ -828,7 +845,7 @@
                     <Panel>
                         <TextBlock Classes="muted" FontSize="13" Margin="16,8" TextWrapping="Wrap" IsVisible="{Binding HasNoNoteEntries}"
                                    Text="{x:Static l:Strings.Notes_NoneToShow}" />
-                        <ListBox x:Name="NotesList" ItemsSource="{Binding NoteEntries}" Background="Transparent" Padding="12,0"
+                        <ListBox x:Name="NotesList" ItemsSource="{Binding NoteEntries}" Background="Transparent" Padding="0"
                                  AutomationProperties.Name="{x:Static l:Strings.Notes_Title}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:NoteEntry">
@@ -987,9 +1004,9 @@
         </Grid>
 
         <!-- Status bar. -->
-        <Border Grid.Row="5" Height="{StaticResource StatusBarHeight}" Background="{DynamicResource Surface}"
+        <Border x:Name="StatusBar" Grid.Row="5" Height="{StaticResource StatusBarHeight}" Background="{DynamicResource Surface}"
                 BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="16,0">
-            <DockPanel>
+            <DockPanel x:Name="StatusBarContent">
                 <TextBlock DockPanel.Dock="Left" Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            IsVisible="{Binding IsOrganising}" Text="{Binding OrganiseHint}" />
                 <!-- 🎨 10: updates never interrupt; a quiet pill, details on click (FS-804). -->
@@ -1029,26 +1046,26 @@
                     <Button Classes="tool icon small" Click="OnZoomOut" AutomationProperties.Name="{x:Static l:Strings.Editor_ZoomOut}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_ZoomOutMod}}">
                         <c:StrokeIcon Data="{StaticResource IconZoomOut}" />
                     </Button>
-                    <TextBlock MinWidth="40" TextAlignment="Center" VerticalAlignment="Center" FontSize="12"
+                    <TextBlock x:Name="ZoomPercent" MinWidth="40" TextAlignment="Center" VerticalAlignment="Center" FontSize="12"
                                Foreground="{DynamicResource TextMuted}" Text="{Binding ZoomText}" />
                     <Button Classes="tool icon small" Click="OnZoomIn" AutomationProperties.Name="{x:Static l:Strings.Editor_ZoomIn}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_ZoomInMod}}">
                         <c:StrokeIcon Data="{StaticResource IconZoomIn}" />
                     </Button>
-                    <Button Classes="tool small" Click="OnFitWidth" Content="{x:Static l:Strings.Editor_FitWidth}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_FitThePageWidthMod0}}" />
+                    <Button x:Name="FitWidthButton" Classes="tool small" Click="OnFitWidth" Content="{x:Static l:Strings.Editor_FitWidth}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Editor_FitThePageWidthMod0}}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding IsEditingContent}">
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="{x:Static l:Strings.Editor_Page}" />
                     <TextBox x:Name="PageBox" Width="44" MinWidth="44" MinHeight="26" Height="26" Padding="4,0" FontSize="12"
                              HorizontalContentAlignment="Center" AutomationProperties.Name="{x:Static l:Strings.Editor_GoToPage}"
                              Text="{Binding CurrentPageNumber, Mode=OneWay}" KeyDown="OnPageBoxKeyDown" LostFocus="OnPageBoxLostFocus" />
-                    <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding Pages.Count, StringFormat={x:Static l:Strings.Editor_OfPageCount}}" />
+                    <TextBlock x:Name="PageCountText" Classes="caption" VerticalAlignment="Center" Text="{Binding Pages.Count, StringFormat={x:Static l:Strings.Editor_OfPageCount}}" />
                     <!-- How many notes there are, at a glance; it opens the Notes panel (the toolbar has only the Note tool). -->
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="·" IsVisible="{Binding HasNotes}" />
                     <Button x:Name="NotesStatusButton" Classes="tool small" IsVisible="{Binding HasNotes}" Command="{Binding ToggleNotesPanelCommand}"
-                            ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_ShowOrHideNotesModShiftL}}">
+                            AutomationProperties.Name="{Binding NotesStatus}" ToolTip.Tip="{c:Keys {x:Static l:Strings.Notes_ShowOrHideNotesModShiftL}}">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <c:StrokeIcon Data="{StaticResource IconNote}" Size="14" />
-                            <TextBlock FontSize="12" VerticalAlignment="Center" Text="{Binding NotesStatus}" />
+                            <TextBlock x:Name="NotesStatusText" FontSize="12" VerticalAlignment="Center" Text="{Binding NotesStatus}" />
                         </StackPanel>
                     </Button>
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="·" IsVisible="{Binding HasRecoveryStatus}" />
@@ -1127,6 +1144,8 @@
         <Style Selector="Border.noteEntry.current">
             <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
             <Setter Property="BorderThickness" Value="2" />
+            <!-- One point less padding, so the thicker border doesn't move the words. -->
+            <Setter Property="Padding" Value="9,7" />
         </Style>
         <Style Selector="Border.pinBadge">
             <Setter Property="Background" Value="#FFD60A" />
@@ -1355,6 +1374,12 @@
             <Setter Property="BorderThickness" Value="3" />
             <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
             <Setter Property="Background" Value="{DynamicResource AccentTint}" />
+        </Style>
+        <!-- The notes list's entries line up with the Open / Resolved / All tabs above them; after the general
+             ListBoxItem style, which centres thumbnails, so this one wins. -->
+        <Style Selector="ListBox#NotesList ListBoxItem">
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
     </UserControl.Styles>
 </UserControl>

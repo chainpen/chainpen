@@ -55,7 +55,8 @@ public partial class EditorView : UserControl
         {
             CollapseToolbar(args.NewSize.Width);
             _editor?.SetWindowNarrow(args.NewSize.Width < NarrowWidth);
-            PlaceNotesPanel(args.NewSize.Width);
+            PlaceNotesPanel(args.NewSize.Width, args.NewSize.Height);
+            CollapseStatusBar(args.NewSize.Width);
             PlaceGuideArrow();
         };
     }
@@ -172,10 +173,10 @@ public partial class EditorView : UserControl
     /// <summary>
     /// Stage 1: the Edit content / Organise pages switch shows icons and Export is shortened. 2: Select, Rotate left and
     /// Rotate right become icons and Keyboard shortcuts goes (it's in the Help menu). 3: Cross and Date become icons
-    /// and Shapes and Draw move into More. 4: Date joins them in More, so Sign's arrow fits. 5: for the smallest windows
-    /// in longer languages, Initials, More and Save become icons too (they keep their accessible names). 6: every label goes,
-    /// Text, Tick, Sign and Export too. 7: the Edit content / Organise pages switch goes (it's in the View menu). 8: Undo
-    /// and Redo go (Edit menu, Mod+Z). 9: Save, Save as and Export final copy move into More. 10: Cross moves into More
+    /// and Shapes and Draw move into More. 4: Date joins them in More, so Sign's arrow fits. 5: Initials, More and Save
+    /// become icons (they keep their accessible names), and Undo and Redo go (Edit menu, Mod+Z). 6: Text, Tick, Sign
+    /// and Note lose their labels; Export keeps its. 7: the Edit content / Organise pages switch goes (View menu).
+    /// 8: Export's label goes last. 9: Save, Save as and Export final copy move into More. 10: Cross moves into More
     /// too, so the Note tool still fits (N1). Narrower, it scrolls.
     /// </summary>
     private void ApplyCollapse(int stage)
@@ -217,8 +218,12 @@ public partial class EditorView : UserControl
         MoreLabel.IsVisible = !isLeastRoom;
         SaveLabel.IsVisible = !isLeastRoom;
 
-        // Then every label goes, Text, Tick, Sign and Export too, before anything leaves the toolbar.
-        ExportLabel.IsVisible = stage < 6;
+        // Undo and Redo go early (Edit menu, Mod+Z): Export, the step people came to take, keeps its label longest.
+        UndoButton.IsVisible = stage < 5;
+        RedoButton.IsVisible = stage < 5;
+
+        // Then every label goes, Text, Tick, Sign and Note too; Export's goes last of all, at stage 8.
+        ExportLabel.IsVisible = stage < 8;
 
         bool isDateInMore = stage >= 4;
         DateButton.IsVisible = !isDateInMore;
@@ -231,8 +236,6 @@ public partial class EditorView : UserControl
         // Below that, controls the menus already have go before the toolbar has to scroll: View → Edit content and
         // Organise pages, then Edit → Undo and Redo (and their shortcuts).
         ViewSwitch.IsVisible = stage < 7;
-        UndoButton.IsVisible = stage < 8;
-        RedoButton.IsVisible = stage < 8;
 
         // Last, Save and Export move into More (they're in the File menu too, with Mod+S and Mod+E).
         bool isFileInMore = stage >= 9;
@@ -390,6 +393,12 @@ public partial class EditorView : UserControl
 
         // The Notes panel takes room from the page: once the page has its new width, the open note's pin is brought back
         // into view so the panel never covers it.
+        // The status bar gains or loses the notes count, or the loading bar: fit it again.
+        if (args.PropertyName is nameof(EditorViewModel.HasNotes) or nameof(EditorViewModel.IsLoading) or nameof(EditorViewModel.ZoomText))
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => CollapseStatusBar(Bounds.Width), Avalonia.Threading.DispatcherPriority.Loaded);
+        }
+
         if (args.PropertyName == nameof(EditorViewModel.ShowsNotesPanel) && editor.IsNoteOpen)
         {
             Avalonia.Threading.Dispatcher.UIThread.Post(editor.ShowOpenNote, Avalonia.Threading.DispatcherPriority.Background);
@@ -809,12 +818,49 @@ public partial class EditorView : UserControl
     /// <summary>
     /// N10: when the window is too narrow for the page and the panel side by side, the panel covers the page.
     /// </summary>
-    private void PlaceNotesPanel(double width)
+    private void PlaceNotesPanel(double width, double height)
     {
         bool covers = width < NarrowWidth;
+
+        // N10: in a short window the open note's sheet has ‹ and ›, so the panel's own Previous and Next go and the
+        // list gets the room.
+        NotesPanelFooter.IsVisible = height >= ShortHeight && !covers;
         Grid.SetColumn(NotesPanel, covers ? 0 : 2);
         Grid.SetColumnSpan(NotesPanel, covers ? 3 : 1);
         NotesPanel.Width = covers ? double.NaN : 320;
         NotesPanel.BorderThickness = covers ? new Thickness(0) : new Thickness(1, 0, 0, 0);
+    }
+
+    /// <summary>Shorter than this, the Notes panel drops its Previous and Next (N10).</summary>
+    private const double ShortHeight = 560;
+
+    /// <summary>
+    /// Narrow windows collapse the status bar before anything in it overlaps: the zoom percentage goes first, then
+    /// "of N" pages, then Fit width, then the notes count keeps only its icon (it keeps its accessible name).
+    /// </summary>
+    private void CollapseStatusBar(double width)
+    {
+        if (width <= 0)
+        {
+            return;
+        }
+
+        for (int stage = 0; stage <= 4; stage++)
+        {
+            ZoomPercent.IsVisible = stage < 1;
+            PageCountText.IsVisible = stage < 2;
+            FitWidthButton.IsVisible = stage < 3;
+            NotesStatusText.IsVisible = stage < 4;
+            foreach (Layoutable layoutable in StatusBarContent.GetVisualDescendants().OfType<Layoutable>().Prepend(StatusBarContent))
+            {
+                layoutable.InvalidateMeasure();
+            }
+
+            StatusBarContent.Measure(Size.Infinity);
+            if (StatusBarContent.DesiredSize.Width + StatusBar.Padding.Left + StatusBar.Padding.Right <= width)
+            {
+                return;
+            }
+        }
     }
 }

@@ -745,7 +745,7 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Comment_Line" xml:space="preserve"><value>線</value></data>
   <data name="Comment_Highlight" xml:space="preserve"><value>ハイライト</value></data>
   <data name="Comment_Stamp" xml:space="preserve"><value>スタンプ</value></data>
-  <data name="Comment_StickyNote" xml:space="preserve"><value>付箋</value></data>
+  <data name="Comment_StickyNote" xml:space="preserve"><value>メモ</value></data>
   <data name="Comment_TextMarkup" xml:space="preserve"><value>下線・取り消し線</value></data>
   <data name="Comment_Polygon" xml:space="preserve"><value>図形</value></data>
   <data name="Comment_Other" xml:space="preserve"><value>その他のマーク</value></data>
@@ -766,7 +766,7 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>他のアプリから · {0}</value></data>
   <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>他のアプリから · {0}、{1}</value></data>
   <data name="Comment_LockedDetail" xml:space="preserve"><value>追加した人がロックしているため、移動・変更・削除はできません。Chainpen もロックを保ちます。最終版にも残ります。</value></data>
-  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>ここでは移動と削除ができます。内容を変更するには、追加したアプリを使ってください。</value></data>
+  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>開いて読む・返信する・解決することができます。ここで移動や削除もできます。</value></data>
   <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>ここでは移動と削除ができます。変更するには、追加したアプリを使ってください。</value></data>
   <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>ここでは削除できます。変更するには、追加したアプリを使ってください。</value></data>
   <data name="Comment_CopyItsWords" xml:space="preserve"><value>内容をコピー</value></data>
@@ -853,7 +853,6 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Notes_PreviousNoteModShiftUp" xml:space="preserve"><value>前のメモ (Mod+Shift+↑)</value></data>
   <data name="Notes_NoMoreNotesAfter" xml:space="preserve"><value>これが最後のメモです</value></data>
   <data name="Notes_NoMoreNotesBefore" xml:space="preserve"><value>これが最初のメモです</value></data>
-  <data name="Notes_NoName" xml:space="preserve"><value>名前なし</value></data>
   <data name="Notes_NoNotesYet" xml:space="preserve"><value>メモはまだありません。メモツールで追加できます。</value></data>
   <data name="Notes_NoneToShow" xml:space="preserve"><value>ここに表示するメモはありません。</value></data>
   <data name="Notes_NoteActions" xml:space="preserve"><value>メモの操作</value></data>
@@ -898,4 +897,17 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Notes_ResolveNote" xml:space="preserve"><value>メモ{0}を解決</value></data>
   <data name="Notes_ReopenNote" xml:space="preserve"><value>メモ{0}を未解決に戻す</value></data>
   <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>メモの表示/非表示 (Mod+Shift+L)</value></data>
+  <data name="Comment_ReplyOrResolve" xml:space="preserve"><value>返信・解決できます</value></data>
+  <data name="Editor_PdfHasNotesFromAnotherApp_One" xml:space="preserve"><value>この PDF には、他のアプリのメモが {0} 件あります。</value></data>
+  <data name="Editor_PdfHasNotesFromAnotherApp_Other" xml:space="preserve"><value>この PDF には、他のアプリのメモが {0} 件あります。</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OneOne" xml:space="preserve"><value>この PDF には、他のアプリのコメントやマークが {0} 件、メモが {1} 件あります。</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OneOther" xml:space="preserve"><value>この PDF には、他のアプリのコメントやマークが {0} 件、メモが {1} 件あります。</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OtherOne" xml:space="preserve"><value>この PDF には、他のアプリのコメントやマークが {0} 件、メモが {1} 件あります。</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OtherOther" xml:space="preserve"><value>この PDF には、他のアプリのコメントやマークが {0} 件、メモが {1} 件あります。</value></data>
+  <data name="Export_NotesAllFromAnotherApp" xml:space="preserve"><value>メモ（{0}件、別のアプリから）</value></data>
+  <data name="Export_NotesAllFromOtherApps" xml:space="preserve"><value>メモ（{0}件、別のアプリから）</value></data>
+  <data name="Notes_UnknownAuthor" xml:space="preserve"><value>作成者不明</value></data>
+  <data name="Notes_OpenNote" xml:space="preserve"><value>開く</value></data>
+  <data name="Notes_OpenTip" xml:space="preserve"><value>メモを開いて読む・返信する (Enter)</value></data>
+  <data name="Editor_ToolHintChooseAToolShort" xml:space="preserve"><value>ツールを選んで、ページをクリックします。</value></data>
 </root>

@@ -16,4 +16,5 @@
   <data name="NotesPage_NoteOnPage" xml:space="preserve"><value>Note {0} · page {1}</value></data>
   <data name="NotesPage_Resolved" xml:space="preserve"><value>Resolved</value></data>
   <data name="NotesPage_Reply" xml:space="preserve"><value>Reply</value></data>
+  <data name="NotesPage_UnknownAuthor" xml:space="preserve"><value>Unknown author</value></data>
 </root>

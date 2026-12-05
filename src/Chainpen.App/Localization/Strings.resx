@@ -745,7 +745,7 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Comment_Line" xml:space="preserve"><value>Line</value></data>
   <data name="Comment_Highlight" xml:space="preserve"><value>Highlight</value></data>
   <data name="Comment_Stamp" xml:space="preserve"><value>Stamp</value></data>
-  <data name="Comment_StickyNote" xml:space="preserve"><value>Sticky note</value></data>
+  <data name="Comment_StickyNote" xml:space="preserve"><value>Note</value></data>
   <data name="Comment_TextMarkup" xml:space="preserve"><value>Underline or strike-through</value></data>
   <data name="Comment_Polygon" xml:space="preserve"><value>Shape</value></data>
   <data name="Comment_Other" xml:space="preserve"><value>Other mark</value></data>
@@ -766,7 +766,7 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Comment_FromAnotherAppOn" xml:space="preserve"><value>From another app · {0}</value></data>
   <data name="Comment_FromAnotherAppByOn" xml:space="preserve"><value>From another app · {0}, {1}</value></data>
   <data name="Comment_LockedDetail" xml:space="preserve"><value>Whoever added this locked it, so it can’t be moved, changed or deleted. Chainpen keeps the lock. It stays in the final copy.</value></data>
-  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>You can move it or delete it here. To change its words, use the app it came from.</value></data>
+  <data name="Comment_StickyNoteDetail" xml:space="preserve"><value>Open it to read it, reply or resolve it. You can also move it or delete it here.</value></data>
   <data name="Comment_MoveOrDeleteDetail" xml:space="preserve"><value>You can move it or delete it here. To change it, use the app it came from.</value></data>
   <data name="Comment_DeleteOnlyDetail" xml:space="preserve"><value>You can delete it here. To change it, use the app it came from.</value></data>
   <data name="Comment_CopyItsWords" xml:space="preserve"><value>Copy its words</value></data>
@@ -820,8 +820,8 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Editor_NoteDeleted" xml:space="preserve"><value>Note deleted</value></data>
   <data name="Editor_SeveralNotes" xml:space="preserve"><value>{0} notes</value></data>
   <data name="Export_NotesCount" xml:space="preserve"><value>Notes ({0})</value></data>
-  <data name="Export_NotesCountFromOtherApps_One" xml:space="preserve"><value>Notes ({0}, including {1} from another app)</value></data>
-  <data name="Export_NotesCountFromOtherApps_Other" xml:space="preserve"><value>Notes ({0}, including {1} from other apps)</value></data>
+  <data name="Export_NotesCountFromOtherApps_One" xml:space="preserve"><value>Notes ({0}, {1} from another app)</value></data>
+  <data name="Export_NotesCountFromOtherApps_Other" xml:space="preserve"><value>Notes ({0}, {1} from other apps)</value></data>
   <data name="Export_AddTheirWordsOnALastPage" xml:space="preserve"><value>Add their words on a last page</value></data>
   <data name="Export_AddTheirWordsDetail" xml:space="preserve"><value>Each note’s place gets a small number, and a page at the end lists every note and reply in full.</value></data>
   <data name="Export_LeaveThemOut" xml:space="preserve"><value>Leave them out</value></data>
@@ -853,7 +853,6 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Notes_PreviousNoteModShiftUp" xml:space="preserve"><value>Previous note (Mod+Shift+↑)</value></data>
   <data name="Notes_NoMoreNotesAfter" xml:space="preserve"><value>That was the last note</value></data>
   <data name="Notes_NoMoreNotesBefore" xml:space="preserve"><value>That was the first note</value></data>
-  <data name="Notes_NoName" xml:space="preserve"><value>No name</value></data>
   <data name="Notes_NoNotesYet" xml:space="preserve"><value>There are no notes yet. Add one with the Note tool.</value></data>
   <data name="Notes_NoneToShow" xml:space="preserve"><value>No notes to show here.</value></data>
   <data name="Notes_NoteActions" xml:space="preserve"><value>Note actions</value></data>
@@ -898,4 +897,17 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Notes_ResolveNote" xml:space="preserve"><value>Resolve note {0}</value></data>
   <data name="Notes_ReopenNote" xml:space="preserve"><value>Reopen note {0}</value></data>
   <data name="Notes_ShowOrHideNotesModShiftL" xml:space="preserve"><value>Show or hide notes (Mod+Shift+L)</value></data>
+  <data name="Comment_ReplyOrResolve" xml:space="preserve"><value>Reply or resolve</value></data>
+  <data name="Editor_PdfHasNotesFromAnotherApp_One" xml:space="preserve"><value>This PDF has {0} note from another app.</value></data>
+  <data name="Editor_PdfHasNotesFromAnotherApp_Other" xml:space="preserve"><value>This PDF has {0} notes from another app.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OneOne" xml:space="preserve"><value>This PDF has {0} comment or mark and {1} note from another app.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OneOther" xml:space="preserve"><value>This PDF has {0} comment or mark and {1} notes from another app.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OtherOne" xml:space="preserve"><value>This PDF has {0} comments and marks and {1} note from another app.</value></data>
+  <data name="Editor_PdfHasCommentsAndNotes_OtherOther" xml:space="preserve"><value>This PDF has {0} comments and marks and {1} notes from another app.</value></data>
+  <data name="Export_NotesAllFromAnotherApp" xml:space="preserve"><value>Notes ({0}, from another app)</value></data>
+  <data name="Export_NotesAllFromOtherApps" xml:space="preserve"><value>Notes ({0}, from other apps)</value></data>
+  <data name="Notes_UnknownAuthor" xml:space="preserve"><value>Unknown author</value></data>
+  <data name="Notes_OpenNote" xml:space="preserve"><value>Open</value></data>
+  <data name="Notes_OpenTip" xml:space="preserve"><value>Open this note to read it and reply (Enter)</value></data>
+  <data name="Editor_ToolHintChooseAToolShort" xml:space="preserve"><value>Choose a tool, then click the page.</value></data>
 </root>

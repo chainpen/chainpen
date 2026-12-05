@@ -213,6 +213,7 @@ public sealed class NoteTests
         Assert.Contains("Note 1 · page 3", last, StringComparison.Ordinal);
         Assert.Contains("Sign here, not above.", last, StringComparison.Ordinal);
         Assert.Contains("05/12 14:03", last, StringComparison.Ordinal);
+        Assert.Contains("Unknown author", last, StringComparison.Ordinal);
         Assert.DoesNotContain("landline", last, StringComparison.Ordinal);
         Assert.Equal("1", Words(pdf, 2).Trim().Split('\n')[^1].Trim());
         Assert.DoesNotContain("1", Words(pdf, 0), StringComparison.Ordinal);

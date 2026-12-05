@@ -67,7 +67,7 @@ public partial class NoteBubble : UserControl
         try
         {
             int number = editor.OpenNoteNumber;
-            string author = note.Author.Length > 0 ? note.Author : Strings.Notes_NoName;
+            string author = EditorViewModel.AuthorOf(note);
             AutomationProperties.SetName(this, editor.IsWritingNewNote
                 ? Strings.Notes_NewNote
                 : Text.Format(Strings.Notes_NoteFrom, number, author));
@@ -125,7 +125,7 @@ public partial class NoteBubble : UserControl
         Replies.Children.Clear();
         foreach (NoteReply reply in note.Replies)
         {
-            string author = reply.Author.Length > 0 ? reply.Author : Strings.Notes_NoName;
+            string author = EditorViewModel.AuthorOf(reply);
             string when = EditorViewModel.When(reply.Created);
             var heading = new WrapPanel { ItemSpacing = 6 };
             heading.Children.Add(new TextBlock { Text = author, FontSize = 12, FontWeight = FontWeight.SemiBold });

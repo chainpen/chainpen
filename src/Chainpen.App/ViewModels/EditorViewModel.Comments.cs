@@ -23,6 +23,9 @@ public partial class EditorViewModel
     [NotifyPropertyChangedFor(nameof(HasCommentsNotice), nameof(CommentsNoticeText), nameof(CommentsNoticeDetail))]
     public partial int CommentsNoticeCount { get; private set; }
 
+    /// <summary>How many of them are notes, counted apart from the comments and marks (as Export counts them).</summary>
+    private int _notesNoticeCount;
+
     /// <summary>"You can change most of them here" when at least half can be changed; otherwise how to find out.</summary>
     public string CommentsNoticeDetail
     {
@@ -37,8 +40,29 @@ public partial class EditorViewModel
 
     public bool HasCommentsNotice => CommentsNoticeCount > 0;
 
-    public string CommentsNoticeText =>
-        Text.Plural(CommentsNoticeCount, Strings.Editor_PdfHasCommentsFromAnotherApp_One, Strings.Editor_PdfHasCommentsFromAnotherApp_Other);
+    /// <summary>
+    /// "This PDF has 11 comments and marks and 1 note from another app": notes and marks are counted apart, the same
+    /// way the Export dialog counts them.
+    /// </summary>
+    public string CommentsNoticeText
+    {
+        get
+        {
+            int notes = _notesNoticeCount, marks = CommentsNoticeCount - notes;
+            return (marks, notes) switch
+            {
+                (_, 0) => Text.Plural(marks, Strings.Editor_PdfHasCommentsFromAnotherApp_One, Strings.Editor_PdfHasCommentsFromAnotherApp_Other),
+                (0, _) => Text.Plural(notes, Strings.Editor_PdfHasNotesFromAnotherApp_One, Strings.Editor_PdfHasNotesFromAnotherApp_Other),
+                _ => Text.Format((marks == 1, notes == 1) switch
+                {
+                    (true, true) => Strings.Editor_PdfHasCommentsAndNotes_OneOne,
+                    (true, false) => Strings.Editor_PdfHasCommentsAndNotes_OneOther,
+                    (false, true) => Strings.Editor_PdfHasCommentsAndNotes_OtherOne,
+                    _ => Strings.Editor_PdfHasCommentsAndNotes_OtherOther,
+                }, marks, notes),
+            };
+        }
+    }
 
     private bool _isRestored;
 
@@ -119,6 +143,7 @@ public partial class EditorViewModel
         AdoptLoadedComments();
         if (!_isRestored)
         {
+            _notesNoticeCount = State.Items.Count(item => item is NoteItem { Source: not null });
             CommentsNoticeCount = ItemComments().Count();
         }
 
@@ -217,7 +242,7 @@ public partial class EditorViewModel
         foreach (Pdf.Import.RoundTripChange added in ChangedElsewhere?.Now?.Changes.Where(change => change.Kind == Pdf.Import.RoundTripChangeKind.Added) ?? [])
         {
             rows.Add((Text.Format(Strings.CameBack_AddedInPreview, CommentWords.KindName(added.AddedKind!.Value)), count(added.Count),
-                CommentWords.AccessName(Comment.AccessFor(added.AddedKind.Value))));
+                CommentWords.AccessName(added.AddedKind.Value, Comment.AccessFor(added.AddedKind.Value))));
         }
 
         await _host.ShowTableAsync(Strings.CameBack_Title, rows, Strings.CameBack_Footer).ConfigureAwait(true);
@@ -354,7 +379,7 @@ public partial class EditorViewModel
     public bool CanCopyCommentWords => SelectedCommentWords.Length > 0;
 
     /// <summary>Duplicating makes copies; another app's comment can't be copied into the file, so it isn't offered.</summary>
-    public bool CanDuplicateSelection => ContextMode == ContextMode.Selection && !SelectedItems().Any(item => item is CommentItem or NoteItem { Source: not null } || item.IsFixed);
+    public bool CanDuplicateSelection => ContextMode == ContextMode.Selection && !SelectedItems().Any(item => item is CommentItem or NoteItem || item.IsFixed);
 
     /// <summary>Delete is offered unless everything selected is locked (A7).</summary>
     public bool CanDeleteSelection => ContextMode == ContextMode.Selection && SelectedItems().Any(item => item is not CommentItem { CanDelete: false } && !item.IsFixed);

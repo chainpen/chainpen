@@ -268,6 +268,68 @@ public sealed class NotesTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_selected_note_offers_open_resolve_and_delete_and_its_words_stay_current_through_undo()
+    {
+        using var s = await Session.OpenAsync(Copy("four-pages.pdf"));
+        NoteItem note = s.AddNote(new PagePoint(300, 100), "Mine", "");
+        s.Editor.SelectOnly(note.Id);
+        Assert.True(s.Editor.IsNoteSelected);
+        Assert.False(s.Editor.CanDuplicateSelection, "copying a note with its replies has no use");
+        Assert.True(s.Editor.CanDeleteSelection);
+        Assert.Equal("Resolve", s.Editor.SelectedNoteResolveLabel);
+
+        // A note written here without a name is "You"; another app's without one is "Unknown author".
+        Assert.Equal("Note 1, You, open", s.Editor.SelectionLabel);
+        var theirs = new NoteItem(ItemId.New(), s.Editor.State.Pages[0].Id, 300, 300, "Theirs", "", null)
+        {
+            Source = new Comment(0, 9, "", CommentKind.StickyNote, new PdfBox(0, 0, 20, 20), "", null, "Theirs"),
+        };
+        Assert.Equal("Unknown author", EditorViewModel.AuthorOf(theirs));
+
+        s.Editor.ToggleNoteResolvedCommand.Execute(null);
+        Assert.Equal("Note 1, You, resolved", s.Editor.SelectionLabel);
+        Assert.Equal("Reopen", s.Editor.SelectedNoteResolveLabel);
+        s.Editor.UndoCommand.Execute(null);
+        Assert.Equal("Note 1, You, open", s.Editor.SelectionLabel);
+        Assert.Equal("Note 1, You, open", s.Editor.OptionsTitle);
+        await Pump(() => s.Window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible && text.Text == "Note 1, You, open"));
+        Assert.Equal("Resolve", s.Editor.SelectedNoteResolveLabel);
+
+        Button open = s.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "OpenNoteChip");
+        await Pump(() => open.IsEffectivelyVisible);
+        open.Command!.Execute(null);
+        Assert.Equal(note.Id, s.Editor.OpenNoteId);
+    }
+
+    [AvaloniaFact]
+    public async Task At_400_by_400_a_whole_notes_entry_and_its_resolve_button_show()
+    {
+        using var s = await Session.OpenAsync(Copy("four-pages.pdf"));
+        s.AddNote(new PagePoint(300, 100), "First", "Jordan Lee");
+        s.AddNote(new PagePoint(100, 300), "Second", "Sam Ng");
+        s.AddNote(new PagePoint(200, 500), "Third", "Pat");
+        s.Window.Width = 400;
+        s.Window.Height = 400;
+        s.Editor.ToggleNotesPanelCommand.Execute(null);
+        Border panel = s.Window.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "NotesPanel");
+        await Pump(() => panel.IsVisible && panel.Bounds.Width > 0);
+        await Pump(() => true);
+        Rect Where(Visual control) => new(control.TranslatePoint(default, s.Window)!.Value, control.Bounds.Size);
+        Rect area = Where(panel);
+        Border entry = panel.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("noteEntry"));
+        Button resolve = entry.GetVisualDescendants().OfType<Button>().Single();
+        Assert.True(area.Contains(Where(entry)), $"the entry {Where(entry)} isn't wholly in the panel {area}");
+        Assert.True(area.Contains(Where(resolve)) && resolve.IsEffectivelyVisible, "its Resolve button shows");
+        Assert.False(panel.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "NextNoteButton").IsEffectivelyVisible,
+            "the sheet has its own ‹ and ›, so the panel's go");
+
+        // The entries line up with the tabs above them.
+        Control tabs = panel.GetVisualDescendants().OfType<RadioButton>().First().GetVisualParent<Control>()!.GetVisualParent<Control>()!;
+        Assert.Equal(Where(tabs).X, Where(entry).X, 1);
+        Save(s.Window, "notes-n10-small-list");
+    }
+
+    [AvaloniaFact]
     public async Task At_400_by_400_the_note_tool_stays_and_the_panel_covers_the_page()
     {
         using var s = await Session.OpenAsync(Copy("four-pages.pdf"));
@@ -292,7 +354,6 @@ public sealed class NotesTests : IDisposable
         s.Editor.ToggleNotesPanelCommand.Execute(null);
         await Pump(() => Named("NotesPanel").IsVisible);
         Assert.Equal(3, Grid.GetColumnSpan(Named("NotesPanel")));
-        Save(s.Window, "notes-n10-small-list");
 
         s.Window.Width = 1280;
         await Pump(() => Grid.GetColumnSpan(Named("NotesPanel")) == 1);
