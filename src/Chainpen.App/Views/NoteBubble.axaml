@@ -73,7 +73,7 @@
             <StackPanel x:Name="ReplyRow" Margin="12,8,12,10" Spacing="6">
             <DockPanel>
                 <TextBox x:Name="ReplyBox" FontSize="13" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="140"
-                         Watermark="{x:Static l:Strings.Notes_ReplyPlaceholder}" AutomationProperties.Name="{x:Static l:Strings.Notes_ReplyToThisNote}" />
+                         PlaceholderText="{x:Static l:Strings.Notes_ReplyPlaceholder}" AutomationProperties.Name="{x:Static l:Strings.Notes_ReplyToThisNote}" />
             </DockPanel>
             <!-- Shown once there's something to send: Return adds a line, so sending needs its own button. -->
             <DockPanel x:Name="SendRow" IsVisible="False">

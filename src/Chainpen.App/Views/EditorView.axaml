@@ -344,7 +344,7 @@
                                Text="{x:Static l:Strings.Find_KeysHint}" />
                 </Panel>
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                    <TextBox x:Name="FindBox" Classes="find" Width="300" Text="{Binding FindQuery}" Watermark="{x:Static l:Strings.Find_FindInDocument}"
+                    <TextBox x:Name="FindBox" Classes="find" Width="300" Text="{Binding FindQuery}" PlaceholderText="{x:Static l:Strings.Find_FindInDocument}"
                              AutomationProperties.Name="{x:Static l:Strings.Find_FindInDocument}" KeyDown="OnFindBoxKeyDown">
                         <TextBox.InnerLeftContent>
                             <c:StrokeIcon Data="{StaticResource IconSearch}" Size="16" Margin="10,0,0,0" Foreground="{DynamicResource TextMuted}" />

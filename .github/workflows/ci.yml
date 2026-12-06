@@ -75,7 +75,8 @@ jobs:
         shell: bash
         env:
           RID: ${{ matrix.rid }}
-        run: ./build/package.sh "$RID" 0.0.0-ci
+        # Velopack refuses versions below 0.0.1.
+        run: ./build/package.sh "$RID" 0.0.1
 
       - name: Smoke test
         shell: bash
