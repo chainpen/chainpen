@@ -21,7 +21,7 @@ public enum PrintOutcome
 
 /// <summary>
 /// Printing through the system (FS-808). Avalonia has no printing, so the final copy is printed as a PDF: in the macOS
-/// print panel, with the default app's Print command on Windows, or opened in the default viewer on Linux.
+/// print panel, in the Windows print dialog with PDFium drawing the pages, or opened in the default viewer on Linux.
 /// </summary>
 public static partial class Printing
 {
@@ -40,21 +40,15 @@ public static partial class Printing
 
             if (OperatingSystem.IsWindows())
             {
-                try
-                {
-                    Process.Start(new ProcessStartInfo(pdfPath) { UseShellExecute = true, Verb = "print" })?.Dispose();
-                    return PrintOutcome.DialogShown;
-                }
-                catch (Win32Exception)
-                {
-                    // The default PDF app has no Print command: open it there instead.
-                }
+                // Not the default PDF app's Print command: when that's Chainpen, or it has none, Windows opens the
+                // file instead. Without a window to own the dialog, printing can't start.
+                return window?.TryGetPlatformHandle() is { Handle: not 0 } hwnd ? PrintOnWindows(pdfPath, hwnd.Handle) : PrintOutcome.Failed;
             }
 
             OpenInViewer(pdfPath);
             return PrintOutcome.OpenedInViewer;
         }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException or Chainpen.Pdf.Pdfium.PdfOpenException)
         {
             Trace.TraceWarning($"Printing couldn't start. {ex.Message}");
             return PrintOutcome.Failed;
