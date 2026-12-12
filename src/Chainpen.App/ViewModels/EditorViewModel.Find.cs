@@ -15,7 +15,8 @@ public sealed record FindHit(PageId Page, int PageIndex, TextMatch Match);
 /// <summary>
 /// Find in the document (FS-974, 🎨 F1–F4): Mod+F opens a bar in place of the bar under the toolbar, every match is
 /// highlighted on the pages, and Return or Mod+G moves between them. It searches the pages' own text and the text
-/// added in Chainpen. Scans have no text until FS-953 reads it, so the bar says how many pages couldn't be searched.
+/// added in Chainpen. Scans have no text until it's read (FS-953), so the bar says how many pages couldn't be searched
+/// and, where the computer can read text, offers to read them.
 /// </summary>
 public sealed partial class EditorViewModel
 {
@@ -34,7 +35,7 @@ public sealed partial class EditorViewModel
     public event Action? FindClosed;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FindStatus), nameof(FindNote), nameof(HasFindNote))]
+    [NotifyPropertyChangedFor(nameof(FindStatus), nameof(FindNote), nameof(HasFindNote), nameof(ShowsReadingInStatusBar))]
     public partial bool IsFinding { get; private set; }
 
     [ObservableProperty]
@@ -52,10 +53,15 @@ public sealed partial class EditorViewModel
     [NotifyPropertyChangedFor(nameof(FindStatus))]
     public partial bool IsSearching { get; private set; }
 
-    /// <summary>Page numbers with no text to search: scans and pictures.</summary>
+    /// <summary>Page numbers with no text to search: scans and pictures whose text hasn't been read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FindNote), nameof(HasFindNote), nameof(CanReadText))]
+    public partial IReadOnlyList<int> PagesWithoutText { get; private set; } = [];
+
+    /// <summary>Page numbers whose text was read but where none was found: a photo, or a page too faint to read.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FindNote), nameof(HasFindNote))]
-    public partial IReadOnlyList<int> PagesWithoutText { get; private set; } = [];
+    public partial IReadOnlyList<int> PagesWithNoTextRead { get; private set; } = [];
 
     public FindHit? CurrentFindHit => FindIndex >= 0 && FindIndex < FindHits.Count ? FindHits[FindIndex] : null;
 
@@ -64,16 +70,24 @@ public sealed partial class EditorViewModel
         TextMatcher.Fold(FindQuery).Length == 0 ? string.Empty
         : IsSearching ? Strings.Find_Searching
         : FindHits.Count == 0 ? Strings.Find_NoMatches
-        : Text.Format(Strings.Find_MatchOfCount, FindIndex + 1, FindHits.Count);
+        // While scanned pages are still being read, more matches may come.
+        : Text.Format(IsReadingText ? Strings.Find_MatchOfCountSoFar : Strings.Find_MatchOfCount, FindIndex + 1, FindHits.Count);
 
     /// <summary>Why some pages weren't searched (F2): they're scans or pictures, with no text in them yet.</summary>
-    public string FindNote => PagesWithoutText.Count switch
-    {
-        0 => string.Empty,
-        1 => Text.Format(Strings.Find_PageIsAScan, PagesWithoutText[0]),
-        int count when count == Pages.Count => Strings.Find_AllPagesAreScans,
-        int count => Text.Format(Strings.Find_SomePagesAreScans, count),
-    };
+    public string FindNote =>
+        IsReadingText ? Strings.Find_ReadingScannedPages
+        : PagesWithoutText.Count switch
+        {
+            0 => PagesWithNoTextRead.Count switch
+            {
+                0 => string.Empty,
+                1 => Text.Format(Strings.Find_NoTextReadOnPage, PagesWithNoTextRead[0]),
+                int count => Text.Format(Strings.Find_NoTextReadOnPages, count),
+            },
+            1 => Text.Format(Strings.Find_PageIsAScan, PagesWithoutText[0]),
+            int count when count == Pages.Count => Strings.Find_AllPagesAreScans,
+            int count => Text.Format(Strings.Find_SomePagesAreScans, count),
+        };
 
     public bool HasFindNote => IsFinding && FindNote.Length > 0;
 
@@ -114,7 +128,7 @@ public sealed partial class EditorViewModel
         _search?.Cancel();
         IsFinding = false;
         IsSearching = false;
-        ShowHits([], -1, []);
+        ShowHits([], -1, [], []);
         FindClosed?.Invoke();
     }
 
@@ -173,9 +187,13 @@ public sealed partial class EditorViewModel
         }
     }
 
-    private void Search(bool keepPlace, TimeSpan delay) => _ = SearchAsync(keepPlace, delay);
+    private void Search(bool keepPlace, TimeSpan delay, bool quietly = false) => _ = SearchAsync(keepPlace, delay, quietly);
 
-    private async Task SearchAsync(bool keepPlace, TimeSpan delay)
+    /// <param name="quietly">
+    /// Looks again without saying "Searching…", keeping the count shown until the new one is ready: for pages read
+    /// in the background, which add matches but don't change what's being looked for.
+    /// </param>
+    private async Task SearchAsync(bool keepPlace, TimeSpan delay, bool quietly = false)
     {
         _search?.Cancel();
         _search?.Dispose();
@@ -185,13 +203,15 @@ public sealed partial class EditorViewModel
         if (TextMatcher.Fold(query).Length == 0)
         {
             IsSearching = false;
-            ShowHits([], -1, []);
+            IsRefreshingQuietly = false;
+            ShowHits([], -1, [], []);
             return;
         }
 
         FindHit? before = CurrentFindHit;
         DocumentState state = State;
-        IsSearching = true;
+        IsSearching = !quietly;
+        IsRefreshingQuietly = quietly;
         try
         {
             if (delay > TimeSpan.Zero)
@@ -199,14 +219,15 @@ public sealed partial class EditorViewModel
                 await Task.Delay(delay, search.Token).ConfigureAwait(true);
             }
 
-            (List<FindHit> hits, List<int> withoutText) = await Task.Run(() => FindAll(state, query, search.Token), search.Token).ConfigureAwait(true);
+            (List<FindHit> hits, List<int> withoutText, List<int> noTextRead) = await Task.Run(() => FindAll(state, query, search.Token), search.Token).ConfigureAwait(true);
             if (search.IsCancellationRequested)
             {
                 return;
             }
 
             IsSearching = false;
-            ShowHits(hits, ChooseHit(hits, keepPlace ? before : null), withoutText);
+            IsRefreshingQuietly = false;
+            ShowHits(hits, ChooseHit(hits, keepPlace ? before : null), withoutText, noTextRead);
             if (!keepPlace)
             {
                 ShowCurrentHit();
@@ -218,11 +239,12 @@ public sealed partial class EditorViewModel
         }
     }
 
-    /// <summary>Every match in page order, and the pages that have no text to search.</summary>
-    private (List<FindHit> Hits, List<int> WithoutText) FindAll(DocumentState state, string query, CancellationToken cancel)
+    /// <summary>Every match in page order, the pages that have no text to search, and those read with none found.</summary>
+    private (List<FindHit> Hits, List<int> WithoutText, List<int> NoTextRead) FindAll(DocumentState state, string query, CancellationToken cancel)
     {
         var hits = new List<FindHit>();
         var withoutText = new List<int>();
+        var noTextRead = new List<int>();
         for (int index = 0; index < state.Pages.Length; index++)
         {
             cancel.ThrowIfCancellationRequested();
@@ -237,7 +259,7 @@ public sealed partial class EditorViewModel
                 }
                 else
                 {
-                    withoutText.Add(index + 1);
+                    (WasRead(entry.SourceIndex) ? noTextRead : withoutText).Add(index + 1);
                 }
             }
 
@@ -246,7 +268,7 @@ public sealed partial class EditorViewModel
             hits.AddRange(onPage.OrderBy(match => Math.Round(match.Bounds.Y / 4)).ThenBy(match => match.Bounds.X).Select(match => new FindHit(entry.Id, index, match)));
         }
 
-        return (hits, withoutText);
+        return (hits, withoutText, noTextRead);
     }
 
     /// <summary>Matches in text typed in Chainpen, with a box round just the matching words of each line.</summary>
@@ -325,11 +347,12 @@ public sealed partial class EditorViewModel
         return fromHere >= 0 ? fromHere : 0;
     }
 
-    private void ShowHits(IReadOnlyList<FindHit> hits, int index, IReadOnlyList<int> withoutText)
+    private void ShowHits(IReadOnlyList<FindHit> hits, int index, IReadOnlyList<int> withoutText, IReadOnlyList<int> noTextRead)
     {
         FindHits = hits;
         FindIndex = index;
         PagesWithoutText = withoutText;
+        PagesWithNoTextRead = noTextRead;
         foreach (PageViewModel page in Pages)
         {
             page.FindMatchCount = hits.Count(hit => hit.Page == page.Id);

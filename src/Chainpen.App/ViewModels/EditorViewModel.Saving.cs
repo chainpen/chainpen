@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Chainpen.App.Localization;
 using Chainpen.App.Platform;
@@ -203,7 +204,9 @@ public sealed partial class EditorViewModel
             return;
         }
 
-        State = restore.Document;
+        // Text read from its scanned pages (FS-953) is kept beside the document rather than in it: it isn't an edit.
+        RememberReadText(restore.Document.ReadText);
+        State = restore.Document with { ReadText = ImmutableSortedDictionary<int, ReadTextPage>.Empty };
         _savedState = State;
         _isRestored = true;
         WorkingCopyPath = Source.Path;
@@ -487,7 +490,8 @@ public sealed partial class EditorViewModel
         IsSaving = true;
         try
         {
-            written = await Task.Run(() => DocumentWriter.WorkingCopy(CleanSource(), SourcePages(), saving)).ConfigureAwait(true);
+            DocumentState withReadText = WithReadText(saving);
+            written = await Task.Run(() => DocumentWriter.WorkingCopy(CleanSource(), SourcePages(), withReadText)).ConfigureAwait(true);
         }
         catch (InvalidOperationException ex)
         {

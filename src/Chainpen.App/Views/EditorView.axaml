@@ -367,12 +367,29 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-                <!-- F2: scans have no text to search until it's read (FS-953), so say so rather than find nothing silently. -->
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Margin="14,0,0,0" VerticalAlignment="Center" IsVisible="{Binding HasFindNote}">
-                    <c:StrokeIcon Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" Size="16" />
-                    <TextBlock Grid.Column="1" Classes="muted" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                <!-- F2–F3: scans have no text to search until it's read (FS-953), so say so rather than find nothing
+                     silently, and offer to read it where the computer can; while it reads, how far it's got and Stop. -->
+                <!-- Left-aligned, so what acts on the note sits straight after it; when space runs out the note is cut,
+                     never the buttons. -->
+                <DockPanel Margin="14,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding HasFindNote}">
+                    <c:StrokeIcon DockPanel.Dock="Left" Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" Size="16" Margin="0,0,8,0" />
+                    <Button x:Name="ReadTextButton" DockPanel.Dock="Right" Classes="small" Margin="10,0,0,0" Content="{x:Static l:Strings.Find_ReadTextOnScannedPages}"
+                            Command="{Binding ReadTextCommand}" IsVisible="{Binding CanReadText}" />
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0" IsVisible="{Binding IsReadingText}">
+                        <!-- The note says what's happening once, for screen readers too; the bar and its percentage change
+                             with each page without being announced every time. -->
+                        <ProgressBar x:Name="ReadingProgress" Width="120" MinWidth="0" Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="1"
+                                     Value="{Binding ReadingFraction}" VerticalAlignment="Center"
+                                     Foreground="{DynamicResource Accent}" Background="{DynamicResource BorderSubtle}"
+                                     AutomationProperties.Name="{Binding ReadingStatus}" />
+                        <TextBlock x:Name="ReadingPercentText" FontSize="13" FontWeight="SemiBold" MinWidth="34" VerticalAlignment="Center"
+                                   Text="{Binding ReadingPercentText}" />
+                        <Button x:Name="StopReadingButton" Classes="small" Content="{x:Static l:Strings.Find_StopReading}"
+                                Command="{Binding StopReadingTextCommand}" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Text="{Binding FindNote}" ToolTip.Tip="{Binding FindNote}" AutomationProperties.Name="{Binding FindNote}" />
-                </Grid>
+                </DockPanel>
             </DockPanel>
             <!-- One control's height whatever is shown (the Bold button is 2 points taller than the size stepper), so
                  switching tools or modes never nudges the bar's contents up or down. -->
@@ -1074,6 +1091,19 @@
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="·" IsVisible="{Binding HasDamagedPages}" />
                     <TextBlock FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource DamagedText}"
                                IsVisible="{Binding HasDamagedPages}" Text="{Binding DamagedStatus}" />
+                    <!-- FS-953: scanned pages being read in the background, while the find bar (which shows it too) is closed. -->
+                    <StackPanel x:Name="ReadingStatusBar" Orientation="Horizontal" Spacing="10" Margin="8,0,0,0">
+                        <StackPanel.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="ShowsReadingInStatusBar" />
+                                <Binding Path="!IsLoading" />
+                            </MultiBinding>
+                        </StackPanel.IsVisible>
+                        <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding ReadingStatus}" />
+                        <ProgressBar Width="120" MinWidth="0" Height="6" MinHeight="6" CornerRadius="3" Minimum="0" Maximum="1"
+                                     Value="{Binding ReadingFraction}" VerticalAlignment="Center" AutomationProperties.Name="{Binding ReadingStatus}"
+                                     Foreground="{DynamicResource Accent}" Background="{DynamicResource BorderSubtle}" />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsLoading}" Margin="8,0,0,0">
                         <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding LoadingText}"
                                    AutomationProperties.LiveSetting="Polite" />

@@ -189,6 +189,9 @@
   <data name="Settings_Keyboard" xml:space="preserve"><value>キーボード</value></data>
   <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>1文字のキーでツールを選ぶ (V, T, C, X, D, S, R, P, N)</value></data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve"><value>オンにしない限りオフです。音声入力を使う場合や、うっかりキーを押してしまいそうな場合はオフのままにしてください。</value></data>
+  <data name="Settings_ScannedPages" xml:space="preserve"><value>スキャンしたページ</value></data>
+  <data name="Settings_ReadTextOnScannedPages" xml:space="preserve"><value>スキャンしたページの文字を読み取り、検索できるようにする</value></data>
+  <data name="Settings_ReadTextOnScannedPagesDetail" xml:space="preserve"><value>書類を開いた後、コンピューター自身の文字認識でページをバックグラウンドで読み取ります。何もアップロードされません。Macが低電力モードの間は待機します。オフにすると、検索バーから指示したときだけ読み取ります。</value></data>
   <data name="Settings_CrashReports" xml:space="preserve"><value>クラッシュレポート</value></data>
   <data name="Settings_IfSomethingGoesWrongAShort" xml:space="preserve"><value>問題が起きたときは、アプリのバージョン、お使いのシステム、失敗したコードを記した短いレポートがこのコンピュータに保管されます。書類、署名、ファイル名は含まれません。次にChainpenを起動したときに内容を確認し、GitHubのIssueとして送信できます。</value></data>
   <data name="Settings_KeepReportsForMeToReview" xml:space="preserve"><value>レポートを保管して確認する</value></data>
@@ -720,11 +723,19 @@ PDFやスキャンした用紙に記入して署名できます。書類はこ�
   <data name="Find_Searching" xml:space="preserve"><value>検索中…</value></data>
   <data name="Find_NoMatches" xml:space="preserve"><value>一致なし</value></data>
   <data name="Find_MatchOfCount" xml:space="preserve"><value>{1}件中{0}件目</value></data>
+  <data name="Find_MatchOfCountSoFar" xml:space="preserve"><value>{1}件中{0}件目（読み取り中）</value></data>
   <data name="Find_PageIsAScan" xml:space="preserve"><value>{0}ページはスキャンまたは画像のため、検索できるテキストがありません。</value></data>
   <data name="Find_AllPagesAreScans" xml:space="preserve"><value>これらのページはスキャンまたは画像のため、検索できるテキストがありません。</value></data>
   <data name="Find_SomePagesAreScans" xml:space="preserve"><value>{0}ページはスキャンまたは画像のため、検索できるテキストがありません。</value></data>
   <data name="Find_Badge_One" xml:space="preserve"><value>{0}件</value></data>
   <data name="Find_Badge_Other" xml:space="preserve"><value>{0}件</value></data>
+  <data name="Find_ReadTextOnScannedPages" xml:space="preserve"><value>スキャンしたページの文字を読み取る</value></data>
+  <data name="Find_ReadingPercent" xml:space="preserve"><value>スキャンしたページの文字を読み取っています… {0}%</value></data>
+  <data name="Find_ReadingScannedPages" xml:space="preserve"><value>スキャンしたページの文字を読み取っています…</value></data>
+  <data name="Find_Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Find_StopReading" xml:space="preserve"><value>読み取りを中止</value></data>
+  <data name="Find_NoTextReadOnPage" xml:space="preserve"><value>{0}ページでは文字を読み取れませんでした。白紙か手書きの可能性があります。</value></data>
+  <data name="Find_NoTextReadOnPages" xml:space="preserve"><value>{0}ページで文字を読み取れませんでした。白紙か手書きの可能性があります。</value></data>
   <data name="Menu_Find" xml:space="preserve"><value>検索…</value></data>
   <data name="Menu_FindNext" xml:space="preserve"><value>次を検索</value></data>
   <data name="Menu_FindPrevious" xml:space="preserve"><value>前を検索</value></data>

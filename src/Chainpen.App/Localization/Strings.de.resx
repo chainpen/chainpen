@@ -189,6 +189,9 @@
   <data name="Settings_Keyboard" xml:space="preserve"><value>Tastatur</value></data>
   <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>Werkzeuge mit einzelnen Buchstaben wählen (V, T, C, X, D, S, R, P, N)</value></data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve"><value>Aus, bis Sie es einschalten. Lassen Sie es aus, wenn Sie Spracheingabe nutzen oder versehentlich Buchstaben drücken könnten.</value></data>
+  <data name="Settings_ScannedPages" xml:space="preserve"><value>Gescannte Seiten</value></data>
+  <data name="Settings_ReadTextOnScannedPages" xml:space="preserve"><value>Text auf gescannten Seiten lesen, damit die Suche ihn findet</value></data>
+  <data name="Settings_ReadTextOnScannedPagesDetail" xml:space="preserve"><value>Die Seiten werden nach dem Öffnen eines Dokuments im Hintergrund von der Texterkennung Ihres Computers gelesen: Es wird nichts hochgeladen. Im Stromsparmodus Ihres Mac wartet es. Schalten Sie es aus, um sie nur auf Wunsch über die Suche zu lesen.</value></data>
   <data name="Settings_CrashReports" xml:space="preserve"><value>Absturzberichte</value></data>
   <data name="Settings_IfSomethingGoesWrongAShort" xml:space="preserve"><value>Wenn etwas schiefgeht, wird ein kurzer Bericht auf diesem Computer gespeichert: die App-Version, Ihr System und der fehlerhafte Code. Er enthält nie Ihre Dokumente, Unterschriften oder Dateinamen. Beim nächsten Start von Chainpen können Sie ihn ansehen und als GitHub-Issue senden.</value></data>
   <data name="Settings_KeepReportsForMeToReview" xml:space="preserve"><value>Berichte zum Ansehen aufbewahren</value></data>
@@ -720,11 +723,19 @@ Die vollständigen Bedingungen und die Lizenzen der Schriften und Bibliotheken, 
   <data name="Find_Searching" xml:space="preserve"><value>Suche läuft …</value></data>
   <data name="Find_NoMatches" xml:space="preserve"><value>Keine Treffer</value></data>
   <data name="Find_MatchOfCount" xml:space="preserve"><value>{0} von {1}</value></data>
+  <data name="Find_MatchOfCountSoFar" xml:space="preserve"><value>{0} von {1} bisher</value></data>
   <data name="Find_PageIsAScan" xml:space="preserve"><value>Seite {0} ist ein Scan oder Bild und enthält daher keinen durchsuchbaren Text.</value></data>
   <data name="Find_AllPagesAreScans" xml:space="preserve"><value>Diese Seiten sind Scans oder Bilder und enthalten daher keinen durchsuchbaren Text.</value></data>
   <data name="Find_SomePagesAreScans" xml:space="preserve"><value>{0} Seiten sind Scans oder Bilder und enthalten daher keinen durchsuchbaren Text.</value></data>
   <data name="Find_Badge_One" xml:space="preserve"><value>{0} Treffer</value></data>
   <data name="Find_Badge_Other" xml:space="preserve"><value>{0} Treffer</value></data>
+  <data name="Find_ReadTextOnScannedPages" xml:space="preserve"><value>Text auf gescannten Seiten lesen</value></data>
+  <data name="Find_ReadingPercent" xml:space="preserve"><value>Text auf gescannten Seiten wird gelesen … {0} %</value></data>
+  <data name="Find_ReadingScannedPages" xml:space="preserve"><value>Text auf gescannten Seiten wird gelesen …</value></data>
+  <data name="Find_Percent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="Find_StopReading" xml:space="preserve"><value>Lesen beenden</value></data>
+  <data name="Find_NoTextReadOnPage" xml:space="preserve"><value>Auf Seite {0} konnte kein Text gelesen werden. Sie ist vielleicht leer oder handschriftlich.</value></data>
+  <data name="Find_NoTextReadOnPages" xml:space="preserve"><value>Auf {0} Seiten konnte kein Text gelesen werden. Sie sind vielleicht leer oder handschriftlich.</value></data>
   <data name="Menu_Find" xml:space="preserve"><value>Suchen …</value></data>
   <data name="Menu_FindNext" xml:space="preserve"><value>Weitersuchen</value></data>
   <data name="Menu_FindPrevious" xml:space="preserve"><value>Rückwärts suchen</value></data>

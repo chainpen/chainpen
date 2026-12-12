@@ -269,11 +269,61 @@ public sealed class SessionJsonTests
         Assert.Equal(2, json["images"]!.AsArray().Count);
     }
 
+    [Fact]
+    public void Read_text_is_kept_and_only_makes_a_version_4_record_when_there_is_some()
+    {
+        SessionRecord record = Sample();
+        JsonNode without = JsonNode.Parse(SessionJson.Write(record))!;
+        Assert.Equal(3, without["version"]!.GetValue<int>());
+        Assert.Null(without["readText"]);
+
+        var read = ImmutableSortedDictionary.CreateRange(new Dictionary<int, ReadTextPage>
+        {
+            [0] = new(Rotation.None, [new ReadWord("Form", 0.1, 0.05, 0.08, 0.02), new ReadWord("W", 0.2, 0.05, 0.02, 0.02), new ReadWord("-", 0.22, 0.05, 0.01, 0.02, JoinsPrevious: true), new ReadWord("9", 0.23, 0.05, 0.02, 0.02, JoinsPrevious: true)]),
+            [2] = new(Rotation.FromDegrees(90), []),
+        });
+        byte[] json = SessionJson.Write(record with { Document = record.Document with { ReadText = read } });
+        Assert.Equal(4, JsonNode.Parse(json)!["version"]!.GetValue<int>());
+
+        SessionRecord back = SessionJson.Read(json);
+        Assert.Equal(read.Keys, back.Document.ReadText.Keys);
+        Assert.Equal(read[0], back.Document.ReadText[0]);
+        Assert.Equal(Rotation.FromDegrees(90), back.Document.ReadText[2].Turn);
+        Assert.Empty(back.Document.ReadText[2].Words);
+
+        // Reading a scan isn't an edit: the document counts as unchanged.
+        Assert.Equal(record.Document, back.Document);
+    }
+
+    [Theory]
+    [InlineData("""[{"source":9,"turn":0,"words":[]}]""")]
+    [InlineData("""[{"source":0,"turn":45,"words":[]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[["Form",0.9,0.1,0.5,0.02]]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[["",0.1,0.1,0.1,0.02]]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[["Form",0.1,0.1,0,0.02]]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[["Form",0.1,0.1]]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[["Form",0.1,0.1,0.1,0.02,false]]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[["Form",0.1,0.1,0.1,0.02,true,1]]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[]},{"source":0,"turn":0,"words":[]}]""")]
+    [InlineData("""[{"source":0,"turn":0,"words":[],"extra":1}]""")]
+    public void Rejects_bad_read_text(string readText)
+    {
+        JsonObject json = JsonNode.Parse(SessionJson.Write(Sample()))!.AsObject();
+        json["version"] = 4;
+        json["readText"] = JsonNode.Parse(readText);
+        Assert.Throws<SessionFormatException>(() => SessionJson.Read(Encoding.UTF8.GetBytes(json.ToJsonString())));
+
+        // Read text in a version 3 record is a property that version doesn't have.
+        json["readText"] = JsonNode.Parse("""[{"source":0,"turn":0,"words":[]}]""");
+        json["version"] = 3;
+        Assert.Throws<SessionFormatException>(() => SessionJson.Read(Encoding.UTF8.GetBytes(json.ToJsonString())));
+    }
+
     public static TheoryData<string, string> Tampering() => new()
     {
         { "unknown property", """{"surprise":1}""" },
         { "wrong format", """{"format":"something-else"}""" },
-        { "future version", """{"version":4}""" },
+        { "future version", """{"version":5}""" },
         { "version before the first", """{"version":0}""" },
         { "page count out of range", """{"sourcePageCount":0}""" },
         { "bad fingerprint", """{"base":{"length":8,"sha256":"XYZ"}}""" },

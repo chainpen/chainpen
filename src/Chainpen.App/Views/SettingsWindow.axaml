@@ -123,6 +123,17 @@
                     </StackPanel>
                 </Border>
 
+                <!-- FS-953: reading scanned pages in the background; only where the computer can read text. -->
+                <Border Classes="card" IsVisible="{Binding CanReadText}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Classes="heading-section" Text="{x:Static l:Strings.Settings_ScannedPages}" />
+                        <CheckBox x:Name="ReadTextOnScans" Margin="0,6,0,0" IsChecked="{Binding ReadTextOnScans}"
+                                  Content="{x:Static l:Strings.Settings_ReadTextOnScannedPages}" />
+                        <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap"
+                                   Text="{x:Static l:Strings.Settings_ReadTextOnScannedPagesDetail}" />
+                    </StackPanel>
+                </Border>
+
                 <!-- N7: the name on notes written here, kept on this computer. -->
                 <Border Classes="card">
                     <StackPanel Spacing="4">

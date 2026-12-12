@@ -7,6 +7,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Chainpen.App.ViewModels;
 using Chainpen.App.Views;
+using Chainpen.Pdf.Ocr;
 using static Chainpen.App.Tests.UiTest;
 
 namespace Chainpen.App.Tests;
@@ -116,20 +117,7 @@ public sealed class FindTests
     [AvaloniaFact]
     public async Task A_picture_has_no_text_to_search_and_the_find_bar_says_so()
     {
-        string picture = Path.Combine(Path.GetTempPath(), $"chainpen-find-{Guid.NewGuid():N}.png");
-        using (var bitmap = new WriteableBitmap(new PixelSize(400, 560), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque))
-        {
-            using (var buffer = bitmap.Lock())
-            {
-                byte[] white = new byte[buffer.RowBytes * buffer.Size.Height];
-                Array.Fill(white, (byte)0xFF);
-                System.Runtime.InteropServices.Marshal.Copy(white, 0, buffer.Address, white.Length);
-            }
-
-            using FileStream file = File.Create(picture);
-            bitmap.Save(file, PngBitmapEncoderOptions.Default);
-        }
-
+        string picture = WhitePicture();
         var window = new MainWindow(isFirstLaunch: false, []) { Width = 1280, Height = 860 };
         window.Show();
         try
@@ -149,6 +137,102 @@ public sealed class FindTests
             window.CloseWithoutAsking();
             File.Delete(picture);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task Text_on_a_scanned_page_can_be_read_by_keyboard_and_is_then_found()
+    {
+        // With Settings → "Read text on scanned pages" off, Find offers to read them (FS-953).
+        string picture = WhitePicture();
+        var window = new MainWindow(isFirstLaunch: false, []) { Width = 1280, Height = 860 };
+        window.Show();
+        try
+        {
+            await window.OpenPathsAsync([picture]);
+            await Pump(() => window.DataContext is MainWindowViewModel { Editor: { IsLoading: false } });
+            EditorViewModel editor = Editor(window);
+            editor.TextRecogniser = new FakeRecogniser([new RecognisedWord(0, "Hello", 0.1, 0.2, 0.2, 0.05, 1), new RecognisedWord(0, "world", 0.35, 0.2, 0.2, 0.05, 1)]);
+
+            window.KeyPress(Key.F, s_command, PhysicalKey.None, null);
+            window.KeyTextInput("hello world");
+            await Pump(() => editor.CanReadText && !editor.IsSearching);
+            Button read = Named<Button>(window, "ReadTextButton");
+            Assert.True(read.IsEffectivelyVisible);
+            Assert.Equal("Read text on scanned pages", read.Content);
+
+            // Tab from the find box reaches it, with a focus ring, and Space presses it.
+            for (int i = 0; i < 6 && !read.IsFocused; i++)
+            {
+                window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            }
+
+            Assert.True(read.IsFocused, "Read text on scanned pages is reached by Tab");
+            Assert.True(read.IsKeyboardFocusWithin);
+            Save(window, "fs953-read-text-offered");
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
+
+            await Pump(() => editor.FindHits.Count == 1 && !editor.IsReadingText && !editor.IsSearching);
+            Assert.Equal("1 of 1", editor.FindStatus);
+            Assert.False(editor.HasFindNote);
+            Assert.False(editor.CanReadText);
+            Save(window, "fs953-read-text-found");
+        }
+        finally
+        {
+            window.CloseWithoutAsking();
+            File.Delete(picture);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_page_read_with_no_text_found_says_so_and_is_not_offered_again()
+    {
+        string picture = WhitePicture();
+        var window = new MainWindow(isFirstLaunch: false, []) { Width = 1280, Height = 860 };
+        window.Show();
+        try
+        {
+            await window.OpenPathsAsync([picture]);
+            await Pump(() => window.DataContext is MainWindowViewModel { Editor: { IsLoading: false } });
+            EditorViewModel editor = Editor(window);
+            editor.TextRecogniser = new FakeRecogniser([]);
+
+            editor.OpenFindCommand.Execute(null);
+            editor.FindQuery = "anything";
+            await Pump(() => editor.CanReadText && !editor.IsSearching);
+            await editor.ReadTextCommand.ExecuteAsync(null);
+            await Pump(() => !editor.IsSearching && editor.PagesWithNoTextRead.Count == 1);
+
+            Assert.Equal("No text could be read on page 1. It may be blank or handwritten.", editor.FindNote);
+            Assert.False(editor.CanReadText);
+        }
+        finally
+        {
+            window.CloseWithoutAsking();
+            File.Delete(picture);
+        }
+    }
+
+    private static string WhitePicture()
+    {
+        string picture = Path.Combine(Path.GetTempPath(), $"chainpen-find-{Guid.NewGuid():N}.png");
+        using var bitmap = new WriteableBitmap(new PixelSize(400, 560), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
+        using (var buffer = bitmap.Lock())
+        {
+            byte[] white = new byte[buffer.RowBytes * buffer.Size.Height];
+            Array.Fill(white, (byte)0xFF);
+            System.Runtime.InteropServices.Marshal.Copy(white, 0, buffer.Address, white.Length);
+        }
+
+        using FileStream file = File.Create(picture);
+        bitmap.Save(file, PngBitmapEncoderOptions.Default);
+        return picture;
+    }
+
+    private sealed class FakeRecogniser(IReadOnlyList<RecognisedWord> words) : ITextRecogniser
+    {
+        public IReadOnlyList<RecognisedWord> Read(ReadOnlySpan<byte> bgra, int width, int height, int stride) => words;
     }
 
     [AvaloniaFact]

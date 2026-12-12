@@ -189,6 +189,9 @@
   <data name="Settings_Keyboard" xml:space="preserve"><value>Keyboard</value></data>
   <data name="Settings_ChooseToolsWithSingleLettersV" xml:space="preserve"><value>Choose tools with single letters (V, T, C, X, D, S, R, P, N)</value></data>
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve"><value>Off unless you turn it on. Leave it off if you use speech input, or would press letters by accident.</value></data>
+  <data name="Settings_ScannedPages" xml:space="preserve"><value>Scanned pages</value></data>
+  <data name="Settings_ReadTextOnScannedPages" xml:space="preserve"><value>Read the text on scanned pages, so Find can search them</value></data>
+  <data name="Settings_ReadTextOnScannedPagesDetail" xml:space="preserve"><value>Pages are read in the background after a document opens, by your computer's own text recognition: nothing is uploaded. It waits while your Mac is in Low Power Mode. Turn it off to read them only when you ask, from Find.</value></data>
   <data name="Settings_CrashReports" xml:space="preserve"><value>Crash reports</value></data>
   <data name="Settings_IfSomethingGoesWrongAShort" xml:space="preserve"><value>If something goes wrong, a short report is kept on this computer: the app version, your system and the code that failed. It never includes your documents, signatures or file names. Next time you start Chainpen, you can review it and send it as a GitHub issue.</value></data>
   <data name="Settings_KeepReportsForMeToReview" xml:space="preserve"><value>Keep reports for me to review</value></data>
@@ -720,11 +723,19 @@ The full terms, and the licences for the fonts and libraries Chainpen uses, are 
   <data name="Find_Searching" xml:space="preserve"><value>Searching…</value></data>
   <data name="Find_NoMatches" xml:space="preserve"><value>No matches</value></data>
   <data name="Find_MatchOfCount" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Find_MatchOfCountSoFar" xml:space="preserve"><value>{0} of {1} so far</value></data>
   <data name="Find_PageIsAScan" xml:space="preserve"><value>Page {0} is a scan or picture, so it has no text to search.</value></data>
   <data name="Find_AllPagesAreScans" xml:space="preserve"><value>These pages are scans or pictures, so they have no text to search.</value></data>
   <data name="Find_SomePagesAreScans" xml:space="preserve"><value>{0} pages are scans or pictures, so they have no text to search.</value></data>
   <data name="Find_Badge_One" xml:space="preserve"><value>{0} match</value></data>
   <data name="Find_Badge_Other" xml:space="preserve"><value>{0} matches</value></data>
+  <data name="Find_ReadTextOnScannedPages" xml:space="preserve"><value>Read text on scanned pages</value></data>
+  <data name="Find_ReadingPercent" xml:space="preserve"><value>Reading the text on scanned pages… {0}%</value></data>
+  <data name="Find_ReadingScannedPages" xml:space="preserve"><value>Reading the text on scanned pages…</value></data>
+  <data name="Find_Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="Find_StopReading" xml:space="preserve"><value>Stop reading</value></data>
+  <data name="Find_NoTextReadOnPage" xml:space="preserve"><value>No text could be read on page {0}. It may be blank or handwritten.</value></data>
+  <data name="Find_NoTextReadOnPages" xml:space="preserve"><value>No text could be read on {0} pages. They may be blank or handwritten.</value></data>
   <data name="Menu_Find" xml:space="preserve"><value>Find…</value></data>
   <data name="Menu_FindNext" xml:space="preserve"><value>Find next</value></data>
   <data name="Menu_FindPrevious" xml:space="preserve"><value>Find previous</value></data>
