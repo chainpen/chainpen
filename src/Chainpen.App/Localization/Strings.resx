@@ -191,7 +191,7 @@
   <data name="Settings_OffUnlessYouTurnItOn" xml:space="preserve"><value>Off unless you turn it on. Leave it off if you use speech input, or would press letters by accident.</value></data>
   <data name="Settings_ScannedPages" xml:space="preserve"><value>Scanned pages</value></data>
   <data name="Settings_ReadTextOnScannedPages" xml:space="preserve"><value>Read the text on scanned pages, so Find can search them</value></data>
-  <data name="Settings_ReadTextOnScannedPagesDetail" xml:space="preserve"><value>Pages are read in the background after a document opens, by your computer's own text recognition: nothing is uploaded. It waits while your Mac is in Low Power Mode. Turn it off to read them only when you ask, from Find.</value></data>
+  <data name="Settings_ReadTextOnScannedPagesDetail" xml:space="preserve"><value>Pages are read in the background after a document opens, by your computer's own text recognition: nothing is uploaded. It waits while your computer is saving power (Low Power Mode on a Mac, battery saver on Windows). Turn it off to read them only when you ask, from Find.</value></data>
   <data name="Settings_CrashReports" xml:space="preserve"><value>Crash reports</value></data>
   <data name="Settings_IfSomethingGoesWrongAShort" xml:space="preserve"><value>If something goes wrong, a short report is kept on this computer: the app version, your system and the code that failed. It never includes your documents, signatures or file names. Next time you start Chainpen, you can review it and send it as a GitHub issue.</value></data>
   <data name="Settings_KeepReportsForMeToReview" xml:space="preserve"><value>Keep reports for me to review</value></data>

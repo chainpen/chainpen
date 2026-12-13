@@ -38,7 +38,7 @@ public sealed partial class EditorViewModel
     /// <summary>Where editors get their recogniser. Tests read nothing unless a test gives them its own.</summary>
     internal static Func<ITextRecogniser?> Recogniser { get; set; } = () => TextRecognition.ForThisComputer;
 
-    /// <summary>What reads text on this computer: Apple Vision on macOS, nothing elsewhere yet.</summary>
+    /// <summary>What reads text on this computer: Apple Vision on macOS, Windows.Media.Ocr on Windows, nothing on Linux yet.</summary>
     public ITextRecogniser? TextRecogniser { get; set; } = Recogniser();
 
     [ObservableProperty]

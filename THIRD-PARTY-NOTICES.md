@@ -19,6 +19,8 @@ Chainpen uses the following third-party components. Each is distributed under it
 | Caveat | Bundled font for typed signatures | SIL Open Font License 1.1 | https://github.com/googlefonts/caveat |
 | Dancing Script | Bundled font for typed signatures (Reserved Font Name "Dancing Script"; shipped unmodified) | SIL Open Font License 1.1 | https://github.com/googlefonts/DancingScript |
 | Kalam | Bundled font for typed signatures | SIL Open Font License 1.1 | https://github.com/itfoundry/kalam |
+| Tesseract, with its fast English model (Linux packages only) | Reading the text on scanned pages (native library) | Apache-2.0 | https://github.com/tesseract-ocr/tesseract, https://github.com/tesseract-ocr/tessdata_fast |
+| Leptonica (Linux packages only) | Image handling inside Tesseract (native library) | BSD-2-Clause | https://github.com/DanBloomberg/leptonica |
 
 Every component above allows use in a commercial, paid product. None is under the GPL or LGPL. Their licences ask
 that their copyright and licence notices travel with the app, which the `Licenses` folder does. The FreeType and IJG

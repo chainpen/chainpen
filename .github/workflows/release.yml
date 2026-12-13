@@ -65,6 +65,14 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev xvfb
 
+      # FS-953: Linux reads scanned pages with its own Tesseract, built here as a pinned version and copied in by
+      # package.sh. The runners have cmake and a C++ compiler.
+      - name: Build Tesseract
+        if: runner.os == 'Linux'
+        env:
+          RID: ${{ matrix.rid }}
+        run: ./build/build-tesseract.sh "$RID"
+
       - name: Package
         shell: bash
         env:

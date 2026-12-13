@@ -46,20 +46,35 @@ public sealed class PageReaderTests
     }
 
     [Fact]
-    public void Vision_reads_most_of_a_real_page_and_places_it_over_the_page_own_text()
+    public void The_computer_reads_most_of_a_real_page_and_places_it_over_the_page_own_text()
     {
-        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Apple Vision is only on macOS.");
+        // Apple Vision on macOS, Windows.Media.Ocr on Windows (none when no OCR language is installed), Tesseract on Linux
+        // (none until it's installed: CI installs it, and the packages bundle it).
         ITextRecogniser? vision = TextRecognition.ForThisComputer;
+        Assert.SkipWhen(vision is null && !OperatingSystem.IsMacOS(), "This computer has nothing to read text with.");
         Assert.NotNull(vision);
         using PdfiumDocument pdf = PdfiumDocument.Open(File.ReadAllBytes(TestFiles.Sample("sample-form.pdf")));
         SourcePage page = SourcePageOf(pdf, 0);
 
         IReadOnlyList<PdfCharacter> read = PageReader.ToCharacters(PageReader.Read(pdf, 0, page, Rotation.None, vision, TestContext.Current.CancellationToken), page);
 
-        // Recognisers differ by platform and version, so this checks the page's phrases are found, not exact strings.
+        // Recognisers differ by platform and version, so this checks the page's words are found, not exact strings. Vision
+        // reads every phrase. The others miss a lone "I" beside a check box: Windows takes one for part of the box, and
+        // Tesseract reads them as "|" or is too unsure to keep them. So they're held to most of the words, by how well the
+        // OCR spike found each reads a clean page.
         string[] phrases = ["Sample consent form", "I agree to the terms", "Send me updates", "I am over 18", "Name", "Signature"];
-        string[] missing = [.. phrases.Where(phrase => PageText.Find(read, page, Rotation.None, phrase).Count == 0)];
-        Assert.Empty(missing);
+        if (!OperatingSystem.IsMacOS())
+        {
+            string[] words = [.. phrases.SelectMany(phrase => phrase.Split(' '))];
+            int found = words.Count(word => PageText.Find(read, page, Rotation.None, word).Count > 0);
+            double share = OperatingSystem.IsWindows() ? 0.9 : 0.75;
+            Assert.True(found >= words.Length * share, $"Found {found} of {words.Length} words.");
+        }
+        else
+        {
+            string[] missing = [.. phrases.Where(phrase => PageText.Find(read, page, Rotation.None, phrase).Count == 0)];
+            Assert.Empty(missing);
+        }
 
         TextMatch own = Assert.Single(PageText.Find(pdf.GetCharacters(0), page, Rotation.None, "over 18"));
         TextMatch seen = Assert.Single(PageText.Find(read, page, Rotation.None, "over 18"));
