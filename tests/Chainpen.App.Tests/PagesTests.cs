@@ -318,6 +318,56 @@ public sealed class PagesTests
         await Pump(() => s.Editor.CurrentPageIndex == 3);
     }
 
+    /// <summary>
+    /// The first page's selected tick sits clear of the panel header's Add button and isn't cut off by the top of the
+    /// list, at any window width, panel width and appearance; the same for the first page in Organise pages.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(1024, Platform.AppSettings.MinPagesPanelWidth, Platform.AppearanceChoice.Light)]
+    [InlineData(1280, Platform.AppSettings.DefaultPagesPanelWidth, Platform.AppearanceChoice.Light)]
+    [InlineData(1280, Platform.AppSettings.DefaultPagesPanelWidth, Platform.AppearanceChoice.Dark)]
+    [InlineData(1920, Platform.AppSettings.MaxPagesPanelWidth, Platform.AppearanceChoice.Dark)]
+    public async Task The_first_pages_selected_tick_is_clear_of_the_Add_button(double width, double panelWidth, Platform.AppearanceChoice appearance)
+    {
+        Platform.AppSettings.Update(settings => settings with { PagesPanelWidth = panelWidth, Appearance = appearance });
+        try
+        {
+            using var s = await Session.OpenAsync(width: width);
+            s.Editor.SetPageSelection([s.PageId(1)]);
+            ListBox list = s.Find<ListBox>("PageList");
+            await Pump(() => Badge(list) is { IsEffectivelyVisible: true, Bounds.Width: > 0 });
+            Rect tickWhole = BoundsIn(Badge(list)!, s.Window);
+            Rect add = BoundsIn(s.Find<Button>("AddPagesButton"), s.Window);
+            Rect viewport = BoundsIn(list.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First(), s.Window);
+            Save(s.Window, $"pages-first-tick-{width}-{panelWidth}-{appearance}");
+
+            Assert.False(tickWhole.Intersects(add), $"tick {tickWhole} overlaps Add {add}");
+            Assert.True(viewport.Contains(tickWhole), $"tick {tickWhole} is cut off by the list {viewport}");
+
+            s.Editor.ShowOrganiseCommand.Execute(null);
+            ListBox grid = s.Find<ListBox>("OrganiseList");
+            await Pump(() => Badge(grid) is { IsEffectivelyVisible: true, Bounds.Width: > 0 });
+            Rect gridTick = BoundsIn(Badge(grid)!, s.Window);
+            Rect gridViewport = BoundsIn(grid.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ScrollContentPresenter>().First(), s.Window);
+            Save(s.Window, $"pages-first-tick-organise-{width}-{panelWidth}-{appearance}");
+            Assert.True(gridViewport.Contains(gridTick), $"tick {gridTick} is cut off by the grid {gridViewport}");
+        }
+        finally
+        {
+            Platform.AppSettings.Update(settings => settings with
+            {
+                PagesPanelWidth = Platform.AppSettings.DefaultPagesPanelWidth,
+                Appearance = Platform.AppearanceChoice.MatchSystem,
+            });
+        }
+
+        static Border? Badge(ListBox list) =>
+            (list.ContainerFromIndex(0) as Control)?.GetVisualDescendants().OfType<Border>().FirstOrDefault(border => border.Classes.Contains("selectedBadge"));
+
+        static Rect BoundsIn(Visual visual, Visual root) =>
+            new(visual.TranslatePoint(default, root)!.Value, visual.Bounds.Size);
+    }
+
     private sealed class Session : IDisposable
     {
         private Session(MainWindow window, EditorViewModel editor, EditorView view)

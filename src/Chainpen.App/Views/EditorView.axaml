@@ -755,8 +755,11 @@
                         Cursor="SizeWestEast" Focusable="True" ZIndex="1"
                         AutomationProperties.Name="{x:Static l:Strings.Editor_PagesPanelWidth}" ToolTip.Tip="{x:Static l:Strings.Editor_DragToResizeDoubleClickTo}" />
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="16,12,12,8">
-                        <Button DockPanel.Dock="Right" Classes="link" MinHeight="28" Height="28" FontSize="12" Click="OnAddPages"
+                    <!-- No gap below the header: the list's own top margin is that gap, so the first page's selected
+                         tick, which stands 9px above its thumbnail, isn't cut off under the Add button. -->
+                    <DockPanel DockPanel.Dock="Top" Margin="16,12,12,0">
+                        <Button x:Name="AddPagesButton" DockPanel.Dock="Right" Classes="link" MinHeight="28" Height="28" FontSize="12" Click="OnAddPages"
+                                AutomationProperties.Name="{x:Static l:Strings.Editor_AddPages}"
                                 ToolTip.Tip="{x:Static l:Strings.Editor_AddPagesFromPDFsOrImages}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <c:StrokeIcon Data="{StaticResource IconPlus}" Size="14" />
@@ -774,7 +777,7 @@
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <VirtualizingStackPanel Margin="0,4,0,16" />
+                                    <VirtualizingStackPanel Margin="0,12,0,16" />
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
                             <ListBox.ItemTemplate>
