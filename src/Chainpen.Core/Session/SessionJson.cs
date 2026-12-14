@@ -98,7 +98,8 @@ public static class SessionJson
         {
             json.WriteStartObject();
             json.WriteString("format", FormatName);
-            json.WriteNumber("version", SessionRecord.CurrentVersion);
+            // Version 4 only adds read text, so a record without any stays version 3 for Chainpen versions before it.
+            json.WriteNumber("version", record.Document.ReadText.IsEmpty ? SessionRecord.ReadTextVersion - 1 : SessionRecord.ReadTextVersion);
             WriteStamp(json, "base", record.Base);
             WriteStamp(json, "content", record.Content);
             json.WriteNumber("sourcePageCount", record.SourcePageCount);
@@ -158,6 +159,41 @@ public static class SessionJson
                     json.WriteStartObject();
                     json.WriteString("name", name);
                     json.WriteString("value", value);
+                    json.WriteEndObject();
+                }
+
+                json.WriteEndArray();
+            }
+
+            // FS-953 (version 4): text read from scanned pages, so they aren't read again. Left out when there's none.
+            if (!record.Document.ReadText.IsEmpty)
+            {
+                json.WriteStartArray("readText");
+                foreach ((int source, ReadTextPage page) in record.Document.ReadText)
+                {
+                    json.WriteStartObject();
+                    json.WriteNumber("source", source);
+                    json.WriteNumber("turn", page.Turn.Degrees);
+                    json.WriteStartArray("words");
+                    foreach (ReadWord word in page.Words)
+                    {
+                        // [text, left, top, width, height] and true for a piece joined to the one before: compact, as
+                        // a scanned page can have thousands of words.
+                        json.WriteStartArray();
+                        json.WriteStringValue(word.Text);
+                        json.WriteNumberValue(Math.Round(word.Left, 5));
+                        json.WriteNumberValue(Math.Round(word.Top, 5));
+                        json.WriteNumberValue(Math.Round(word.Width, 5));
+                        json.WriteNumberValue(Math.Round(word.Height, 5));
+                        if (word.JoinsPrevious)
+                        {
+                            json.WriteBooleanValue(true);
+                        }
+
+                        json.WriteEndArray();
+                    }
+
+                    json.WriteEndArray();
                     json.WriteEndObject();
                 }
 
@@ -838,12 +874,73 @@ public static class SessionJson
             throw new SessionFormatException("A comment is on a page whose comments aren't listed.");
         }
 
+        ImmutableSortedDictionary<int, ReadTextPage> readText = version >= SessionRecord.ReadTextVersion && record.Has("readText")
+            ? ReadReadText(record, sourcePageCount)
+            : ImmutableSortedDictionary<int, ReadTextPage>.Empty;
+
         record.EnsureNoOtherProperties();
-        return new SessionRecord(baseStamp, content, sourcePageCount, new DocumentState(pages.ToImmutable(), items.ToImmutable()) { Fields = fields.ToImmutable(), CommentPages = commentPages.ToImmutable() })
+        return new SessionRecord(baseStamp, content, sourcePageCount, new DocumentState(pages.ToImmutable(), items.ToImmutable()) { Fields = fields.ToImmutable(), CommentPages = commentPages.ToImmutable(), ReadText = readText })
         {
             Annotations = annotations.ToImmutable(),
             Version = version,
         };
+    }
+
+    /// <summary>Text read from scanned pages (version 4): each source page once, each word inside the page.</summary>
+    private static ImmutableSortedDictionary<int, ReadTextPage> ReadReadText(StrictObject record, int sourcePageCount)
+    {
+        var pages = ImmutableSortedDictionary.CreateBuilder<int, ReadTextPage>();
+        foreach (JsonElement element in record.Array("readText", 0, MaxPages))
+        {
+            var page = new StrictObject(element, "read text");
+            int source = page.Int("source", 0, sourcePageCount - 1);
+            int turn = page.Int("turn", 0, 270);
+            if (turn % 90 != 0)
+            {
+                throw new SessionFormatException("Read text has a turn that isn't a quarter turn.");
+            }
+
+            var words = ImmutableArray.CreateBuilder<ReadWord>();
+            foreach (JsonElement word in page.Array("words", 0, ReadTextPage.MaxWords))
+            {
+                words.Add(ReadWordOf(word));
+            }
+
+            page.EnsureNoOtherProperties();
+            if (!pages.TryAdd(source, new ReadTextPage(Rotation.FromDegrees(turn), words.ToImmutable())))
+            {
+                throw new SessionFormatException("A page's read text is listed twice.");
+            }
+        }
+
+        return pages.ToImmutable();
+    }
+
+    private static ReadWord ReadWordOf(JsonElement word)
+    {
+        int length = word.ValueKind == JsonValueKind.Array ? word.GetArrayLength() : 0;
+        if (length is not (5 or 6) || word[0].ValueKind != JsonValueKind.String || (length == 6 && word[5].ValueKind != JsonValueKind.True))
+        {
+            throw new SessionFormatException("A read word is badly formed.");
+        }
+
+        string text = word[0].GetString() ?? string.Empty;
+        double[] box = new double[4];
+        for (int i = 0; i < 4; i++)
+        {
+            box[i] = word[i + 1].ValueKind == JsonValueKind.Number ? word[i + 1].GetDouble() : double.NaN;
+        }
+
+        // A share of the page: inside it, with a little room for rounding.
+        const double Slack = 0.001;
+        bool inside = box.All(value => double.IsFinite(value) && value >= 0 && value <= 1 + Slack)
+            && box[2] > 0 && box[3] > 0 && box[0] + box[2] <= 1 + Slack && box[1] + box[3] <= 1 + Slack;
+        if (text.Length is 0 or > ReadWord.MaxLength || !inside)
+        {
+            throw new SessionFormatException("A read word is empty, too long or outside its page.");
+        }
+
+        return new ReadWord(text, box[0], box[1], box[2], box[3], JoinsPrevious: length == 6);
     }
 
     private static ByteStamp ReadStamp(StrictObject stamp)

@@ -31,6 +31,12 @@ dotnet publish "$root/src/Chainpen.App/Chainpen.App.csproj" -c Release -r "$rid"
 dotnet publish "$root/src/Chainpen.Cli/Chainpen.Cli.csproj" -c Release -r "$rid" -p:Version="$version" \
   -p:ContinuousIntegrationBuild=true -p:PathMap="$root/=/_/" -o "$publish"
 
+# Linux reads scanned pages with a bundled Tesseract (FS-953), built by build/build-tesseract.sh. Without it the
+# package still works and simply doesn't offer to read them.
+if [[ $rid == linux-* && -d "$root/artifacts/tesseract/$rid" ]]; then
+  cp -R "$root/artifacts/tesseract/$rid/." "$publish/"
+fi
+
 # Debug symbols (.dSYM on macOS, .dbg on Linux, .pdb on Windows) are larger than the app itself. They stay out of the
 # installers and go beside them as one zip, kept with the release so crash reports from it can be symbolicated.
 mkdir -p "$symbols"

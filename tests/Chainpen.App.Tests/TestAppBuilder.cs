@@ -17,6 +17,10 @@ public static class TestAppBuilder
         // Settings, recent files and recovery copies go to a folder of the test run's own, never the person's.
         Platform.AppSettings.FolderOverride = Path.Combine(Path.GetTempPath(), "chainpen-tests", "app-data-" + Environment.ProcessId);
 
+        // Scanned pages are read only in tests that give the editor a recogniser of their own.
+        ViewModels.EditorViewModel.Recogniser = () => null;
+        ViewModels.EditorViewModel.IsSavingPower = () => false;
+
         // Tests check English wording, whatever language the computer running them uses.
         Localization.Languages.Apply("en");
         return AppBuilder.Configure<App>()

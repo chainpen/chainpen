@@ -36,6 +36,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Renderer = new PageRenderService(source);
         Renderer.PageFailed += OnPageFailed;
         Platform.RecoveryStore.CopiesDeleted += OnRecoveryCopiesDeleted;
+        Platform.AppSettings.Changed += OnSettingsChangedForReading;
         Thumbnails = new ThumbnailRequests(Renderer);
         State = DocumentState.ForSourcePages(source.PageCount);
         _savedState = State;
@@ -193,6 +194,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
         // Pages that were still loading weren't searched.
         RefreshFind();
+        ReadTextInBackground();
     }
 
     /// <summary>Pages the view should show as damaged (FS-209): unreadable and not yet kept as they are.</summary>
@@ -349,6 +351,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
 
         Change(PageEdits.InsertSourcePages(State, added, at ?? State.Pages.Length));
+        ReadTextInBackground();
         if (!skipped.IsEmpty)
         {
             await _host.ShowProblemsAsync(skipped, files.Length - skipped.Length).ConfigureAwait(true);
@@ -359,12 +362,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         _recoveryGeneration++;
         Platform.RecoveryStore.CopiesDeleted -= OnRecoveryCopiesDeleted;
+        Platform.AppSettings.Changed -= OnSettingsChangedForReading;
 
         // A copy still there (kept for an update) is no longer an open document's.
         Platform.RecoveryStore.Release(RecoveryId);
         _loading.Cancel();
         _search?.Cancel();
         _search?.Dispose();
+        _reading?.Cancel();
         Renderer.PageFailed -= OnPageFailed;
         Renderer.Dispose();
         Source.Dispose();

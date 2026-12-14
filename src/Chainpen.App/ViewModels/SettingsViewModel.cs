@@ -28,6 +28,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _recoveryDays = settings.RecoveryDays;
         _sendCrashReports = settings.SendCrashReports == true;
         _singleKeyToolShortcuts = settings.UseSingleKeyTools;
+        _readTextOnScans = settings.ReadTextOnScans;
         _dateFormat = DateFormats.Current;
         LanguageOptions =
         [
@@ -148,6 +149,26 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (SetProperty(ref _singleKeyToolShortcuts, value))
             {
                 AppSettings.Update(settings => settings with { UseSingleKeyTools = value });
+            }
+        }
+    }
+
+    // ----- Scanned pages (FS-953) -----
+
+    private bool _readTextOnScans;
+
+    /// <summary>Whether this computer can read the text on scanned pages, so the setting is worth showing.</summary>
+    public bool CanReadText { get; } = EditorViewModel.Recogniser() is not null;
+
+    /// <summary>Scanned pages are read in the background after a document opens. On unless turned off.</summary>
+    public bool ReadTextOnScans
+    {
+        get => _readTextOnScans;
+        set
+        {
+            if (SetProperty(ref _readTextOnScans, value))
+            {
+                AppSettings.Update(settings => settings with { ReadTextOnScans = value });
             }
         }
     }

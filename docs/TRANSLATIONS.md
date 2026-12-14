@@ -69,3 +69,7 @@ New keys since the translations were drafted, to check with the rest:
   `Notes_OpenNote`, `Notes_OpenTip`, `Editor_ToolHintChooseAToolShort`, and in `Chainpen.Pdf` `NotesPage_UnknownAuthor`;
   changed `Comment_StickyNote` (now "Note"), `Comment_StickyNoteDetail`, `Export_NotesCountFromOtherApps_One` and
   `_Other`; removed `Notes_NoName`.
+- Reading text on scans (FS-953): `Find_ReadTextOnScannedPages`, `Find_ReadingPercent`, `Find_ReadingScannedPages`, `Find_Percent`, `Find_MatchOfCountSoFar`, and changed
+  `Find_NoTextReadOnPage`, `Find_NoTextReadOnPages` and `Settings_ReadTextOnScannedPagesDetail` (12/12/2026), `Find_StopReading`,
+  `Find_NoTextReadOnPage`, `Find_NoTextReadOnPages`, `Settings_ScannedPages`, `Settings_ReadTextOnScannedPages`,
+  `Settings_ReadTextOnScannedPagesDetail`.

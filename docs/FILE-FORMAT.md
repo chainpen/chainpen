@@ -1,4 +1,4 @@
-# Chainpen working-copy format (version 3)
+# Chainpen working-copy format (version 4)
 
 A Chainpen **working copy** is an ordinary PDF that other readers display normally. Each added item is a standard PDF annotation, so other apps (Acrobat, Preview, Edge) can change it too. Chainpen also stores an **editable record** inside it, so it can restore every added item exactly when the file is reopened. Final copies never contain the record, and draw every item into the page instead.
 
@@ -78,7 +78,7 @@ On open, a file with no record whose Info `/Producer` contains `Quartz PDFContex
 
 ## The JSON record
 
-UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or missing property, a wrong type, an out-of-range number, a duplicate id or a dangling reference. Limits: 64 MB per record, 10,000 pages, 100,000 items, 10,000 characters per text item, 200,000 pen points, 8 MB per signature image.
+UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or missing property, a wrong type, an out-of-range number, a duplicate id or a dangling reference. Limits: 64 MB per record, 10,000 pages, 100,000 items, 10,000 characters per text item, 200,000 pen points, 8 MB per signature image, 20,000 read words per page and 200 characters per read word.
 
 ```json
 {
@@ -91,7 +91,8 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
   "images": [ { "id": "<32 hex>", "png": "<base64>", "pixelWidth": 480, "pixelHeight": 160 } ],
   "items": [ … ],
   "fields": [ { "name": "A.NOM", "value": "Lee" } ],
-  "commentPages": [ 0, 1 ]
+  "commentPages": [ 0, 1 ],
+  "readText": [ { "source": 2, "turn": 0, "words": [ ["Form", 0.0812, 0.0431, 0.0601, 0.0152] ] } ]
 }
 ```
 
@@ -100,6 +101,7 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 - Any item may have `origin` (version 2): `{ "author": "…", "modified": "…" }`, when it was another app's comment changed in Chainpen (its `/T` and `/M`; `modified` is optional). It's saved as Chainpen's annotation with that author, and drawn into a final copy like everything else.
 - `commentPages` (optional, version 2) lists the source pages whose comments from other apps are `comment` items (FS-954), or notes with a `source` (version 3). Each comment on those pages that's still in the document is an item; a working copy moves each one to where its item is and removes the ones whose item was deleted. Comments on pages not listed (they hadn't loaded when the file was saved) are left exactly as the file has them, and become items when Chainpen next opens it. Left out when empty.
 - `fields` (optional) holds values typed into the PDF's own form fields, by full field name: the text, the chosen option (a multi-select list's chosen options one per line, separated by `\n`), or for check boxes and radio buttons their on-value or `Off`. Only fields changed in Chainpen are listed; it's left out when there are none. Names are up to 1,000 characters and unique.
+- `readText` (optional, version 4) is the text read from scanned pages (FS-953), so they aren't read again. Each entry is one source page (`source`, a 0-based page index in the clean original, listed once) and `turn`, the extra clockwise rotation (0, 90, 180 or 270) on top of the page's own /Rotate that the page was read at; sideways scans are read upright. `words` are in reading order, each `[text, left, top, width, height]`, or with a sixth element `true` for a piece that follows the one before with no space between: the text (1–200 characters) and its box as fractions (0–1) of the width and height of the page as it was read, from its top-left corner, rounded to 5 decimal places. Words are split from the punctuation around them so each has its own box: `$120.00` is `$`, `120`, `.` and `00`, the last three joined. An entry with no words is a page that was read where no text was found. It isn't something the person changed, so it doesn't make a document count as changed. Pages that have been deleted aren't listed. Left out when there's none.
 - Every item has `type`, `id`, `page` (a page `id`), and `x`, `y`. Coordinates are PDF points from the top-left of the page as displayed, with y pointing down.
 - An item saved as an annotation also has `annotation`: `{ "name": "chainpen-<id>", "rect": [left, bottom, right, top] }`, the annotation's `/NM` and its `/Rect` when saved, in PDF user space of the saved page, to a hundredth of a point. Names are up to 128 characters and unique; whiteout never has one. Other apps may drop private keys when they rewrite an annotation, so the match is by `/NM`, and the saved `rect` tells a moved annotation from one that's unchanged.
 
@@ -123,8 +125,9 @@ UTF-8 JSON. The reader is strict. It rejects the whole record on an unknown or m
 | 1 | The first. Items were drawn into the page content. Later version 1 records can also hold `picture` items. |
 | 2 | Items are saved as annotations (FS-954): items have `annotation`, other apps' comments are `comment` items, and `commentPages` lists their pages. |
 | 3 | Notes: `note` items, and `thread` on another app's note. In version 2 another app's note was a `comment` of kind `stickyNote`, and it still reads as one. |
+| 4 | `readText`: text read from scanned pages (FS-953). |
 
-Chainpen reads versions 1, 2 and 3 and writes version 3. A version 1 record opens with no annotations; `annotation` in a version 1 record rejects it. The next save writes version 3.
+Chainpen reads versions 1 to 4. It writes version 4 when the record has `readText`, and version 3 otherwise, so a working copy with no read text still opens in Chainpen versions that read version 3. A version 1 record opens with no annotations; `annotation` in a version 1 record rejects it. `readText` in a record before version 4 rejects it.
 
 ---
 

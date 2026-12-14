@@ -34,6 +34,21 @@ if ls "$publish"/*/*.resources.dll >/dev/null 2>&1; then
   fail "translations were left as satellite assemblies instead of compiled in: $(ls "$publish"/*/*.resources.dll)"
 fi
 
+# Reading scanned pages on macOS (FS-953) needs the Vision library beside the app, for both Mac architectures.
+if [[ $rid == osx-* ]]; then
+  vision="$publish/libchainpen-vision.dylib"
+  [[ -f $vision ]] || fail "libchainpen-vision.dylib is missing, so scanned pages can't be read"
+  lipo -info "$vision" | grep -q "x86_64 arm64\|arm64 x86_64" || fail "libchainpen-vision.dylib isn't universal: $(lipo -info "$vision")"
+fi
+
+# On Linux, a bundled Tesseract (FS-953) must find everything it needs beside it or on any Linux the app runs on.
+if [[ $rid == linux-* && -f "$publish/libtesseract.so.5" ]]; then
+  [[ -f "$publish/tessdata/eng.traineddata" ]] || fail "Tesseract is bundled without its English model"
+  missing="$(ldd "$publish/libtesseract.so.5" | grep "not found" || true)"
+  [[ -z $missing ]] || fail "the bundled Tesseract can't find: $missing"
+  ldd "$publish/libtesseract.so.5" | grep -q "$publish/libleptonica.so.6" || fail "the bundled Tesseract doesn't use the bundled Leptonica"
+fi
+
 echo "· chainpen info"
 "$cli" info "$root/samples/form-fields.pdf" | grep -q "fields" || fail "info didn't describe the form"
 

@@ -35,4 +35,27 @@
     <EmbeddedResource Include="Fonts\Handwriting\*.ttf" LogicalName="Chainpen.Pdf.Fonts.Handwriting.%(Filename)%(Extension)" />
     <None Include="Fonts\Handwriting\*-OFL.txt" CopyToOutputDirectory="PreserveNewest" Link="Licenses\%(Filename)%(Extension)" />
   </ItemGroup>
+  <!-- Text recognition on macOS (FS-953): Apple Vision through a small Swift library, built here as a universal binary
+       (arm64 and x86_64, for both Mac releases) and copied beside the app like PDFium. Elsewhere it isn't built and
+       the app offers no text recognition yet. Needs the Swift compiler from Xcode or its command line tools. -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
+    <VisionSource>$(MSBuildThisFileDirectory)Ocr/Vision/ChainpenVision.swift</VisionSource>
+    <VisionLibrary>$(MSBuildThisFileDirectory)$(BaseIntermediateOutputPath)vision/libchainpen-vision.dylib</VisionLibrary>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(VisionLibrary)' != ''">
+    <None Include="$(VisionLibrary)" Link="libchainpen-vision.dylib" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="BuildVisionLibrary" BeforeTargets="BeforeBuild" Condition="'$(VisionLibrary)' != ''" Inputs="$(VisionSource)" Outputs="$(VisionLibrary)">
+    <PropertyGroup>
+      <VisionFolder>$([System.IO.Path]::GetDirectoryName('$(VisionLibrary)'))</VisionFolder>
+      <VisionCompile>xcrun swiftc -O -emit-library -module-name ChainpenVision -Xlinker -install_name -Xlinker @rpath/libchainpen-vision.dylib</VisionCompile>
+    </PropertyGroup>
+    <MakeDir Directories="$(VisionFolder)" />
+    <Exec Command="$(VisionCompile) -target arm64-apple-macos14 &quot;$(VisionSource)&quot; -o &quot;$(VisionFolder)/arm64.dylib&quot;" />
+    <Exec Command="$(VisionCompile) -target x86_64-apple-macos14 &quot;$(VisionSource)&quot; -o &quot;$(VisionFolder)/x86_64.dylib&quot;" />
+    <Exec Command="lipo -create &quot;$(VisionFolder)/arm64.dylib&quot; &quot;$(VisionFolder)/x86_64.dylib&quot; -output &quot;$(VisionLibrary)&quot;" />
+    <!-- Joining the two loses the linker's signatures, and Apple Silicon kills a process that loads an unsigned library:
+         sign it ad hoc, as the app is. -->
+    <Exec Command="codesign --sign - --force &quot;$(VisionLibrary)&quot;" />
+  </Target>
 </Project>

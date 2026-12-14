@@ -81,7 +81,7 @@ public sealed partial class EditorViewModel
             return true;
         }
 
-        DocumentState state = State;
+        DocumentState state = WithReadText(State);
         int generation = _recoveryGeneration;
         try
         {

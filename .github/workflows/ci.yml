@@ -38,6 +38,11 @@ jobs:
         shell: bash
         run: ./build/fetch-corpus.sh
 
+      # FS-953: the suites read scanned pages with the system's Tesseract on Linux (the packages bundle their own).
+      - name: Install Tesseract
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+
       - name: Build
         run: dotnet build -c Release
 

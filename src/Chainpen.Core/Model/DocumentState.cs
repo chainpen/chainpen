@@ -28,6 +28,12 @@ public sealed record DocumentState(ImmutableArray<PageEntry> Pages, ImmutableLis
     /// </summary>
     public ImmutableSortedSet<int> CommentPages { get; init; } = [];
 
+    /// <summary>
+    /// Text read from scanned pages, by source page (FS-953), kept in the working copy so pages aren't read again.
+    /// It isn't something the person changed, so it doesn't count as a change and isn't compared in <see cref="Equals(DocumentState?)"/>.
+    /// </summary>
+    public ImmutableSortedDictionary<int, ReadTextPage> ReadText { get; init; } = ImmutableSortedDictionary<int, ReadTextPage>.Empty;
+
     public static DocumentState ForSourcePages(int count) =>
         new([.. Enumerable.Range(0, count).Select(PageEntry.ForSource)], []);
 
@@ -97,7 +103,8 @@ public sealed record DocumentState(ImmutableArray<PageEntry> Pages, ImmutableLis
     public DocumentState WithFields(ImmutableSortedDictionary<string, string> fields) =>
         this with { Fields = fields.WithComparers(StringComparer.Ordinal) };
 
-    // ImmutableArray/ImmutableList compare by reference; compare contents so "did anything change?" works.
+    // ImmutableArray/ImmutableList compare by reference; compare contents so "did anything change?" works. Read text
+    // is left out: reading a scan isn't an edit.
     public bool Equals(DocumentState? other) =>
         other is not null && Pages.SequenceEqual(other.Pages) && Items.SequenceEqual(other.Items) && Fields.SequenceEqual(other.Fields)
         && CommentPages.SetEquals(other.CommentPages);
