@@ -3,6 +3,7 @@ using Chainpen.Core.Finding;
 using Chainpen.Core.Geometry;
 using Chainpen.Core.Model;
 using Chainpen.Pdf.Export;
+using Chainpen.Pdf.Ocr;
 using Chainpen.Pdf.Pdfium;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -298,6 +299,20 @@ public sealed partial class EditorViewModel
             if (_textBySourcePage.TryGetValue(sourceIndex, out IReadOnlyList<PdfCharacter>? known))
             {
                 return known;
+            }
+
+            // Read words are fractions of the page, so they need its real size: until the page has loaded, GetPage
+            // is only a guess (often US Letter), and words placed on it would be outlined in the wrong place.
+            if (_readText.TryGetValue(sourceIndex, out ReadTextPage? read))
+            {
+                bool loaded = Source.IsPageLoaded(sourceIndex);
+                IReadOnlyList<PdfCharacter> placed = PageReader.ToCharacters(read, Source.GetPage(sourceIndex));
+                if (loaded)
+                {
+                    _textBySourcePage[sourceIndex] = placed;
+                }
+
+                return placed;
             }
         }
 

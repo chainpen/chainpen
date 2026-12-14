@@ -372,7 +372,8 @@
                 <!-- Left-aligned, so what acts on the note sits straight after it; when space runs out the note is cut,
                      never the buttons. -->
                 <DockPanel Margin="14,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding HasFindNote}">
-                    <c:StrokeIcon DockPanel.Dock="Left" Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" Size="16" Margin="0,0,8,0" />
+                    <c:StrokeIcon x:Name="FindNoteIcon" DockPanel.Dock="Left" Data="{StaticResource IconInfo}" Foreground="{DynamicResource Accent}" Size="16"
+                                 Margin="0,0,8,0" VerticalAlignment="Center" />
                     <Button x:Name="ReadTextButton" DockPanel.Dock="Right" Classes="small" Margin="10,0,0,0" Content="{x:Static l:Strings.Find_ReadTextOnScannedPages}"
                             Command="{Binding ReadTextCommand}" IsVisible="{Binding CanReadText}" />
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0" IsVisible="{Binding IsReadingText}">
@@ -387,7 +388,7 @@
                         <Button x:Name="StopReadingButton" Classes="small" Content="{x:Static l:Strings.Find_StopReading}"
                                 Command="{Binding StopReadingTextCommand}" />
                     </StackPanel>
-                    <TextBlock Classes="muted" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                    <TextBlock x:Name="FindNoteText" Classes="muted" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Text="{Binding FindNote}" ToolTip.Tip="{Binding FindNote}" AutomationProperties.Name="{Binding FindNote}" />
                 </DockPanel>
             </DockPanel>

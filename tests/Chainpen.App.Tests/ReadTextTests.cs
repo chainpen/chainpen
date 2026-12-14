@@ -4,9 +4,11 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
+using Chainpen.App.Controls;
 using Chainpen.App.Platform;
 using Chainpen.App.ViewModels;
 using Chainpen.App.Views;
+using Chainpen.Core.Model;
 using Chainpen.Pdf.Ocr;
 using static Chainpen.App.Tests.UiTest;
 
@@ -95,6 +97,81 @@ public sealed class ReadTextTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Text_read_from_a_long_scan_is_found_in_the_same_place_after_its_working_copy_reopens()
+    {
+        // A long document's page sizes are still loading when its working copy opens, and until then a page's size is
+        // only a guess, so words read earlier must wait for the real size before they're placed.
+        string scan = Path.Combine(_folder, "long-scan.pdf");
+        File.WriteAllBytes(scan, BlankPdf(pages: 40, width: 200, height: 300));
+        PageRect before;
+        MainWindow window = await OpenAsync(scan);
+        try
+        {
+            EditorViewModel editor = Editor(window);
+            await Pump(() => _recogniser.Reads >= 40 && !editor.IsReadingText);
+            before = await FindLast(editor, "hello world");
+            Assert.True(await editor.SaveAsync());
+        }
+        finally
+        {
+            window.CloseWithoutAsking();
+        }
+
+        MainWindow again = await OpenAsync(Assert.Single(Directory.GetFiles(_folder, "*.pdf")));
+        try
+        {
+            PageRect after = await FindLast(Editor(again), "hello world");
+            Assert.Equal(before.X, after.X, 2);
+            Assert.Equal(before.Y, after.Y, 2);
+            Assert.Equal(before.Width, after.Width, 2);
+            Assert.Equal(before.Height, after.Height, 2);
+        }
+        finally
+        {
+            again.CloseWithoutAsking();
+        }
+    }
+
+    private static async Task<PageRect> FindLast(EditorViewModel editor, string query)
+    {
+        editor.OpenFindCommand.Execute(null);
+        editor.FindQuery = query;
+        await Pump(() => !editor.IsSearching && editor.FindHits.Count == editor.Pages.Count);
+        FindHit last = editor.FindHits[^1];
+        Assert.Equal(editor.Pages.Count - 1, last.PageIndex);
+        return last.Match.Bounds;
+    }
+
+    /// <summary>A PDF of blank pages, which have no text, as a scan's pages have none.</summary>
+    private static byte[] BlankPdf(int pages, int width, int height)
+    {
+        string kids = string.Join(" ", Enumerable.Range(0, pages).Select(i => $"{i + 3} 0 R"));
+        string[] objects =
+        [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            $"<< /Type /Pages /Kids [{kids}] /Count {pages} >>",
+            .. Enumerable.Range(0, pages).Select(_ => $"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] >>"),
+        ];
+        var text = new System.Text.StringBuilder("%PDF-1.4\n");
+        var offsets = new List<int>();
+        for (int i = 0; i < objects.Length; i++)
+        {
+            offsets.Add(text.Length);
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+        }
+
+        int xref = text.Length;
+        text.Append(System.Globalization.CultureInfo.InvariantCulture, $"xref\n0 {objects.Length + 1}\n0000000000 65535 f \n");
+        foreach (int offset in offsets)
+        {
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"{offset:D10} 00000 n \n");
+        }
+
+        text.Append(System.Globalization.CultureInfo.InvariantCulture, $"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return System.Text.Encoding.Latin1.GetBytes(text.ToString());
+    }
+
+    [AvaloniaFact]
     public async Task With_the_setting_off_nothing_is_read_until_Find_is_asked_to()
     {
         AppSettings.Update(settings => settings with { ReadTextOnScans = false });
@@ -162,6 +239,11 @@ public sealed class ReadTextTests : IDisposable
             Assert.True(progress.IsEffectivelyVisible);
             Assert.Equal(0, progress.Value);
             Assert.True(Named<Button>(window, "StopReadingButton").IsEffectivelyVisible);
+            // The row is as tall as its buttons, and an icon draws from the top of its box, so the info icon's box
+            // must be just the icon, level with the note's words, or it sits above them.
+            StrokeIcon icon = Named<StrokeIcon>(window, "FindNoteIcon");
+            Assert.Equal(icon.Size, icon.Bounds.Height, 1);
+            Assert.Equal(MiddleOf(window, Named<Control>(window, "FindNoteText")), MiddleOf(window, icon), 1);
             Save(window, "fs953-reading-progress");
 
             gate.Release(4);
@@ -414,4 +496,7 @@ public sealed class ReadTextTests : IDisposable
     private static T Named<T>(Window window, string name)
         where T : Control =>
         window.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
+
+    private static double MiddleOf(Visual window, Control control) =>
+        control.TranslatePoint(new Point(0, control.Bounds.Height / 2), window)?.Y ?? throw new InvalidOperationException("Not shown.");
 }

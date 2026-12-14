@@ -223,13 +223,16 @@ public sealed partial class EditorViewModel
         }
     }
 
+    /// <summary>
+    /// Keeps what was read; its words are placed on the page when Find next asks for them (<see cref="TextOf"/>), since
+    /// a large document's page sizes are still loading when its working copy opens.
+    /// </summary>
     private void Remember(int sourceIndex, ReadTextPage read)
     {
-        IReadOnlyList<PdfCharacter> characters = PageReader.ToCharacters(read, Source.GetPage(sourceIndex));
         lock (_textLock)
         {
             _readText[sourceIndex] = read;
-            _textBySourcePage[sourceIndex] = characters;
+            _textBySourcePage.Remove(sourceIndex);
         }
     }
 
